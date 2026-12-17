@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Phone, Send, ShieldAlert } from 'lucide-react'
+import { Phone, Send, ShieldAlert, Eraser } from 'lucide-react'
+import { WriteOffModal } from '../../../shared/affa/financeFlows'
 import { Card, Button, Pill, Avatar } from '../../../shared/affa/ui'
 import { StackBar } from '../../../shared/affa/charts'
 import { useAffa } from '../../../shared/affa/context'
@@ -13,6 +14,9 @@ export default function F04Receivables(props: Props) {
   const ctx = useAffa()
   const [f, setF] = useFilter(filter, ['all', ...BUCKETS.map(b => b.k)])
   const [open, setOpen] = useState<Cust | null>(null)
+  const [wo, setWo] = useState<Cust | null>(null)
+  // Invoices written off here (or waiting on the GM): shown with their status in the statement.
+  const [woDone, setWoDone] = useState<Record<string, 'posted' | 'gm'>>({})
   const total = CUSTOMERS.reduce((a, c) => a + c.b.reduce((x, y) => x + y, 0), 0)
   const idx = BUCKETS.findIndex(b => b.k === f)
   const shown = idx < 0 ? CUSTOMERS : CUSTOMERS.filter(c => c.b[idx] > 0)
@@ -58,6 +62,7 @@ export default function F04Receivables(props: Props) {
         footer={open && <>
           <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Call to ${open.name} logged on the account.`, 'info')}>Log call</Button>
           <Button icon={<Send className="h-4 w-4" />} onClick={() => ctx.toast(`Statement emailed to accounts at ${open.name}.`)}>Send statement</Button>
+          <Button variant="ghost" icon={<Eraser className="h-4 w-4" />} onClick={() => { setWo(open); setOpen(null) }}>Write off</Button>
           {open.credit !== 'Hold' && <Button variant="danger" icon={<ShieldAlert className="h-4 w-4" />} onClick={() => ctx.toast(`Credit hold on ${open.name} sent to Nasser Al Said for approval. New orders blocked once approved.`, 'warn')}>Request credit hold</Button>}
         </>}>
         {open && <>
@@ -65,11 +70,12 @@ export default function F04Receivables(props: Props) {
           <SectionTitle sub="Click to open in Invoices">Open invoices</SectionTitle>
           <ul className="divide-y divide-line rounded-[12px] border border-line text-[13px]">
             {open.items.map(([id, due, v]) => (
-              <li key={id}><button onClick={() => ctx.navigate('F03')} className="flex w-full justify-between gap-3 px-3.5 py-2.5 text-start hover:bg-page"><span><b>{id}</b><span className="block text-[12px] text-muted">{due}</span></span><span className="tabular">{omr(v)}</span></button></li>
+              <li key={id}><button onClick={() => ctx.navigate('F03')} className="flex w-full justify-between gap-3 px-3.5 py-2.5 text-start hover:bg-page"><span><b>{id}</b><span className="block text-[12px] text-muted">{due}</span></span><span className="tabular">{woDone[id] ? <Pill tone={woDone[id] === 'gm' ? 'amber' : 'grey'}>{woDone[id] === 'gm' ? 'Write-off with GM' : 'Written off'}</Pill> : null} {omr(v)}</span></button></li>
             ))}
           </ul>
         </>}
       </Drawer>
+      {wo && <WriteOffModal customer={wo.name} items={wo.items} onClose={() => setWo(null)} onDone={(ids, total, toGm) => { setWoDone(x => ({ ...x, ...Object.fromEntries(ids.map(i => [i, toGm ? 'gm' : 'posted'])) })); setWo(null); ctx.toast(toGm ? `Write-off ${omr(total)} on ${wo.name} sent to Nasser Al Said (above the OMR 500.000 limit). Balance stays in receivables until approved.` : `Write-off ${omr(total)} posted for ${wo.name}. Customer blocked for new rentals.`, toGm ? 'info' : 'success') }} />}
     </FinFrame>
   )
 }

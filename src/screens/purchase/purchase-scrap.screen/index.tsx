@@ -94,7 +94,7 @@ export default function P01Purchase(props: Props) {
                   <div key={l.p} className="flex items-center gap-3 border-b border-line py-2.5 text-[13px] last:border-b-0">
                     <span className="min-w-0 flex-1"><span className="font-medium">{l.p}</span><span className="block text-[12px] text-muted">{l.no}</span></span>
                     <span className={`tabular font-semibold ${l.q === 0 ? 'text-alert' : 'text-workshop'}`}>{l.q} left</span>
-                    <Button size="sm" variant="ghost">Bulk order</Button>
+                    <Button size="sm" variant="ghost" onClick={() => ctx.navigate('P02')}>Bulk order</Button>
                   </div>
                 ))}
               </Card>

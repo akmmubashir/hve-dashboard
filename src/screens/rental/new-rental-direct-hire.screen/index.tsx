@@ -49,7 +49,7 @@ export default function R16DirectHire(props: Props) {
   return (
     <Shell role="re" active="newdh" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader
-        crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R01') }, { label: 'New direct hire' }]} />}
+        crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R08') }, { label: 'New direct hire' }]} />}
         title="Quick direct hire"
         sub="Standard rates need no enquiry approval. Discounts, below-minimum rates and credit breaches still go for approval."
         actions={<Button onClick={() => setShowChooser(true)} icon={<Plus className="h-4 w-4" />}>New rental</Button>}
@@ -203,7 +203,7 @@ export default function R16DirectHire(props: Props) {
 
       <Modal open={showChooser} onClose={() => setShowChooser(false)} title="New rental" sub="Both routes end in a contract record. Choose how this one starts." width={720}>
         <div className="grid gap-4 md:grid-cols-2">
-          <button onClick={() => { setShowChooser(false); ctx.toast('Enquiry form (R14) opens — outside this prototype’s screens.', 'info') }} className="flex flex-col rounded-[16px] border border-line p-5 text-start transition-colors hover:border-[#DDD6FE] hover:bg-fleet-tint/40">
+          <button onClick={() => { setShowChooser(false); ctx.navigate('R13') }} className="flex flex-col rounded-[16px] border border-line p-5 text-start transition-colors hover:border-[#DDD6FE] hover:bg-fleet-tint/40">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-fleet-tint text-fleet"><FileSignature className="h-5 w-5" /></span>
             <p className="mt-4 text-[16px] font-semibold">Formal contract</p>
             <p className="mt-1 text-[14px] text-muted">Enquiry → quotation → approvals → contract. The vehicle is assigned only after the contract is created.</p>

@@ -136,8 +136,8 @@ export default function R01RentalDashboard(props: Props) {
             </div>
             <Segmented size="sm" value={view} onChange={setView} options={[{ value: 'all', label: 'All' }, { value: 'formal', label: 'Formal' }, { value: 'direct', label: 'Direct' }]} />
             <div className="relative"><Search className="absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" /><input placeholder="Filter orders" className={`${inputCls} h-8 w-44 ps-8 text-[13px]`} /></div>
-            <Button size="sm" icon={<Filter className="h-3.5 w-3.5" />}>Filters</Button>
-            <Button size="sm" variant="ghost">Saved view: Sohar active</Button>
+            <Button size="sm" icon={<Filter className="h-3.5 w-3.5" />} onClick={() => ctx.navigate('R08')}>Filters</Button>
+            <Button size="sm" variant="ghost" onClick={() => ctx.navigate('R08', { focus: 'active' })}>Saved view: Sohar active</Button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] text-[14px]">
@@ -165,7 +165,7 @@ export default function R01RentalDashboard(props: Props) {
           </div>
           <div className="flex items-center justify-between px-6 py-3 text-[12px] text-muted">
             <span>Showing {orders.length} of 60 orders</span>
-            <div className="flex gap-1"><Button size="sm" disabled>Previous</Button><Button size="sm">Next</Button></div>
+            <div className="flex gap-1"><Button size="sm" disabled>Previous</Button><Button size="sm" disabled title="Sample data has one page">Next</Button></div>
           </div>
         </Card>
       </StateGate>

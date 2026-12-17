@@ -6,6 +6,8 @@ import { CountChips, SearchBox, THead, NoMatch, Drawer, Facts } from '../../../s
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { EXEC_COLOR } from '../../../shared/affa/rentalData'
+import { FORMAL, quoteTotals, STAGE_LABEL } from '../../../shared/affa/formalKit'
+import type { FormalStage } from '../../../shared/affa/context'
 
 type Props = Partial<typeof args>
 type Stage = 'Enquiry' | 'Quoted' | 'Awaiting approval' | 'Won' | 'Lost'
@@ -18,7 +20,8 @@ export default function R05EnquiriesQuotes(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<Enq | null>(null)
-  const rows = ENQ.filter(e => !re || e.exec === 'Ahmed Al Balushi')
+  const formal = formalRow(ctx.flags.formalStage, ctx.flags.formalDiscount)
+  const rows = [...(formal ? [formal] : []), ...ENQ].filter(e => !re || e.exec === 'Ahmed Al Balushi')
   const shown = rows.filter(e => filter === 'all' || (filter === 'overdue' ? e.overdue : e.stage === filter)).filter(e => !q || (e.id + e.customer + e.need).toLowerCase().includes(q.toLowerCase()))
   const count = (s: F) => rows.filter(e => (s === 'overdue' ? e.overdue : e.stage === s)).length
 
@@ -27,7 +30,7 @@ export default function R05EnquiriesQuotes(props: Props) {
       <PageHeader
         title={re ? 'Enquiries & quotes' : 'Enquiries'}
         sub="One record from first call to won order. Quote values are pipeline, not earned revenue."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('New enquiry form opens — customer, machine type, site, dates.', 'info')}>New enquiry</Button>}
+        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R13')}>New enquiry</Button>}
       />
       <StateGate state={state} emptyTitle="No open enquiries" emptyText="Log a customer call or email to start one.">
         <Card pad={false}>
@@ -48,7 +51,7 @@ export default function R05EnquiriesQuotes(props: Props) {
                 <THead cols={['Ref', 'Customer', 'Need', 'Dates', 'Stage', 'Next follow-up', 'Owner', 'Quote value']} end={['Quote value']} />
                 <tbody>
                   {shown.map(e => (
-                    <tr key={e.id} onClick={() => setSel(e)} className="h-14 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
+                    <tr key={e.id} onClick={() => (e.id === FORMAL.quote ? ctx.navigate('R13') : setSel(e))} className="h-14 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
                       <td className="px-4 ps-6 font-semibold">{e.id}</td>
                       <td className="px-4 font-medium">{e.customer}</td>
                       <td className="px-4 text-muted">{e.need}{e.clash && <TriangleAlert className="ms-1.5 inline h-3.5 w-3.5 text-alert" />}</td>
@@ -70,8 +73,9 @@ export default function R05EnquiriesQuotes(props: Props) {
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.id} · ${sel.customer}` : ''} sub={sel?.need}
         footer={sel && <>
           <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Follow-up logged on ${sel.id}.`, 'info')}>Log follow-up</Button>
-          {sel.stage === 'Enquiry' && <Button variant="primary" onClick={() => { setSel(null); ctx.toast(`Quote draft created for ${sel.id} from the Sohar rate card.`) }}>Create quote</Button>}
-          {(sel.stage === 'Quoted' || sel.stage === 'Won') && <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>Convert to order</Button>}
+          {sel.stage === 'Enquiry' && <Button variant="primary" onClick={() => ctx.navigate('R13')}>Create quote</Button>}
+          {sel.stage === 'Quoted' && <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R13')}>Open quote</Button>}
+          {sel.stage === 'Won' && <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R08', { focus: 'formal' })}>Open contract</Button>}
           {sel.stage === 'Awaiting approval' && <Button variant="primary" onClick={() => ctx.navigate('R10', { focus: 'conflict' })}>See availability</Button>}
         </>}>
         {sel && <div className="space-y-4">
@@ -105,3 +109,10 @@ const ENQ: Enq[] = [
   { id: 'Q-0176', customer: 'Oman Gas Pipelines LLC', need: 'Excavator, extension', site: 'Fahud Station 4', dates: '10 Mar – 10 Apr', stage: 'Quoted', follow: '19 Jan', overdue: true, exec: 'Aisha Al Farsi', value: 3600, log: [['16 Jan', 'Quote sent · OMR 3,600.000']] },
   { id: 'ENQ-0409', customer: 'Duqm Marine Works', need: 'Tar machine, 3 days', site: 'Duqm SEZ Phase 3', dates: '02 – 04 Feb', stage: 'Enquiry', follow: 'Fri 22 Jan', exec: 'Ahmed Al Balushi', value: null, log: [['18 Jan', 'Call · credit on watch, deposit needed']] },
 ]
+
+/** ENQ-0418 / Q-0181, the formal rental of flow 8, shown with its live stage. */
+function formalRow(stage: FormalStage, discount: number): Enq | null {
+  if (stage === 'none') return null
+  const st: Stage = stage === 'draft' || stage === 'rejected' ? 'Enquiry' : stage === 'withRm' || stage === 'withGm' ? 'Awaiting approval' : stage === 'approved' || stage === 'sent' ? 'Quoted' : 'Won'
+  return { id: FORMAL.quote, customer: FORMAL.customer, need: 'Backhoe + road roller, 3 months', site: FORMAL.site, dates: '01 Feb – 30 Apr', stage: st, follow: STAGE_LABEL[stage], exec: FORMAL.exec, value: quoteTotals(discount).sub, log: [] }
+}

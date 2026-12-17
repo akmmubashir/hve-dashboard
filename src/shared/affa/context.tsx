@@ -12,6 +12,8 @@ export type ScreenKey =
   | 'F02' | 'F03' | 'F04' | 'F05' | 'F06' | 'F07' | 'F08' | 'F09' | 'F11' | 'F12' | 'F13'
   // Rental Executive home + standalone workshop job board
   | 'R04' | 'W03'
+  // Formal rental: enquiry & quote builder, contract builder & allocation
+  | 'R13' | 'R18'
   // Field roles: operator + mechanic homes
   | 'OP01' | 'MC01'
   // Entry + account
@@ -31,7 +33,17 @@ export type Flags = {
   amendmentSubmitted: boolean    // flow 4: INV-2027-0298 amendment sent to GM
   amendmentApproved: boolean     // flow 4: GM approved in G06
   returnStarted: boolean         // flow 5: R19 Return → R24
+  formalStage: FormalStage       // flow 8: formal rental Q-0181 → CT-2027-0151
+  formalDiscount: number         // flow 8: discount % on the quote (drives the approval route)
 }
+
+/** Where the formal rental (enquiry ENQ-0418 → quote Q-0181 → contract CT-2027-0151) has got to. */
+export type FormalStage =
+  | 'none' | 'draft' | 'withRm' | 'withGm' | 'rejected' | 'approved' | 'sent' | 'accepted' | 'contract' | 'allocated'
+
+/** Order of the formal stages, for “has it reached X yet?” checks. */
+export const FORMAL_ORDER: FormalStage[] = ['none', 'draft', 'rejected', 'withRm', 'withGm', 'approved', 'sent', 'accepted', 'contract', 'allocated']
+export const formalAtLeast = (s: FormalStage, min: FormalStage) => FORMAL_ORDER.indexOf(s) >= FORMAL_ORDER.indexOf(min)
 
 export const defaultFlags: Flags = {
   directHireConfirmed: false,
@@ -43,6 +55,8 @@ export const defaultFlags: Flags = {
   amendmentSubmitted: false,
   amendmentApproved: false,
   returnStarted: false,
+  formalStage: 'none',
+  formalDiscount: 12,
 }
 
 export type NavOpts = { focus?: string; tab?: string }
@@ -99,6 +113,7 @@ export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   R01: '/rental-dashboard', R04: '/my-work', R02: '/rental-team', R05: '/enquiries-quotes', R08: '/orders-contracts',
   R10: '/allocation-calendar', R11: '/operators', R12: '/timesheets', R20: '/returns', R22: '/billing-exceptions',
   R03: '/customers', R14: '/dispatch', R15: '/meter-readings',
+  R13: '/formal-quote', R18: '/contract-builder',
   W01: '/workshop-job-board', W03: '/job-board', W14: '/job-card-quality-check',
   W05: '/mechanics', W08: '/vehicle-history', W10: '/preventive-maintenance',
   P01: '/purchase-scrap', P02: '/requisitions', P04: '/quotations', P06: '/purchase-orders', P08: '/goods-received',

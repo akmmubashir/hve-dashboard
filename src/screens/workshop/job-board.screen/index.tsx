@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Segmented, StateGate } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { jobColumns, sortBlockedFirst, JobCard, type Job } from '../../../shared/affa/jobBoard'
+import { NewJobCardModal, ExternalRepairModal } from '../../../shared/affa/workshopFlows'
 
 type Props = Partial<typeof args>
 
@@ -15,6 +16,8 @@ export default function W03JobBoard(props: Props) {
   const [prio, setPrio] = useState<string>(prioArg)
   const [where, setWhere] = useState<'any' | 'site' | 'shop'>('any')
   const [inspected, setInspected] = useState(false)
+  const [newJob, setNewJob] = useState(false)
+  const [extJob, setExtJob] = useState<Job | null>(null)
 
   const cols = jobColumns({ qcPassed: ctx.flags.qcPassed, inspected })
   const match = (j: Job) =>
@@ -30,7 +33,7 @@ export default function W03JobBoard(props: Props) {
   const clear = () => { setShow('all'); setMech('all'); setPrio('all'); setWhere('any') }
 
   const open = (j: Job) =>
-    j.id === 'JOB-0093' && !inspected
+    j.ext ? setExtJob(j) : j.id === 'JOB-0093' && !inspected
       ? ctx.toast('JOB-0093 from Sunil Thomas (M04): hose burst, marked Unsafe, 2 photos. Inspect before assigning.', 'warn')
       : ctx.navigate('W14', { focus: j.id })
 
@@ -39,7 +42,7 @@ export default function W03JobBoard(props: Props) {
       <PageHeader
         title="Job board"
         sub={<span className="inline-flex flex-wrap items-center gap-1.5"><TriangleAlert className="h-4 w-4 text-alert" /><b className="text-ink">{blocked} of {all.length} jobs blocked</b> — blocked cards sit at the top of each stage</span>}
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('New job card (W12 intake) opens.', 'info')}>New job card</Button>}
+        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setNewJob(true)}>New job card</Button>}
       />
 
       <StateGate state={state} emptyTitle="No open job cards" emptyText="Every machine is out of the workshop. New breakdowns from the field land in Inspection.">
@@ -96,6 +99,8 @@ export default function W03JobBoard(props: Props) {
           </div>
         </Card>
       </StateGate>
+      {newJob && <NewJobCardModal onClose={() => setNewJob(false)} onDone={m => { setNewJob(false); ctx.toast(m) }} />}
+      {extJob && <ExternalRepairModal job={extJob.id} asset={extJob.asset} vendor={extJob.ext!} onClose={() => setExtJob(null)} onDone={m => { setExtJob(null); ctx.toast(m) }} />}
     </Shell>
   )
 }

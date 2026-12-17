@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Wrench, ClipboardList, Users, PackageX, CalendarX, Recycle, Ban, MapPin, Warehouse, UserRoundCog, Flame, Repeat, Filter, TriangleAlert, Plus } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Pill, Avatar, Bar, StateGate, Button, Segmented, Thumb } from '../../../shared/affa/ui'
+import { NewJobCardModal } from '../../../shared/affa/workshopFlows'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
 
@@ -12,6 +13,7 @@ type Job = { id: string; asset: string; name: string; who?: string; ext?: string
 export default function W01Workshop(props: Props) {
   const { state, blockedOnly } = { ...args, ...props }
   const ctx = useAffa()
+  const [newJob, setNewJob] = useState(false)
   const [filter, setFilter] = useState<'all' | 'blocked'>(blockedOnly ? 'blocked' : 'all')
   const qc = ctx.flags.qcPassed
   const [inspected, setInspected] = useState(false)
@@ -40,7 +42,7 @@ export default function W01Workshop(props: Props) {
 
   return (
     <Shell role="wm" active="dashboard" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader title="Workshop" sub="Rajesh Kumar · what is blocked and why, then who is free" actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('New job card (W12 intake) opens.', 'info')}>New job card</Button>} />
+      <PageHeader title="Workshop" sub="Rajesh Kumar · what is blocked and why, then who is free" actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setNewJob(true)}>New job card</Button>} />
       <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branch', value: 'Sohar + on-site' }, { label: 'Period', value: 'Today · 20 Jan 2027' }]} />
 
       <StateGate state={state}>
@@ -60,7 +62,7 @@ export default function W01Workshop(props: Props) {
               <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-muted"><TriangleAlert className="h-3.5 w-3.5 text-alert" /><b className="text-ink">6 jobs blocked:</b> 3 parts · 1 supplier · 1 operator QC · 1 not yet inspected</p>
             </div>
             <Segmented size="sm" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All jobs' }, { value: 'blocked', label: 'Blocked only' }]} />
-            <Button size="sm" icon={<Filter className="h-3.5 w-3.5" />}>Mechanic · Vehicle · Priority</Button>
+            <Button size="sm" icon={<Filter className="h-3.5 w-3.5" />} onClick={() => ctx.navigate('W03')}>Mechanic · Vehicle · Priority</Button>
           </div>
           <div className="no-scrollbar flex gap-4 overflow-x-auto px-6 pb-6">
             {shown.map(c => (
@@ -142,6 +144,7 @@ export default function W01Workshop(props: Props) {
           </Card>
         </div>
       </StateGate>
+      {newJob && <NewJobCardModal onClose={() => setNewJob(false)} onDone={m => { setNewJob(false); ctx.toast(m) }} />}
     </Shell>
   )
 }

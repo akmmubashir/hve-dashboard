@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Undo2, Lock, Plus } from 'lucide-react'
+import { Undo2, Lock, Plus, ArrowRightLeft } from 'lucide-react'
+import { IntercompanyModal } from '../../../shared/affa/financeFlows'
 import { Card, Button, Pill, Segmented, Status, Field, inputCls } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
@@ -16,6 +17,7 @@ export default function F07Ledger(props: Props) {
   const [open, setOpen] = useState<Jv | null>(null)
   const [reason, setReason] = useState('')
   const [reversed, setReversed] = useState<string[]>([])
+  const [ic, setIc] = useState(false)
 
   const rows = JVS.map(j => reversed.includes(j.id) ? { ...j, s: 'reversed' } : j)
   const cnt = (k: string) => rows.filter(r => k === 'auto' ? r.src !== 'Manual' : k === 'manual' ? r.src === 'Manual' : r.s === k).length
@@ -26,6 +28,7 @@ export default function F07Ledger(props: Props) {
   return (
     <FinFrame active="ledger" crumb="Ledger" state={state} title="General ledger" sub="Posted journals are locked. A wrong entry is corrected by a reversing journal, never edited."
       actions={<><Segmented options={[{ value: 'journals', label: 'Journals' }, { value: 'tb', label: 'Trial balance' }]} value={view} onChange={setView} />
+        <Button icon={<ArrowRightLeft className="h-4 w-4" />} onClick={() => setIc(true)}>Intercompany</Button>
         <Button variant="success" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('New manual journal JV-2027-0624 opened as Draft. Posting needs a second approver.', 'info')}>Manual journal</Button></>}>
       {view === 'tb' ? (
         <Card pad={false}>
@@ -72,6 +75,7 @@ export default function F07Ledger(props: Props) {
           {open.s === 'locked' && <div className="mt-5"><Field label="Reason for reversal" required><input value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Posted to wrong branch" className={inputCls} /></Field></div>}
         </>}
       </Drawer>
+      {ic && <IntercompanyModal onClose={() => setIc(false)} onDone={m => { setIc(false); ctx.toast(m) }} />}
     </FinFrame>
   )
 }

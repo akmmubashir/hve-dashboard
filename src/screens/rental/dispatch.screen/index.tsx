@@ -4,7 +4,8 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Avatar, StateGate, Thumb, type Tone } from '../../../shared/affa/ui'
 import { CountChips, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
-import { ASSETS, type AssetId } from '../../../shared/affa/data'
+import { ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
+import { FORMAL } from '../../../shared/affa/formalKit'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
 
 type Props = Partial<typeof args>
@@ -16,7 +17,11 @@ export default function R14Dispatch(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [done, setDone] = useState<string[]>([])
   const [sel, setSel] = useState<Job | null>(null)
-  const rows = JOBS.map(j => (done.includes(j.id) ? { ...j, stage: 'transit' as const } : j))
+  // Flow 8: CT-2027-0151 joins the board once its vehicles are allocated. A mandatory deposit blocks it until Finance records the receipt.
+  const formalJobs: Job[] = ctx.flags.formalStage === 'allocated' ? formalDispatch(ctx.flags.depositMandatory) : []
+  // Flow 1: the direct hire confirmed in R16 waits here for its truck.
+  const dhJobs: Job[] = ctx.flags.directHireConfirmed ? [DH_JOB] : []
+  const rows = [...dhJobs, ...formalJobs, ...JOBS].map(j => (done.includes(j.id) ? { ...j, stage: 'transit' as const } : j))
   const shown = rows.filter(j => (filter === 'today' ? j.stage !== 'delivered' : j.stage === filter))
 
   return (
@@ -36,7 +41,7 @@ export default function R14Dispatch(props: Props) {
             {shown.map(j => (
               <Card key={j.id} className="flex flex-col">
                 <button onClick={() => setSel(j)} className="flex items-start gap-3 text-start">
-                  <Thumb src={ASSETS[j.asset].img} size={40} />
+                  <Thumb src={ASSETS[j.asset as AssetId]?.img ?? IMG.backhoe} size={40} />
                   <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{j.asset} → {j.order}</span><span className="block truncate text-[13px] text-muted">{j.customer}</span></span>
                   <Pill tone={STG[j.stage].tone}>{STG[j.stage].label}</Pill>
                 </button>
@@ -56,7 +61,7 @@ export default function R14Dispatch(props: Props) {
       </StateGate>
 
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.asset} → ${sel.order}` : ''} sub={sel?.customer}
-        footer={sel && <><Button onClick={() => ctx.navigate('V01')}>Vehicle 360</Button><Button variant="primary" onClick={() => ctx.navigate('R19')}>Open order</Button></>}>
+        footer={sel && <><Button onClick={() => ctx.navigate('V01')}>Vehicle 360</Button><Button variant="primary" onClick={() => (sel.order === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', sel.order === 'DH-0391' ? { focus: 'DH-0391' } : undefined))}>Open order</Button></>}>
         {sel && <div className="space-y-4">
           {sel.block && <p className="rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">{sel.block}</p>}
           <Facts rows={[['Site', sel.site], ['Leaves yard', sel.time], ['Transport', sel.transport], ['Operator', sel.op ?? 'Equipment only']]} />
@@ -74,7 +79,7 @@ export const argTypes = {
 
 const STG: Record<Job['stage'], { label: string; tone: Tone }> = { ready: { label: 'Ready', tone: 'green' }, blocked: { label: 'Blocked', tone: 'red' }, transit: { label: 'In transit', tone: 'blue' }, delivered: { label: 'Delivered', tone: 'grey' } }
 
-type Job = { id: string; asset: AssetId; order: string; customer: string; site: string; time: string; transport: string; op?: string; opKey?: string; stage: 'ready' | 'blocked' | 'transit' | 'delivered'; checks: [string, boolean][]; block?: string }
+type Job = { id: string; asset: AssetId | string; order: string; customer: string; site: string; time: string; transport: string; op?: string; opKey?: string; stage: 'ready' | 'blocked' | 'transit' | 'delivered'; checks: [string, boolean][]; block?: string }
 
 const JOBS: Job[] = [
   { id: 'd1', asset: 'JCB-031', order: 'DH-0389', customer: 'Al Batinah Contracting LLC', site: 'Sohar Port Expansion', time: '06:30', transport: 'Low-bed LB-04 · driver Saeed', op: 'Sunil Thomas', opKey: 'sunil', stage: 'ready', checks: [['Pre-dispatch check passed', true], ['Order confirmed', true], ['Deposit not required', true]] },
@@ -82,3 +87,15 @@ const JOBS: Job[] = [
   { id: 'd3', asset: 'FL-008', order: 'DH-0388', customer: 'Nizwa Builders Est.', site: 'Nizwa Souq Car Park', time: '05:45', transport: 'Flatbed FB-07', stage: 'transit', checks: [['Pre-dispatch check passed', true], ['Start meter 1,887.0 · 2 photos', true]] },
   { id: 'd4', asset: 'RR-007', order: 'CT-2027-0128', customer: 'Batinah Coastal Road JV', site: 'Saham Bypass Km 14', time: '05:00', transport: 'Low-bed LB-01', stage: 'delivered', checks: [['Delivered 06:20 · signed by site engineer', true]] },
 ]
+
+function formalDispatch(depositMandatory: boolean): Job[] {
+  const checks: [string, boolean][] = [['Pre-dispatch check passed', true], ['Contract signed · LPO 4471', true], depositMandatory ? ['Deposit OMR 1,000.000 not received', false] : ['Deposit not required', true]]
+  const block = depositMandatory ? `${FORMAL.contract} needs its OMR 1,000.000 deposit before anything leaves the yard. Finance records the receipt; dispatch unlocks automatically.` : undefined
+  const stage = depositMandatory ? 'blocked' as const : 'ready' as const
+  return [
+    { id: 'f1', asset: 'JCB-036', order: FORMAL.contract, customer: FORMAL.customer, site: FORMAL.site, time: '01 Feb 06:00', transport: 'Low-bed LB-03 · Muscat → site', op: 'Joseph Mathew', opKey: 'jmathew', stage, checks, block },
+    { id: 'f2', asset: 'RR-007', order: FORMAL.contract, customer: FORMAL.customer, site: FORMAL.site, time: '01 Feb 06:30', transport: 'Low-bed LB-01', op: 'Ravi Shankar', opKey: 'ravi', stage, checks, block },
+  ]
+}
+
+const DH_JOB: Job = { id: 'dh391', asset: 'EX-019', order: 'DH-0391', customer: 'Al Batinah Contracting LLC', site: 'Sohar Port Expansion', time: '21 Jan 07:00', transport: 'Low-bed LB-02 · Muscat → Sohar', op: 'Khalid Al Hinai', opKey: 'khalid', stage: 'ready', checks: [['Pre-dispatch check passed', true], ['Direct hire confirmed', true], ['Deposit not required', true]] }

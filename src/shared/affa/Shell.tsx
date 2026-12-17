@@ -107,7 +107,7 @@ const SEARCH = [
   { group: 'Contracts', items: [{ id: 'CT-2027-0142', sub: 'Duqm Marine Works · Monthly · 2 lines', to: 'R19' as ScreenKey }, { id: 'DH-0381', sub: 'Al Batinah Contracting LLC · Direct hire', to: 'R19' as ScreenKey }] },
   { group: 'Invoices', items: [{ id: 'INV-2027-0298', sub: 'Duqm Marine Works · Draft amendment', to: 'F10' as ScreenKey }] },
   { group: 'Jobs', items: [{ id: 'JOB-0092', sub: 'EX-024 hydraulic leak · On-site · Sohar Port', to: 'W14' as ScreenKey }] },
-  { group: 'Customers', items: [{ id: 'Al Batinah Contracting LLC', sub: '6 active orders · Credit OK', to: 'R01' as ScreenKey }] },
+  { group: 'Customers', items: [{ id: 'Al Batinah Contracting LLC', sub: '6 active orders · Credit OK', to: 'R03' as ScreenKey }] },
 ]
 
 export function Shell({ role: roleProp, active, context, children, title }: { role: Role; active: string; context?: string; children: React.ReactNode; title?: string }) {

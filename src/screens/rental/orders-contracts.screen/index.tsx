@@ -6,6 +6,8 @@ import { CountChips, SearchBox, THead, NoMatch } from '../../../shared/affa/rent
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { ORDER_ROWS, NEW_DH_ROW, EXEC_COLOR, type OrderRow } from '../../../shared/affa/rentalData'
+import { FORMAL, quoteTotals } from '../../../shared/affa/formalKit'
+import { formalAtLeast } from '../../../shared/affa/context'
 
 type Props = Partial<typeof args>
 type Filter = 'all' | 'active' | 'expiring' | 'approval' | 'unbilled' | 'draft'
@@ -19,7 +21,9 @@ export default function R08OrdersContracts(props: Props) {
   const [filter, setFilter] = useState<Filter>((['expiring', 'approval', 'unbilled', 'active', 'draft'].includes(focus ?? '') ? focus : filterArg) as Filter)
   const [q, setQ] = useState('')
 
-  const rows = [...(ctx.flags.directHireConfirmed ? [NEW_DH_ROW] : []), ...ORDER_ROWS].filter(r => !re || r.exec === 'Ahmed Al Balushi')
+  const fs = ctx.flags.formalStage
+  const newCt: OrderRow = { id: FORMAL.contract, kind: 'Formal', customer: FORMAL.customer, site: FORMAL.site, assets: fs === 'allocated' ? ['JCB-036', 'RR-007'] : ['Not assigned'], start: '01 Feb', end: '30 Apr 2027', basis: 'Monthly', status: fs === 'allocated' ? 'reserved' : 'draft', statusLabel: fs === 'allocated' ? 'Allocated' : 'Awaiting allocation', exec: FORMAL.exec, unbilled: null, value: quoteTotals(ctx.flags.formalDiscount).sub }
+  const rows = [...(formalAtLeast(fs, 'contract') ? [newCt] : []), ...(ctx.flags.directHireConfirmed ? [NEW_DH_ROW] : []), ...ORDER_ROWS].filter(r => !re || r.exec === 'Ahmed Al Balushi')
   const byKind = rows.filter(r => kind === 'all' || r.kind === kind)
   const test: Record<Filter, (r: OrderRow) => boolean> = {
     all: () => true,
@@ -74,9 +78,9 @@ export default function R08OrdersContracts(props: Props) {
                   <THead cols={['Order', 'Customer & site', 'Assets', 'Period', 'Basis', 'Status', 'Owner', 'Unbilled', '']} end={['Unbilled']} />
                   <tbody>
                     {shown.map(r => (
-                      <tr key={r.id} onClick={() => ctx.navigate('R19', r.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined)} className={`h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60 ${r.id === 'DH-0391' ? 'bg-rental-tint/60' : ''}`}>
+                      <tr key={r.id} onClick={() => (r.id === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', r.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined))} className={`h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60 ${r.id === 'DH-0391' || r.id === FORMAL.contract ? 'bg-rental-tint/60' : ''}`}>
                         <td className="px-4 ps-6">
-                          <p className="font-semibold">{r.id}{r.id === 'DH-0391' && <Pill tone="blue" icon={<Sparkles className="h-3 w-3" />} className="ms-2">New</Pill>}</p>
+                          <p className="font-semibold">{r.id}{(r.id === 'DH-0391' || r.id === FORMAL.contract) && <Pill tone="blue" icon={<Sparkles className="h-3 w-3" />} className="ms-2">New</Pill>}</p>
                           <p className="text-[12px]"><span className={r.kind === 'Formal' ? 'text-fleet' : 'text-rental'}>{r.kind}</span></p>
                         </td>
                         <td className="max-w-[260px] px-4"><p className="truncate font-medium">{r.customer}</p><p className="truncate text-[12px] text-muted">{r.site}</p></td>
@@ -99,7 +103,7 @@ export default function R08OrdersContracts(props: Props) {
               <ul className="divide-y divide-line border-t border-line md:hidden">
                 {shown.map(r => (
                   <li key={r.id}>
-                    <button onClick={() => ctx.navigate('R19', r.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined)} className="flex w-full items-start gap-3 px-4 py-3 text-start">
+                    <button onClick={() => (r.id === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', r.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined))} className="flex w-full items-start gap-3 px-4 py-3 text-start">
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-semibold">{r.id} <span className={`text-[12px] font-medium ${r.kind === 'Formal' ? 'text-fleet' : 'text-rental'}`}>· {r.kind}</span></p>
                         <p className="truncate text-[13px]">{r.customer}</p>
@@ -112,7 +116,7 @@ export default function R08OrdersContracts(props: Props) {
               </ul>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-[12px] text-muted sm:px-6">
                 <span>Showing {shown.length} of {re ? 14 : 60} orders · Unbilled in view <b className="tabular text-ink">{omr(unbilledTotal)}</b> (approved hours, not yet invoiced)</span>
-                <div className="flex gap-1"><Button size="sm" disabled>Previous</Button><Button size="sm">Next</Button></div>
+                <div className="flex gap-1"><Button size="sm" disabled>Previous</Button><Button size="sm" disabled title="Sample data has one page">Next</Button></div>
               </div>
             </>
           )}

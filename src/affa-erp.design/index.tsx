@@ -18,6 +18,8 @@ import R22Billing from '../screens/rental/billing-exceptions.screen'
 import R03Customers from '../screens/rental/customers.screen'
 import R14Dispatch from '../screens/rental/dispatch.screen'
 import R15Meter from '../screens/rental/meter-readings.screen'
+import R13FormalQuote from '../screens/rental/formal-quote.screen'
+import R18ContractBuilder from '../screens/rental/contract-builder.screen'
 import W01Workshop from '../screens/workshop/workshop-job-board.screen'
 import W03JobBoard from '../screens/workshop/job-board.screen'
 import W14JobCard from '../screens/workshop/job-card-quality-check.screen'
@@ -73,7 +75,7 @@ export const viewport = 'web'
 
 /** Which role "owns" a screen: picked automatically when its URL is opened directly, with no one signed in yet. */
 const OWNER: Record<ScreenKey, Role> = {
-  G06: 'gm', R01: 'rm', R16: 're', R19: 'rm', R24: 'rm', R02: 'rm', R05: 'rm', R08: 'rm', R10: 'rm', R11: 'rm', R12: 'rm', R20: 'rm', R22: 'rm', R03: 're', R14: 're', R15: 're', W01: 'wm', W03: 'wm', R04: 're', W14: 'wm', P01: 'ps', F01: 'fm', F10: 'fm', V01: 'gm', AD05: 'admin',
+  G06: 'gm', R01: 'rm', R16: 're', R19: 'rm', R24: 'rm', R02: 'rm', R05: 'rm', R08: 'rm', R10: 'rm', R11: 'rm', R12: 'rm', R20: 'rm', R22: 'rm', R03: 're', R14: 're', R15: 're', R13: 're', R18: 're', W01: 'wm', W03: 'wm', R04: 're', W14: 'wm', P01: 'ps', F01: 'fm', F10: 'fm', V01: 'gm', AD05: 'admin',
   W05: 'wm', W08: 'wm', W10: 'wm', P02: 'ps', P04: 'ps', P06: 'ps', P08: 'ps', ST01: 'ps', ST05: 'ps', S02: 'ps',
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
@@ -156,6 +158,7 @@ export default function AffaErp() {
     R24: <R24DualClosure />,
     R02: <R02Team />, R05: <R05Enquiries />, R08: <R08Orders />, R10: <R10Calendar />, R11: <R11Operators />, R12: <R12Timesheets />,
     R20: <R20Returns />, R22: <R22Billing />, R03: <R03Customers />, R14: <R14Dispatch />, R15: <R15Meter />,
+    R13: <R13FormalQuote />, R18: <R18ContractBuilder depositMode={flags.depositMandatory ? 'mandatory' : 'optional'} />,
     W01: <W01Workshop />,
     W03: <W03JobBoard />,
     R04: <R04MyWork />,

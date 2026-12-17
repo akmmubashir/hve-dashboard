@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link2, Plus, CircleCheck, Landmark, Wallet } from 'lucide-react'
+import { CashEntryModal } from '../../../shared/affa/financeFlows'
 import { Card, CardHeader, Button, Pill } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
@@ -14,6 +15,7 @@ export default function F06CashBank(props: Props) {
   const [f, setF] = useFilter(filter, ['open', 'unmatched', 'nojournal', 'differs', 'done'])
   const [done, setDone] = useState<string[]>([])
   const [pick, setPick] = useState<string | null>('SL-1')
+  const [entry, setEntry] = useState<'receipt' | 'payment' | 'transfer' | 'expense' | null>(null)
 
   const lines = LINES.map(l => done.includes(l.id) ? { ...l, k: 'done' as const } : l)
   const openL = lines.filter(l => l.k !== 'done')
@@ -23,7 +25,8 @@ export default function F06CashBank(props: Props) {
   const match = (id: string, how: string) => { setDone(d => [...d, id]); setPick(openL.find(l => l.id !== id)?.id ?? null); ctx.toast(how) }
 
   return (
-    <FinFrame active="cash" crumb="Cash & bank" state={state} title="Cash & bank" sub="Balances by account and the statement lines still to reconcile before close.">
+    <FinFrame active="cash" crumb="Cash & bank" state={state} title="Cash & bank" sub="Balances by account and the statement lines still to reconcile before close."
+      actions={<><Button onClick={() => setEntry('transfer')}>Cash ↔ bank</Button><Button onClick={() => setEntry('expense')}>Petty-cash expense</Button><Button onClick={() => setEntry('payment')}>Record payment</Button><Button variant="success" icon={<Plus className="h-4 w-4" />} onClick={() => setEntry('receipt')}>Record receipt</Button></>}>
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <Card><Fig big label="Cash & bank" v={total} period="Balance 20 Jan 2027" basis="Book" /></Card>
         {ACCOUNTS.map(a => (
@@ -77,6 +80,7 @@ export default function F06CashBank(props: Props) {
           </Card>
         </div>
       )}
+      {entry && <CashEntryModal initial={entry} onClose={() => setEntry(null)} onDone={m => { setEntry(null); ctx.toast(m) }} />}
     </FinFrame>
   )
 }

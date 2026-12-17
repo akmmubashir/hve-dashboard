@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import {
   PenSquare, Replace, CalendarPlus, Undo2, Receipt, Banknote, Hourglass, Wallet, Percent, Gauge, Camera,
-  HardHat, TriangleAlert, Link2, FileText, Download, Clock3, CircleCheck, ArrowRight, Wrench,
+  HardHat, TriangleAlert, Link2, FileText, Download, Clock3, CircleCheck, ArrowRight, Wrench, CalendarX,
 } from 'lucide-react'
+import { ReplaceModal, ExtendModal, CancelModal, type Amendment } from '../../../shared/affa/contractChanges'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Button, Status, Pill, Avatar, Tabs, Thumb, StateGate, Breadcrumbs, Bar, Imported } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
@@ -17,19 +18,23 @@ export default function R19Contract360(props: Props) {
   const ctx = useAffa()
   const [tab, setTab] = useState(ctx.tab ?? tabArg)
   const dh = ctx.flags.directHireConfirmed
+  const [change, setChange] = useState<'replace' | 'extend' | 'cancel' | null>(null)
+  const [added, setAdded] = useState<Amendment[]>([])
+  const submitChange = (a: Amendment, msg: string) => { setAdded(x => [{ ...a, v: `v${4 + x.length}` }, ...x]); setChange(null); setTab('Amendments'); ctx.toast(msg) }
 
   if (dh && ctx.focus === 'DH-0391') return <DirectHireRecord />
 
   return (
     <Shell role="rm" active="contracts" context="AFFA Heavy Equipment LLC · Duqm">
       <PageHeader
-        crumbs={<Breadcrumbs items={[{ label: 'Contracts', onClick: () => ctx.navigate('R01') }, { label: 'CT-2027-0142' }]} />}
+        crumbs={<Breadcrumbs items={[{ label: 'Contracts', onClick: () => ctx.navigate('R08', { focus: 'formal' }) }, { label: 'CT-2027-0142' }]} />}
         title={<span className="flex flex-wrap items-center gap-3">CT-2027-0142 · Duqm Marine Works <Status s="onrent" label="Active · On rent" /><Pill tone="violet">Formal · Monthly</Pill></span>}
         sub="Duqm SEZ Phase 3 · 01 Jan – 31 Jan 2027 · 2 lines · Rate version v2 (approved 03 Jan by Salim Al Harthy)"
         actions={<>
           <Button icon={<PenSquare className="h-4 w-4" />} onClick={() => setTab('Amendments')}>Amend</Button>
-          <Button icon={<Replace className="h-4 w-4" />} onClick={() => ctx.toast('Replace vehicle starts a cancel-and-return for the old line and a new line for the replacement.', 'info')}>Replace vehicle</Button>
-          <Button icon={<CalendarPlus className="h-4 w-4" />} onClick={() => ctx.toast('Extension draft created — effective 01 Feb 2027, needs RM approval.', 'info')}>Extend</Button>
+          <Button icon={<Replace className="h-4 w-4" />} onClick={() => setChange('replace')}>Replace / upgrade</Button>
+          <Button icon={<CalendarPlus className="h-4 w-4" />} onClick={() => setChange('extend')}>Extend</Button>
+          <Button icon={<CalendarX className="h-4 w-4" />} onClick={() => setChange('cancel')}>Cancel line</Button>
           <Button variant="primary" icon={<Undo2 className="h-4 w-4" />} onClick={() => { ctx.setFlag('returnStarted', true); ctx.navigate('R24') }}>Return</Button>
         </>}
       />
@@ -87,7 +92,7 @@ export default function R19Contract360(props: Props) {
             <Card className="mt-6">
               <CardHeader title="Amendments" sub="Dated changes — approved versions are immutable; past billing is never overwritten" />
               <ol className="relative space-y-5 border-s-2 border-line ps-6">
-                {AMENDS.map(a => (
+                {[...added, ...AMENDS].map(a => (
                   <li key={a.v} className="relative">
                     <span className="absolute -start-[33px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-white ring-2 ring-primary"><span className="h-2 w-2 rounded-full bg-primary" /></span>
                     <div className="flex flex-wrap items-center gap-2"><p className="text-[14px] font-semibold">{a.v} · {a.title}</p><Status s={a.status} /></div>
@@ -172,6 +177,9 @@ export default function R19Contract360(props: Props) {
           )}
         </div>
       </StateGate>
+      {change === 'replace' && <ReplaceModal onClose={() => setChange(null)} onSubmit={submitChange} />}
+      {change === 'extend' && <ExtendModal onClose={() => setChange(null)} onSubmit={submitChange} />}
+      {change === 'cancel' && <CancelModal onClose={() => setChange(null)} onSubmit={submitChange} />}
     </Shell>
   )
 }
@@ -181,12 +189,12 @@ function DirectHireRecord() {
   return (
     <Shell role="rm" active="contracts" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader
-        crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R01') }, { label: 'DH-0391' }]} />}
+        crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R08', { focus: 'direct' }) }, { label: 'DH-0391' }]} />}
         title={<span className="flex flex-wrap items-center gap-3">DH-0391 · Al Batinah Contracting LLC <Status s="reserved" label="Confirmed · Reserved" /><Pill tone="blue">Direct · Daily</Pill></span>}
         sub="Sohar Port Expansion · 21 Jan 07:00 – 23 Jan 17:00 · 1 line · created by Ahmed Al Balushi, 20 Jan 2027 · standard rate, no approval needed"
         actions={<>
           <Button icon={<CalendarPlus className="h-4 w-4" />} onClick={() => ctx.toast('Extension draft created — standard rate, no approval needed.', 'info')}>Extend</Button>
-          <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.toast('Dispatch checklist (R18) opens: meter photo, all-sides photos, attachments.', 'info')}>Dispatch</Button>
+          <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R14', { focus: 'today' })}>Dispatch</Button>
         </>}
       />
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#C7D2FE] bg-primary-tint px-4 py-3 text-[13px]">

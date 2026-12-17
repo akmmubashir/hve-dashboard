@@ -5,6 +5,7 @@ import { Card, Button, Pill, Status, Avatar, StateGate, Segmented, Modal } from 
 import { FilterNote } from '../../../shared/affa/lists'
 import { useAffa, type ScreenKey } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { FORMAL, quoteTotals } from '../../../shared/affa/formalKit'
 
 type Props = Partial<typeof args>
 type Decision = { id: string; verb: 'approve' | 'reject' | 'forward' }
@@ -19,15 +20,18 @@ export default function G04Approvals(props: Props) {
   const [sel, setSel] = useState<string>(ctx.focus && !branchFocus ? ctx.focus : selectedArg)
   const [confirm, setConfirm] = useState<Decision | null>(null)
 
-  const waiting = useMemo(() => ITEMS.filter(i => !done[i.id] && (!branch || i.branch === branch)), [done, branch])
-  const decided = [...ITEMS.filter(i => done[i.id]).map(i => ({ ...i, verb: done[i.id] })), ...HISTORY]
+  // Flow 8: the formal quote Q-0181 lands here once the RM has approved a discount above their limit.
+  const items = useMemo(() => [...(ctx.flags.formalStage === 'withGm' || done[FORMAL.quote] ? [formalItem(ctx.flags.formalDiscount)] : []), ...ITEMS], [ctx.flags.formalStage, ctx.flags.formalDiscount, done])
+  const waiting = useMemo(() => items.filter(i => !done[i.id] && (!branch || i.branch === branch)), [items, done, branch])
+  const decided = [...items.filter(i => done[i.id]).map(i => ({ ...i, verb: done[i.id] })), ...HISTORY]
   const list = tab === 'waiting' ? waiting : decided
-  const item = ITEMS.find(i => i.id === sel && !done[i.id]) ?? waiting[0]
+  const item = items.find(i => i.id === sel && !done[i.id]) ?? waiting[0]
 
   const decide = (d: Decision) => {
-    const it = ITEMS.find(i => i.id === d.id)!
+    const it = items.find(i => i.id === d.id)!
     setDone(x => ({ ...x, [d.id]: d.verb }))
     if (d.id === 'INV-2027-0298' && d.verb === 'approve') ctx.setFlag('amendmentApproved', true)
+    if (d.id === FORMAL.quote) ctx.setFlag('formalStage', d.verb === 'approve' ? 'approved' : 'rejected')
     setConfirm(null)
     ctx.toast(d.verb === 'approve' ? it.effects.approve : d.verb === 'forward' ? it.effects.forward! : it.effects.reject, d.verb === 'approve' ? 'success' : 'info')
   }
@@ -69,12 +73,12 @@ export default function G04Approvals(props: Props) {
             </ul>
           </Card>
 
-          {tab === 'waiting' && item && <Detail item={item} onDecide={d => setConfirm(d)} onOpen={to => ctx.navigate(to, to === 'V01' ? { focus: 'CR-012' } : undefined)} />}
+          {tab === 'waiting' && item && <Detail item={item} onDecide={d => setConfirm(d)} onOpen={to => { if (to === 'R13') ctx.setRole('re'); ctx.navigate(to, to === 'V01' ? { focus: 'CR-012' } : undefined) }} />}
         </div>
       </StateGate>
 
       {confirm && (() => {
-        const it = ITEMS.find(i => i.id === confirm.id)!
+        const it = items.find(i => i.id === confirm.id)!
         const label = confirm.verb === 'approve' ? 'Approve' : confirm.verb === 'forward' ? 'Forward to Board' : 'Reject'
         return (
           <Modal open onClose={() => setConfirm(null)} title={`${label} ${it.ref}?`} sub={`${it.company} · ${it.branch}`}
@@ -196,3 +200,17 @@ const HISTORY = [
   { ...ITEMS[2], id: 'PO-0211', ref: 'PO-0211', title: 'Tyres for TM-003, OMR 960.000', age: '14 Jan', amountLabel: 'OMR 960.000', verb: 'approve' as const },
   { ...ITEMS[1], id: 'Q-0169', ref: 'Q-0169', title: 'Quote 15% below minimum for Majan Steel', age: '11 Jan', amountLabel: '−15%', verb: 'reject' as const },
 ]
+
+function formalItem(discount: number): Item {
+  const t = quoteTotals(discount)
+  return {
+    id: FORMAL.quote, ref: FORMAL.quote, type: 'Rate below minimum', title: `${discount}% discount on 3-month quote for ${FORMAL.customer}`, who: 'ahmed', requester: 'Ahmed Al Balushi', reqRole: 'Rental Manager', reqLimit: 'Up to 10%',
+    company: HE, branch: 'Sohar', age: 'Today 11:05', amount: t.disc, amountLabel: `−${discount}% · ${omr(t.disc)}`,
+    route: `Formal quotes need the Rental Manager. ${discount}% is above the RM’s 10% limit, so after Salim Al Harthy approved it, it comes to you.`,
+    reason: 'New customer for a 3-month backhoe + roller job on the Saham bypass; competitor quoted about 10% lower.', evidence: 'Quote Q-0181', to: 'R13',
+    effects: {
+      approve: `Approved. ${FORMAL.quote} can be sent to ${FORMAL.customer} at ${omr(t.total)} incl. VAT. Ahmed sees “Send quote” on My work. Nothing is reserved until the contract exists.`, approveShort: `quote can be sent at ${omr(t.total)}`,
+      reject: `Returned. ${FORMAL.quote} goes back to Ahmed to change the discount and send again.`, rejectShort: 'back to Ahmed to revise',
+    },
+  }
+}

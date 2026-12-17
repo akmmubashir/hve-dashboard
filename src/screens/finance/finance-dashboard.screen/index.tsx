@@ -135,7 +135,7 @@ export default function F01Finance(props: Props) {
                 <li key={t} className="flex items-center gap-2.5">{d ? <CircleCheck className="h-4 w-4 text-finance" /> : <Circle className="h-4 w-4 text-faint" />}<span className={d ? 'text-muted' : 'font-medium'}>{t}</span></li>
               ))}
             </ul>
-            <Button className="mt-4 w-full" disabled icon={<Lock className="h-4 w-4" />}>Lock period (3 steps left)</Button>
+            <Button className="mt-4 w-full" icon={<Lock className="h-4 w-4" />} onClick={() => ctx.navigate('F13')}>Finish close · 3 steps left</Button>
           </Card>
         </div>
       </StateGate>

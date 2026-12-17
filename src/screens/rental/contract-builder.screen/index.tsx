@@ -1,0 +1,219 @@
+import React, { useState } from 'react'
+import {
+  FileSignature, CircleCheck, Ban, BadgeCheck, HardHat, Info, Wallet, ShieldCheck, Truck, ArrowRight, Lock, TriangleAlert, ClipboardList,
+} from 'lucide-react'
+import { Shell, PageHeader } from '../../../shared/affa/Shell'
+import { Card, CardHeader, Button, Pill, Field, inputCls, Avatar, StateGate, Breadcrumbs, Thumb, Toggle } from '../../../shared/affa/ui'
+import { useAffa, formalAtLeast } from '../../../shared/affa/context'
+import { omr, IMG } from '../../../shared/affa/data'
+import { OP_COLOR } from '../../../shared/affa/rentalData'
+import { FORMAL, LINES, quoteTotals, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
+
+type Props = Partial<typeof args>
+
+/** R18 — Formal rental: contract from the accepted quote, then vehicle and operator allocation (flow 8). */
+export default function R18ContractBuilder(props: Props) {
+  const { state, depositMode } = { ...args, ...props }
+  const ctx = useAffa()
+  const stage = ctx.flags.formalStage
+  const t = quoteTotals(ctx.flags.formalDiscount)
+  const re = ctx.role !== 'rm'
+  const [depositOn, setDepositOn] = useState(false)
+  const deposit = depositMode === 'mandatory' || (depositMode === 'optional' && depositOn)
+  const [signErr, setSignErr] = useState(false)
+  const [signatory, setSignatory] = useState(FORMAL.contact)
+  const [unit, setUnit] = useState<Record<string, string>>({ L1: 'JCB-031', L2: 'RR-007' })
+  const [op, setOp] = useState<Record<string, string>>({ L1: '', L2: 'ravi' })
+  const [allocErr, setAllocErr] = useState<string[]>([])
+
+  const create = () => {
+    if (!signatory.trim()) { setSignErr(true); ctx.toast('Add the customer’s authorised signatory — your other entries are kept.', 'warn'); return }
+    ctx.setFlag('formalStage', 'contract')
+    ctx.toast(`${FORMAL.contract} created from ${FORMAL.quote}. Assign the vehicles and operators next.`)
+  }
+  const allocate = () => {
+    const e: string[] = []
+    LINES.forEach(l => {
+      const u = UNITS[l.id].find(x => x.id === unit[l.id])
+      if (!u || !u.ok) e.push(`${l.id}-unit`)
+      const o = OPS[l.id].find(x => x.who === op[l.id])
+      if (!o || !o.ok) e.push(`${l.id}-op`)
+    })
+    setAllocErr(e)
+    if (e.length) { ctx.toast('Some lines still need an available unit or operator — your picks are kept.', 'warn'); return }
+    ctx.setFlag('formalStage', 'allocated')
+    ctx.toast(`${unitLabel('L1')} and ${unitLabel('L2')} reserved on ${FORMAL.contract} for ${FORMAL.from}. Dispatch scheduled.`)
+  }
+  const unitLabel = (line: string) => UNITS[line].find(u => u.id === unit[line])?.id ?? ''
+
+  return (
+    <Shell role="re" active={re ? 'orders' : 'contracts'} context="AFFA Heavy Equipment LLC · Sohar">
+      <PageHeader
+        crumbs={<Breadcrumbs items={[{ label: re ? 'Orders' : 'Contracts', onClick: () => ctx.navigate('R08', re ? undefined : { focus: 'formal' }) }, { label: formalAtLeast(stage, 'contract') ? FORMAL.contract : 'New contract' }]} />}
+        title={formalAtLeast(stage, 'contract') ? `${FORMAL.contract} · ${FORMAL.customer}` : `Contract from ${FORMAL.quote}`}
+        sub={`${FORMAL.site} · ${FORMAL.from} – ${FORMAL.to} · terms come from the accepted quote and the policy settings`}
+        actions={formalAtLeast(stage, 'accepted') && <Pill tone={stage === 'allocated' ? 'green' : 'indigo'}>{STAGE_LABEL[stage]}</Pill>}
+      />
+
+      <StateGate state={state}>
+        <FormalStepper stage={stage} />
+
+        {!formalAtLeast(stage, 'accepted') ? (
+          <Card className="mx-auto max-w-xl text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-page text-muted"><Lock className="h-6 w-6" /></span>
+            <h2 className="mt-4 text-[18px] font-semibold">A contract needs an accepted quote</h2>
+            <p className="mt-1 text-[14px] text-muted">{FORMAL.quote} is “{STAGE_LABEL[stage]}”. Finish approval and record the customer’s acceptance first.</p>
+            <Button variant="primary" className="mt-5" onClick={() => ctx.navigate('R13')} icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}>Open {FORMAL.quote}</Button>
+          </Card>
+        ) : (
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="min-w-0 space-y-6">
+              <Card>
+                <CardHeader title="Lines" sub={`From ${FORMAL.quote} · ${ctx.flags.formalDiscount}% discount approved`} />
+                <div className="space-y-3">{LINES.map(l => <LineRow key={l.id} l={l} />)}</div>
+              </Card>
+
+              <Card>
+                <CardHeader title="Terms" sub="Defaults from Policy settings (AD05) — changes here apply to this contract only" />
+                <div className="grid gap-3 text-[13px] md:grid-cols-2">
+                  {TERMS.map(([k, v, src]) => (
+                    <div key={k} className="rounded-[12px] border border-line p-3">
+                      <p className="text-[12px] text-muted">{k} <span className="text-faint">· {src}</span></p>
+                      <p className="mt-0.5 font-medium">{v}</p>
+                    </div>
+                  ))}
+                  {depositMode !== 'off' && (
+                    <div className={`rounded-[12px] border p-3 md:col-span-2 ${depositMode === 'mandatory' ? 'border-[#C7D2FE] bg-primary-tint/40' : 'border-line'}`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-2"><Wallet className="h-4 w-4 text-muted" />Deposit {depositMode === 'mandatory' ? <Pill tone="indigo">Mandatory · Settings</Pill> : <span className="text-muted">(optional)</span>}</span>
+                        {depositMode === 'optional' && !formalAtLeast(stage, 'contract') && <Toggle on={depositOn} onChange={setDepositOn} />}
+                      </div>
+                      {deposit && <p className="mt-1.5 text-muted">OMR 1,000.000, refundable, not revenue. Damage and lost parts are deducted at closure; dispatch waits for the receipt.</p>}
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              <Card>
+                <CardHeader title="Customer signatory" sub="Company contract — name and email; a national ID is not needed" />
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Field label="Authorised signatory" required error={signErr && !signatory.trim() ? 'Required before the contract can be created.' : undefined}>
+                    <input value={signatory} disabled={formalAtLeast(stage, 'contract')} onChange={e => setSignatory(e.target.value)} className={`${inputCls} ${signErr && !signatory.trim() ? 'border-alert ring-4 ring-alert/10' : ''}`} />
+                  </Field>
+                  <Field label="Email"><input defaultValue={FORMAL.email} disabled={formalAtLeast(stage, 'contract')} className={inputCls} /></Field>
+                </div>
+              </Card>
+
+              {formalAtLeast(stage, 'contract') && (
+                <Card>
+                  <CardHeader title="Allocation" sub="Availability is checked again now — only units in good condition and not in the workshop can be picked" />
+                  <div className="space-y-6">
+                    {LINES.map(l => (
+                      <div key={l.id}>
+                        <p className="mb-2 text-[13px] font-semibold">{l.id} · {l.cls}</p>
+                        {allocErr.includes(`${l.id}-unit`) && <p className="mb-2 flex gap-2 rounded-[12px] bg-alert-tint px-3 py-2 text-[12px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Pick an available unit for this line.</p>}
+                        <div className="space-y-2">
+                          {UNITS[l.id].map(u => {
+                            const sel = unit[l.id] === u.id
+                            return (
+                              <button key={u.id} disabled={stage === 'allocated'} onClick={() => setUnit(x => ({ ...x, [l.id]: u.id }))} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${sel ? (u.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-[#FCA5A5] bg-alert-tint/60') : 'border-line hover:bg-page'} disabled:cursor-default`}>
+                                <Thumb src={u.img} size={40} />
+                                <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{u.id} · {u.name}</span><span className="block text-[12px] text-muted">{u.meta}</span></span>
+                                {u.suggested && <Pill tone="indigo" icon={<BadgeCheck className="h-3 w-3" />}>Suggested</Pill>}
+                                {u.ok ? <Pill tone="green" icon={<CircleCheck className="h-3 w-3" />}>Available</Pill> : <Pill tone="red" icon={<Ban className="h-3 w-3" />}>{u.block}</Pill>}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="mb-1.5 mt-3 text-[12px] font-medium text-muted">Operator <span className="text-faint">· filtered by skill; one machine per operator per day</span></p>
+                        {allocErr.includes(`${l.id}-op`) && <p className="mb-2 text-[12px] font-medium text-alert">Pick an available, certified operator.</p>}
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {OPS[l.id].map(o => (
+                            <button key={o.who} disabled={!o.ok || stage === 'allocated'} onClick={() => setOp(x => ({ ...x, [l.id]: o.who }))} className={`flex items-center gap-2.5 rounded-[12px] border p-2.5 text-start text-[13px] ${op[l.id] === o.who ? 'border-primary bg-primary-tint/50' : 'border-line'} disabled:cursor-not-allowed ${o.ok ? '' : 'opacity-60'}`}>
+                              <Avatar name={o.name} color={OP_COLOR[o.who]} size={28} />
+                              <span className="min-w-0 flex-1"><span className="block font-medium">{o.name}</span><span className="block text-[12px] text-muted">{o.note}</span></span>
+                              {o.ok ? <HardHat className="h-4 w-4 text-finance" /> : <Ban className="h-4 w-4 text-alert" />}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+
+            <aside className="space-y-6 xl:sticky xl:top-0 xl:self-start">
+              <Card>
+                <CardHeader title="Contract value" sub="Estimated · billed monthly from delivery" />
+                <div className="space-y-2 text-[13px]">
+                  <div className="flex justify-between"><span className="text-muted">Rental after discount</span><span className="tabular">{omr(t.rental - t.disc)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">Transport</span><span className="tabular">{omr(t.sub - t.rental + t.disc)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">VAT 5% (Oman)</span><span className="tabular">{omr(t.vat)}</span></div>
+                  <div className="flex justify-between border-t border-line pt-2 text-[16px] font-semibold"><span>Total</span><span className="tabular">{omr(t.total)}</span></div>
+                  {deposit && <div className="flex justify-between rounded-lg bg-page px-2 py-1.5"><span className="text-muted">Deposit (refundable)</span><span className="tabular font-medium">{omr(1000)}</span></div>}
+                </div>
+                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Customer invoice shows one amount per line. Operator charge is internal. Fuel is AFFA’s cost.</p>
+                {stage === 'accepted' && <Button variant="primary" className="mt-5 w-full" icon={<FileSignature className="h-4 w-4" />} onClick={create}>Create contract</Button>}
+                {stage === 'contract' && <Button variant="primary" className="mt-5 w-full" icon={<ShieldCheck className="h-4 w-4" />} onClick={allocate}>Confirm allocation</Button>}
+              </Card>
+
+              {stage === 'allocated' && (
+                <Card>
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-finance-tint text-finance"><CircleCheck className="h-6 w-6" /></span>
+                  <h2 className="mt-3 text-[17px] font-semibold">{FORMAL.contract} is ready to dispatch</h2>
+                  <p className="mt-1 text-[13px] text-muted">{unitLabel('L1')} and {unitLabel('L2')} are reserved {FORMAL.from} – {FORMAL.to}. Billing starts on delivery, after the start meter and photos.</p>
+                  {deposit && <p className="mt-3 flex gap-2 rounded-[12px] border border-[#FED7AA] bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Dispatch is blocked until Finance records the OMR 1,000.000 deposit.</p>}
+                  <div className="mt-4 grid gap-2">
+                    <Button variant="primary" icon={<Truck className="h-4 w-4" />} onClick={() => { if (ctx.role !== 're') ctx.setRole('re'); ctx.navigate('R14', { focus: deposit ? 'blocked' : 'today' }) }}>Open dispatch</Button>
+                    <Button icon={<ClipboardList className="h-4 w-4" />} onClick={() => ctx.navigate('R08')}>See it in {re ? 'Orders' : 'Contracts'}</Button>
+                  </div>
+                </Card>
+              )}
+            </aside>
+          </div>
+        )}
+      </StateGate>
+    </Shell>
+  )
+}
+
+export const args = { state: 'ready', depositMode: 'optional' }
+export const argTypes = {
+  state: { control: 'select', options: ['ready', 'loading', 'error', 'denied'] },
+  depositMode: { control: 'radio', options: ['off', 'optional', 'mandatory'] },
+}
+
+const TERMS: [string, string, string][] = [
+  ['Billing', 'Monthly in advance · payment in 30 days', 'quote'],
+  ['Minimum use', '8 h/day, 26 days/month · overtime at line OT rate', 'rate card'],
+  ['Early return', 'Day of return billed; reduction from the next day', 'Settings'],
+  ['Cancellation', 'Free before dispatch · after delivery: transport + 1 day', 'Settings'],
+  ['Breakdown', 'Confirmed downtime hours are not billed', 'Settings'],
+  ['Damage', 'Misuse and lost parts charged to customer; normal wear is AFFA’s. Added to the bill by Finance, not automatic.', 'Settings'],
+]
+
+type Unit = { id: string; name: string; meta: string; img: string; ok: boolean; block?: string; suggested?: boolean }
+const UNITS: Record<string, Unit[]> = {
+  L1: [
+    { id: 'JCB-031', name: 'Backhoe JCB 3CX · Owned', meta: 'Sohar · 2023 · free from 27 Jan at quote time', img: IMG.backhoe, ok: false, block: 'Booked by DH-0393, 01–03 Feb (paid direct hire)' },
+    { id: 'JCB-036', name: 'Backhoe JCB 3CX · Owned', meta: 'Muscat yard · 2024 · transfer to Sohar OMR 45.000', img: IMG.backhoe, ok: true, suggested: true },
+    { id: 'EXT-B', name: 'External hire — Gulf Plant Rentals', meta: 'Hired-in · supplier cost OMR 1,050.000/month · margin, not ROI', img: IMG.backhoe, ok: true },
+  ],
+  L2: [
+    { id: 'RR-007', name: 'Road roller 10T · Owned', meta: 'Back from CT-2027-0128 on 24 Jan · return check passed', img: IMG.roller, ok: true, suggested: true },
+    { id: 'RR-011', name: 'Road roller 10T · Owned', meta: 'Sohar · 2018', img: IMG.roller, ok: false, block: 'In workshop — JOB-0101' },
+  ],
+}
+
+type Op = { who: string; name: string; note: string; ok: boolean }
+const OPS: Record<string, Op[]> = {
+  L1: [
+    { who: 'jmathew', name: 'Joseph Mathew', note: 'Backhoe cert. · free from 01 Feb', ok: true },
+    { who: 'sunil', name: 'Sunil Thomas', note: 'On DH-0393 01–03 Feb — busy', ok: false },
+  ],
+  L2: [
+    { who: 'ravi', name: 'Ravi Shankar', note: 'Road roller cert. · available', ok: true },
+    { who: 'hilal', name: 'Hilal Al Shukaili', note: 'No roller certificate · on leave to 27 Jan', ok: false },
+  ],
+}

@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Status, Avatar, Modal, StateGate, Breadcrumbs, Bar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
+import { WarrantyClaimModal } from '../../../shared/affa/workshopFlows'
 
 type Props = Partial<typeof args>
 type TaskState = 'todo' | 'running' | 'paused' | 'done'
@@ -13,6 +14,8 @@ export default function W14JobCard(props: Props) {
   const ctx = useAffa()
   const [tasks, setTasks] = useState<TaskState[]>(stage === 'repair' ? ['done', 'done', 'paused', 'todo'] : ['done', 'done', 'done', 'done'])
   const [pauseFor, setPauseFor] = useState<number | null>(null)
+  const [returned, setReturned] = useState(false)
+  const [claim, setClaim] = useState<'none' | 'open' | 'sent'>('none')
   const [req, setReq] = useState(ctx.flags.partRequested)
   const [checks, setChecks] = useState<(boolean | null)[]>(stage === 'passed' ? [true, true, true, true, true] : stage === 'failed' ? [true, true, false, true, true] : [null, null, null, null, null])
   const [signed, setSigned] = useState(stage === 'passed')
@@ -99,6 +102,8 @@ export default function W14JobCard(props: Props) {
                     <PartRow no="HSK-320-B" d="Pump seal kit" b="CAT genuine · —" q="2" stock={req ? <Pill tone="indigo">Requisition RQ-0142 · Today</Pill> : <Pill tone="red">Out of stock</Pill>}
                       action={!req ? <Button size="sm" variant="primary" icon={<PackageSearch className="h-3.5 w-3.5" />} onClick={() => { setReq(true); ctx.setFlag('partRequested', true); ctx.toast('RQ-0142 raised — urgency Today, flagged “Blocks active contract”. Sent to Purchase.') }}>Raise requisition</Button> : <Button size="sm" onClick={() => ctx.navigate('P01')}>Open in Purchase</Button>} />
                     <PartRow no="HOSE-1/2-R2" d="Boom hose assembly" b="Parker · —" q="1" stock={<Pill tone="green">Available · issued</Pill>} />
+                    <PartRow no="CLMP-32" d="Hose clamps 32 mm" b="Norma · —" q={returned ? '4 used' : '6 issued · 4 used'} stock={returned ? <Pill tone="green">2 back in bin A-07</Pill> : <Pill tone="amber">2 unused</Pill>}
+                      action={!returned ? <Button size="sm" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => { setReturned(true); ctx.toast('2 hose clamps returned to Sohar stock, bin A-07. JOB-0092 cost reduced by OMR 1.600.') }}>Return 2 to stock</Button> : undefined} />
                     <PartRow no="FLT-HYD-10" d="Hydraulic return filter" b="Donaldson · —" q="1" stock={<Pill tone="slate">Reserved elsewhere · JOB-0087</Pill>} />
                   </tbody>
                 </table>
@@ -117,6 +122,11 @@ export default function W14JobCard(props: Props) {
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-dashed border-border p-3 text-[13px] text-muted"><Camera className="h-4 w-4" />Old boom hose — Repairable? photo pending (Anil)</div>
+                <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line p-3 text-[13px]">
+                  <BadgeCheck className="h-4 w-4 text-finance" />
+                  <span className="min-w-0 flex-1"><b>Battery 12V 180Ah</b> failed during this job · bought 14 Sep 2026 · in warranty to 14 Sep 2027</span>
+                  {claim === 'sent' ? <Pill tone="amber">WC-0019 · with supplier</Pill> : <Button size="sm" onClick={() => setClaim('open')}>Claim warranty</Button>}
+                </div>
               </Card>
               <Card>
                 <CardHeader title="Cost summary" sub="OMR · Recognized on close" />
@@ -185,6 +195,7 @@ export default function W14JobCard(props: Props) {
           ))}
         </div>
       </Modal>
+      {claim === 'open' && <WarrantyClaimModal onClose={() => setClaim('none')} onDone={m => { setClaim('sent'); ctx.toast(m) }} />}
     </Shell>
   )
 }
