@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Building2, Eye, EyeOff, Languages, LockKeyhole, Mail, ShieldCheck, ArrowRight, TriangleAlert } from 'lucide-react'
+import { useSettings } from '../../../shared/affa/settings'
 import { useAffa, ROLE_LABEL, type Role } from '../../../shared/affa/context'
 import { Avatar } from '../../../shared/affa/ui'
 import { COMPANY_TREE, homeScope, saveScope, type Scope } from '../../../shared/affa/scope'
@@ -9,6 +10,7 @@ type Props = Partial<typeof args> & { onSignIn?: (role: Role) => void }
 export default function Login(props: Props) {
   const { state, email: emailArg } = { ...args, ...props }
   const ctx = useAffa()
+  const { ownWorkshop } = useSettings()
   const ar = ctx.lang === 'ar'
   const [email, setEmail] = useState(emailArg)
   const [password, setPassword] = useState('••••••••••')
@@ -114,7 +116,7 @@ export default function Login(props: Props) {
           <p className="mt-1 max-w-xl text-[14px] text-muted">Prototype reviewers can open the app as any AFFA user. Each lands on their own home with their company scope and approval limits.</p>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {QUICK.map(q => {
+            {QUICK.filter(q => ownWorkshop || q.role !== 'mech').map(q => {
               const label = ROLE_LABEL[q.role]
               return (
                 <button

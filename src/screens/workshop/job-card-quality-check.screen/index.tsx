@@ -4,7 +4,9 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Status, Avatar, Modal, StateGate, Breadcrumbs, Bar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
-import { WarrantyClaimModal } from '../../../shared/affa/workshopFlows'
+import { WarrantyClaimModal, ExternalRepairModal } from '../../../shared/affa/workshopFlows'
+import { useSettings } from '../../../shared/affa/settings'
+import { useMJobs, updateJob, STAGE_LABEL, STAGE_TONE, fmtH } from '../../../shared/affa/mechanicJob'
 
 type Props = Partial<typeof args>
 type TaskState = 'todo' | 'running' | 'paused' | 'done'
@@ -15,6 +17,10 @@ export default function W14JobCard(props: Props) {
   const [tasks, setTasks] = useState<TaskState[]>(stage === 'repair' ? ['done', 'done', 'paused', 'todo'] : ['done', 'done', 'done', 'done'])
   const [pauseFor, setPauseFor] = useState<number | null>(null)
   const [returned, setReturned] = useState(false)
+  const { ownWorkshop } = useSettings()
+  const mj = useMJobs().find(x => x.id === 'JOB-0092')!
+  const [outOpen, setOutOpen] = useState(false)
+  const [outStatus, setOutStatus] = useState('Repairing · Gulf Hydraulics overhauling the pump')
   const [claim, setClaim] = useState<'none' | 'open' | 'sent'>('none')
   const [req, setReq] = useState(ctx.flags.partRequested)
   const [checks, setChecks] = useState<(boolean | null)[]>(stage === 'passed' ? [true, true, true, true, true] : stage === 'failed' ? [true, true, false, true, true] : [null, null, null, null, null])
@@ -46,7 +52,7 @@ export default function W14JobCard(props: Props) {
 
       <StateGate state={state}>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {[['Mechanics', <span key="m" className="flex -space-x-2"><Avatar who="anil" size={26} /><Avatar who="faisal" size={26} /></span>], ['Planned vs actual', <span key="h" className="tabular">14 h / <b className={'text-workshop'}>17.5 h</b></span>], ['Opened', '12 Jan 2027 · 09:40'], ['Downtime so far', '8 days · 26 h billed off']].map(([k, v]) => (
+          {[ownWorkshop ? ['Mechanics', <span key="m" className="flex -space-x-2"><Avatar who="anil" size={26} /><Avatar who="faisal" size={26} /></span>] : ['Outside workshop', <span key="m" className="text-[14px]">Gulf Hydraulics</span>], ['Planned vs actual', <span key="h" className="tabular">14 h / <b className={'text-workshop'}>17.5 h</b></span>], ['Opened', '12 Jan 2027 · 09:40'], ['Downtime so far', '8 days · 26 h billed off']].map(([k, v]) => (
             <Card key={k as string} className="!p-4"><p className="text-[12px] font-medium text-muted">{k}</p><div className="mt-1 text-[15px] font-semibold">{v}</div></Card>
           ))}
         </div>
@@ -69,8 +75,39 @@ export default function W14JobCard(props: Props) {
               </div>
             </Card>
 
+            {ownWorkshop && (mj.tasks.some(t => t.extra?.status === 'waiting') || mj.parts.some(p => p.status === 'withWm')) && (
+              <Card className="border-[#FED7AA]">
+                <CardHeader title="Waiting for you" sub="Requests from Anil on this job" />
+                <div className="divide-y divide-line">
+                  {mj.tasks.map((t, i) => t.extra?.status === 'waiting' && (
+                    <div key={`${i}-${t.name}`} className="flex flex-wrap items-center gap-3 py-3 text-[14px]">
+                      <span className="flex-1"><b>Extra work:</b> {t.name} · est. {omr(t.extra.est)}</span>
+                      <Button size="sm" onClick={() => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.filter((_, k) => k !== i) })); ctx.toast('Extra work rejected — Anil is told why.', 'info') }}>Reject</Button>
+                      <Button size="sm" variant="primary" onClick={() => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.map((y, k) => (k === i ? { ...y, extra: { ...y.extra!, status: 'approved' } } : y)) })); ctx.toast(`Extra work approved — added to JOB-0092 (${omr(t.extra!.est)}).`) }}>Approve</Button>
+                    </div>
+                  ))}
+                  {mj.parts.filter(p => p.status === 'withWm').map(p => (
+                    <div key={p.id} className="flex flex-wrap items-center gap-3 py-3 text-[14px]">
+                      <span className="flex-1"><b>Part:</b> {p.part} × {p.qty} · {p.partNo}</span>
+                      <Button size="sm" variant="primary" onClick={() => { updateJob('JOB-0092', j => ({ ...j, parts: j.parts.map(y => (y.id === p.id ? { ...y, status: 'toStore' } : y)) })); ctx.toast(`${p.id} approved — sent to the store.`) }}>Approve → store</Button>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+            {!ownWorkshop ? (
+              <Card>
+                <CardHeader title="Outside repair" sub="Policy settings: outside repair only — you record status, the workshop does the work" action={<Button size="sm" variant="primary" onClick={() => setOutOpen(true)}>Update status</Button>} />
+                <p className="text-[14px]"><b>Now:</b> {outStatus}</p>
+                <ol className="mt-3 space-y-1.5 border-s-2 border-workshop/30 ps-4 text-[13px] text-muted">
+                  <li>13 Jan · Sent to Gulf Hydraulics, Sohar — Rajesh Kumar</li>
+                  <li>14 Jan · Diagnosis: pump internal wear, seals — Rajesh Kumar</li>
+                  <li>15 Jan · Quote OMR 1,180.000 → approved by Branch GM — Rajesh Kumar</li>
+                </ol>
+              </Card>
+            ) : (
             <Card>
-              <CardHeader title="Tasks" sub="Pausing needs a structured reason" />
+              <CardHeader title="Tasks" sub={<span>Pausing needs a structured reason · <b>Anil:</b> <Pill tone={STAGE_TONE[mj.stage]}>{STAGE_LABEL[mj.stage]}{mj.pauseReason && mj.stage === 'paused' ? ` · ${mj.pauseReason}` : ''}</Pill> {fmtH(mj.minutes)} logged</span>} />
               <div className="divide-y divide-line">
                 {TASKS.map((t, i) => (
                   <div key={t} className="flex flex-wrap items-center gap-3 py-3">
@@ -91,6 +128,7 @@ export default function W14JobCard(props: Props) {
                 ))}
               </div>
             </Card>
+            )}
 
             <Card pad={false}>
               <div className="p-6 pb-3"><CardHeader title="Parts" sub="Stock checked before any purchase" /></div>
@@ -196,6 +234,7 @@ export default function W14JobCard(props: Props) {
         </div>
       </Modal>
       {claim === 'open' && <WarrantyClaimModal onClose={() => setClaim('none')} onDone={m => { setClaim('sent'); ctx.toast(m) }} />}
+      {outOpen && <ExternalRepairModal job="JOB-0092" asset="EX-024" vendor="Gulf Hydraulics" onClose={() => setOutOpen(false)} onDone={m => { setOutOpen(false); setOutStatus('Updated just now — see activity log'); ctx.toast(m) }} />}
     </Shell>
   )
 }

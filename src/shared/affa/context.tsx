@@ -15,7 +15,7 @@ export type ScreenKey =
   // Formal rental: enquiry & quote builder, contract builder & allocation
   | 'R13' | 'R18'
   // Field roles: operator + mechanic homes
-  | 'OP01' | 'MC01'
+  | 'OP01' | 'MC01' | 'MC02'
   // Entry + account
   | 'LOGIN' | 'PROFILE'
 
@@ -124,7 +124,7 @@ export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   V01: '/vehicle-360', G02: '/companies-branches', G03: '/fleet', G04: '/approvals', G05: '/risks',
   AD02: '/users-roles', AD03: '/approval-rules', AD04: '/master-data-rates', AD05: '/policy-settings',
   AD06: '/audit', AD07: '/migration-status',
-  OP01: '/operator-home', MC01: '/mechanic-home',
+  OP01: '/operator-home', MC01: '/mechanic-home', MC02: '/mechanic-work',
   LOGIN: '/login', PROFILE: '/profile',
 }
 

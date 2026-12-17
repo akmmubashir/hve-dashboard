@@ -1,10 +1,12 @@
 import React, { useState } from 'react'
-import { Phone, TriangleAlert, Check, UserCog, Ban, HardHat, SplitSquareHorizontal, Info } from 'lucide-react'
+import { Plus, Phone, TriangleAlert, Check, UserCog, Ban, HardHat, SplitSquareHorizontal, Info } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Avatar, StateGate, Modal, Field, inputCls, Segmented, Toggle, type Tone } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { OPERATORS, OP_COLOR, type Operator } from '../../../shared/affa/rentalData'
+import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
+import { useSettings } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'onsite' | 'available' | 'missing' | 'licence'
@@ -17,13 +19,21 @@ export default function R11Operators(props: Props) {
   const [swap, setSwap] = useState<Operator | null>(null)
   // Operator changes made on this screen: who is off, who covers which machine.
   const [changes, setChanges] = useState<Record<string, Partial<Operator>>>({})
-  const ops = OPERATORS.map(o => ({ ...o, ...changes[o.who] }))
+  const people = usePeople()
+  const st = useSettings()
+  const [adding, setAdding] = useState(false)
+  const mayAdd = canManage(ctx.role, 'op', st.userCreators)
+  // Operators added in Users & roles (or here) join the board as free to assign.
+  const added: Operator[] = people.filter(p => p.role === 'op' && p.status !== 'disabled' && !OPERATORS.some(o => o.name === p.name) && !['sunil', 'mohammed'].includes(p.key))
+    .map(p => ({ who: p.id, name: p.name, licence: p.licence ?? '', licenceExpiry: p.licenceExpiry ?? '', skills: p.certs ?? [], status: 'available', site: '—', machine: '—', hoursMonth: 0, missing: 0, phone: p.phone }))
+  const ops = [...OPERATORS, ...added].map(o => ({ ...o, ...changes[o.who] }))
   const test: Record<F, (o: Operator) => boolean> = { all: () => true, onsite: o => o.status === 'onsite', available: o => o.status === 'available', missing: o => o.missing > 0, licence: o => !!o.expiring }
   const shown = ops.filter(test[filter])
 
   return (
     <Shell role="rm" active="operators" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader title="Operators" sub="Who is on which machine today, who is free, and whose paperwork needs attention" />
+      <PageHeader title="Operators" sub="Who is on which machine today, who is free, and whose paperwork needs attention"
+        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} disabled={!mayAdd} onClick={() => setAdding(true)}>{mayAdd ? 'Add operator' : 'Add operator (Admin only)'}</Button>} />
       <StateGate state={state} emptyTitle="No operators in Sohar" emptyText="Operators are added in Users & roles by an administrator.">
         <Card pad={false}>
           <div className="p-4 sm:p-6 sm:pb-4">
@@ -68,6 +78,7 @@ export default function R11Operators(props: Props) {
         {sel && <Facts rows={[['Licence', `${sel.licence} · expires ${sel.licenceExpiry}`], ['Machine', sel.machine], ['Skills', sel.skills.join(', ')], ['Hours this month', `${sel.hoursMonth} h`], ['Phone', sel.phone]]} />}
       </Drawer>
       {swap && <ChangeOperator from={swap} ops={ops} onClose={() => setSwap(null)} onDone={(c, msg) => { if (ctx.role === 'rm' || ctx.role === 'gm') setChanges(x => ({ ...x, ...c })); setSwap(null); ctx.toast(msg, ctx.role === 'rm' || ctx.role === 'gm' ? 'success' : 'info') }} />}
+      {adding && <UserFormModal fixedRole="op" onClose={() => setAdding(false)} onSaved={(p, m) => { peopleStore.set(ps => [p, ...ps]); setAdding(false); setFilter('available'); ctx.toast(m) }} />}
     </Shell>
   )
 }

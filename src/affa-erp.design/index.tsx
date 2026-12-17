@@ -60,6 +60,7 @@ import AD06Audit from '../screens/admin/audit.screen'
 import AD07Migration from '../screens/admin/migration-status.screen'
 import OP01OperatorHome from '../screens/field/operator-home.screen'
 import MC01MechanicHome from '../screens/field/mechanic-home.screen'
+import MC02MechanicWork from '../screens/field/mechanic-work.screen'
 import Login from '../screens/auth/login.screen'
 import Profile from '../screens/auth/profile.screen'
 
@@ -79,7 +80,7 @@ const OWNER: Record<ScreenKey, Role> = {
   W05: 'wm', W08: 'wm', W10: 'wm', P02: 'ps', P04: 'ps', P06: 'ps', P08: 'ps', ST01: 'ps', ST05: 'ps', S02: 'ps',
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
-  OP01: 'op', MC01: 'mech',
+  OP01: 'op', MC01: 'mech', MC02: 'mech',
 }
 
 export default function AffaErp() {
@@ -191,7 +192,7 @@ export default function AffaErp() {
     F13: <F13Close />,
     G02: <G02Companies />, G03: <G03Fleet />, G04: <G04Approvals />, G05: <G05Risks />,
     AD02: <AD02Users />, AD03: <AD03Rules />, AD04: <AD04Master />, AD06: <AD06Audit />, AD07: <AD07Migration />,
-    OP01: <OP01OperatorHome />, MC01: <MC01MechanicHome />,
+    OP01: <OP01OperatorHome />, MC01: <MC01MechanicHome />, MC02: <MC02MechanicWork />,
   }
 
   const home = role ? SCREEN_ROUTES[ROLE_HOME[role]] : SCREEN_ROUTES.LOGIN

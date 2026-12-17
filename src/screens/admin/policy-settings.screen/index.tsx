@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Segmented, Toggle, Modal, Field, inputCls, StateGate, Avatar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
+import { useSettings, setSettings, type Settings } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
 
@@ -14,13 +15,19 @@ const SECTIONS = [
   { id: 'billing', label: 'Contracts & billing' },
   { id: 'finance', label: 'Finance' },
   { id: 'workshop', label: 'Workshop & stock' },
+  { id: 'access', label: 'Users & access' },
   { id: 'matrix', label: 'Approval matrix' },
 ]
 
 export default function AD05Policy(props: Props) {
   const { state, section: sectionArg } = { ...args, ...props }
   const ctx = useAffa()
-  const [section, setSection] = useState(sectionArg)
+  const [section, setSection] = useState(ctx.tab || ctx.focus || sectionArg)
+  const live = useSettings()
+  const [pend, setPend] = useState<Partial<Settings>>({})
+  const cur = { ...live, ...pend }
+  const put = (patch: Partial<Settings>) => { setPend(x => ({ ...x, ...patch })); setDirty(true) }
+  const changes = (Object.keys(pend) as (keyof Settings)[]).filter(k => pend[k] !== live[k])
   const [deposit, setDeposit] = useState<'off' | 'optional' | 'mandatory'>(ctx.flags.depositMandatory ? 'mandatory' : 'optional')
   const [types, setTypes] = useState([true, true, true, true])
   const [dirty, setDirty] = useState(false)
@@ -107,8 +114,25 @@ export default function AD05Policy(props: Props) {
               <Row name="Write-off" desc="Approver and limit before GM approval is needed." def="On · FM + GM above OMR 500.000" levels={['Company']} override={false} control={<div className="flex flex-wrap items-center gap-2"><Toggle on onChange={touch} /><select className={`${inputCls} w-44`}><option>Finance Manager</option></select><input defaultValue="500.000" className={`${inputCls} w-28`} aria-label="Limit OMR" /></div>} />
             </>}
             {section === 'workshop' && <>
+              <Row name="Workshop mode" desc="Own workshop: mechanics are users, get job cards, time their work and request parts. Outside repair only: no Mechanic role — the Workshop Manager sends machines to outside workshops and only updates the status." def="Own workshop & mechanics" levels={['Company', 'Branch']} override changed={pend.ownWorkshop !== undefined && pend.ownWorkshop !== live.ownWorkshop}
+                control={<Segmented value={cur.ownWorkshop ? 'own' : 'outside'} onChange={v => put({ ownWorkshop: v === 'own' })} options={[{ value: 'own', label: 'Own workshop & mechanics' }, { value: 'outside', label: 'Outside repair only' }]} />} />
+              {cur.ownWorkshop ? <>
+                <Row name="Mechanic parts requests" desc="Where a mechanic's part request goes first." def="Straight to store" levels={['Company']} override={false} changed={pend.partsApproval !== undefined && pend.partsApproval !== live.partsApproval}
+                  control={<Segmented size="sm" value={cur.partsApproval} onChange={v => put({ partsApproval: v })} options={[{ value: 'store', label: 'Straight to store' }, { value: 'wm', label: 'Workshop Manager approves first' }]} />} />
+                <Row name="Extra work found during repair" desc="A mechanic can add a task they find; above this estimate the Workshop Manager approves before work starts." def="OMR 50.000" levels={['Company']} override={false} changed={pend.extraWorkLimit !== undefined && pend.extraWorkLimit !== live.extraWorkLimit}
+                  control={<div className="flex items-center gap-2"><span className="text-[13px] text-muted">OMR</span><input type="number" value={cur.extraWorkLimit} onChange={e => put({ extraWorkLimit: Number(e.target.value) || 0 })} className={`${inputCls} w-28`} aria-label="Extra work limit OMR" /></div>} />
+              </> : <p className="flex gap-2 border-b border-line bg-workshop-tint/60 px-6 py-3 text-[13px] text-workshop-ink"><Info className="mt-0.5 h-4 w-4 shrink-0" />Outside repair only: the Mechanic role, Mechanics page and job timers are hidden. Job cards record the outside workshop, its quote and invoice, and the status the Workshop Manager enters.</p>}
               <Row name="Job card requires operator QC" desc="Job closes only after mechanic completion and operator approval." def="On (D3)" levels={['Company']} override={false} control={<Toggle on onChange={touch} />} />
               <Row name="Low-stock alert" desc="Quantity per part." def="5" levels={['Part']} override control={<input defaultValue="5" className={`${inputCls} w-20`} aria-label="Threshold" />} />
+            </>}
+            {section === 'access' && <>
+              <Row name="Who can add users" desc="Admin only, or Admin plus managers for their own team: Rental Manager adds operators, Workshop Manager adds mechanics." def="Admin + managers for their team" levels={['Company']} override={false} changed={pend.userCreators !== undefined && pend.userCreators !== live.userCreators}
+                control={<Segmented size="sm" value={cur.userCreators} onChange={v => put({ userCreators: v })} options={[{ value: 'admin', label: 'Admin only' }, { value: 'managers', label: 'Admin + managers for their team' }]} />} />
+              <Row name="Second administrator confirms new users" desc="New users stay a draft until another admin confirms." def="Off" levels={['Company']} override={false} changed={pend.secondAdmin !== undefined && pend.secondAdmin !== live.secondAdmin}
+                control={<Toggle on={cur.secondAdmin} onChange={v => put({ secondAdmin: v })} />} />
+              <Row name="Field staff sign-in" desc="How operators and mechanics sign in to the Field App." def="Phone number + PIN" levels={['Company']} override={false} changed={pend.fieldSignIn !== undefined && pend.fieldSignIn !== live.fieldSignIn}
+                control={<Segmented size="sm" value={cur.fieldSignIn} onChange={v => put({ fieldSignIn: v })} options={[{ value: 'pin', label: 'Phone number + PIN' }, { value: 'email', label: 'Email + password' }]} />} />
+              <Row name="Removing a user" desc="Users are deactivated, never deleted; open work must be handed over first." def="Deactivate only" levels={['Company']} override={false} control={<Pill tone="grey" icon={<Lock className="h-3 w-3" />}>Fixed — required for the audit log</Pill>} />
             </>}
             {section === 'matrix' && (
               <div className="overflow-x-auto p-6">
@@ -125,15 +149,18 @@ export default function AD05Policy(props: Props) {
       <Modal open={saveOpen} onClose={() => setSaveOpen(false)} title="Save policy change" sub="Changes need an effective date, a reason and an approver."
         footer={<>
           <Button onClick={() => setSaveOpen(false)}>Cancel</Button>
-          <Button variant="primary" onClick={() => { setSaveOpen(false); setDirty(false); ctx.setFlag('depositMandatory', deposit === 'mandatory'); if (deposit === 'mandatory') setSavedDeposit(true); ctx.toast('Policy saved as version 7 — effective 21 Jan 2027.') }}>Save version</Button>
+          <Button variant="primary" onClick={() => { setSaveOpen(false); setDirty(false); setSettings(pend); setPend({}); ctx.setFlag('depositMandatory', deposit === 'mandatory'); if (deposit === 'mandatory') setSavedDeposit(true); ctx.toast('Policy saved as version 7 — effective 21 Jan 2027.') }}>Save version</Button>
         </>}>
         <div className="space-y-4">
-          <div className="rounded-[12px] bg-page p-3 text-[13px]"><p className="text-muted">Change</p><p className="font-medium">Deposit: Optional → <b>{deposit[0].toUpperCase() + deposit.slice(1)}</b> · AFFA Heavy Equipment LLC</p></div>
+          <div className="rounded-[12px] bg-page p-3 text-[13px]"><p className="text-muted">Change</p>{deposit !== (ctx.flags.depositMandatory ? 'mandatory' : 'optional') && <p className="font-medium">Deposit → <b>{deposit[0].toUpperCase() + deposit.slice(1)}</b></p>}
+            {changes.map(k => <p key={k} className="font-medium">{LABEL[k]} → <b>{show(k, cur[k])}</b></p>)}
+            {changes.length === 0 && deposit === (ctx.flags.depositMandatory ? 'mandatory' : 'optional') && <p className="font-medium">Other settings on this page</p>}
+            <p className="text-[12px] text-muted">AFFA Heavy Equipment LLC</p></div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Effective date" required><input defaultValue="21 Jan 2027" className={inputCls} /></Field>
             <Field label="Approver" required><select className={inputCls}><option>Fatma Al Lawati (Finance)</option><option>Nasser Al Said (GM)</option></select></Field>
           </div>
-          <Field label="Reason" required><textarea defaultValue="Two damage cases in Q4 with no recovery; GM decision 19 Jan." className={`${inputCls} h-20 py-2`} /></Field>
+          <Field label="Reason" required><textarea defaultValue={changes.includes('ownWorkshop') ? 'Sohar workshop closed; repairs go to outside workshops from 01 Feb.' : 'Two damage cases in Q4 with no recovery; GM decision 19 Jan.'} className={`${inputCls} h-20 py-2`} /></Field>
           <p className="flex gap-2 rounded-[12px] bg-primary-tint px-3 py-2.5 text-[13px] text-primary-strong"><Info className="mt-0.5 h-4 w-4 shrink-0" />Past contracts and invoices keep the setting version they used.</p>
         </div>
       </Modal>
@@ -187,7 +214,20 @@ export const args = {
 
 export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'error', 'denied'] },
-  section: { control: 'select', options: ['rental', 'operators', 'deposit', 'billing', 'finance', 'workshop', 'matrix'] },
+  section: { control: 'select', options: ['rental', 'operators', 'deposit', 'billing', 'finance', 'workshop', 'access', 'matrix'] },
 }
 
 const DAMAGE: [string, number][] = [['Normal wear', 0], ['Routine repair', 0], ['External damage', 3], ['Lost parts', 1], ['Misuse', 3], ['Engine failure', 3]]
+
+const LABEL: Record<keyof Settings, string> = {
+  ownWorkshop: 'Workshop mode', partsApproval: 'Mechanic parts requests', extraWorkLimit: 'Extra work approval above',
+  userCreators: 'Who can add users', secondAdmin: 'Second admin confirms new users', fieldSignIn: 'Field staff sign-in',
+}
+function show(k: keyof Settings, v: Settings[keyof Settings]) {
+  if (k === 'ownWorkshop') return v ? 'Own workshop & mechanics' : 'Outside repair only'
+  if (k === 'partsApproval') return v === 'wm' ? 'Workshop Manager approves first' : 'Straight to store'
+  if (k === 'extraWorkLimit') return `OMR ${Number(v).toFixed(3)}`
+  if (k === 'userCreators') return v === 'admin' ? 'Admin only' : 'Admin + managers'
+  if (k === 'fieldSignIn') return v === 'pin' ? 'Phone + PIN' : 'Email + password'
+  return v ? 'On' : 'Off'
+}

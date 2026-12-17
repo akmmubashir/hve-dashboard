@@ -11,6 +11,7 @@ import {
 import { useLocation } from 'react-router-dom'
 import { useAffa, ROLE_HOME, ROLE_LABEL, ROUTE_SCREENS, type Role, type ScreenKey } from './context'
 import { Avatar } from './ui'
+import { useSettings } from './settings'
 import { COMPANY_TREE, accessFor, canUse, homeScope, loadScope, saveScope, scopeLabel, type Scope } from './scope'
 
 type NavItem = { key: string; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; to?: ScreenKey; badge?: number; focus?: string }
@@ -121,7 +122,9 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
 
   // Highlight the item for this page and focus; items sharing a page (Contracts / Direct hires) are told apart by focus.
   const here = ROUTE_SCREENS[useLocation().pathname]
-  const items = NAV[role]
+  const st = useSettings()
+  // Outside-repair companies have no mechanics: hide their page and the Mechanic role.
+  const items = NAV[role].filter(i => st.ownWorkshop || i.key !== 'mechanics')
   const activeKey = items.find(i => i.to === here && i.focus && i.focus === ctx.focus)?.key
     ?? (items.some(i => i.key === active && (!i.focus || i.to !== here || !ctx.focus)) ? active : items.find(i => i.to === here && !i.focus)?.key ?? active)
 
@@ -138,7 +141,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
         {!collapsed && <span className="text-[17px] font-semibold tracking-tight">AFFA ERP</span>}
       </div>
       <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {NAV[role].map(it => {
+        {items.map(it => {
           const on = it.key === activeKey
           return (
             <button
@@ -193,6 +196,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
 }
 
 function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: string; onMenu: () => void; onCollapse: () => void }) {
+  const st = useSettings()
   const ctx = useAffa()
   const ar = ctx.lang === 'ar'
   const [q, setQ] = useState('')
@@ -288,7 +292,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
             </button>
             <div className="my-1 border-t border-line" />
             <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-faint">Preview as role</p>
-            {(Object.keys(ROLE_LABEL) as Role[]).map(r => (
+            {(Object.keys(ROLE_LABEL) as Role[]).filter(r => st.ownWorkshop || r !== 'mech').map(r => (
               <button key={r} onClick={() => { setOpen(null); ctx.setRole(r); ctx.setScope?.(loadScope(r) ?? homeScope(r)); ctx.navigate(ROLE_HOME[r]) }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
                 <Avatar who={ROLE_LABEL[r].personKey} size={28} />
                 <span className="min-w-0 flex-1">

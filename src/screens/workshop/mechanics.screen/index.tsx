@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
-import { Users, UserCheck, Gauge, Plane, UserRoundCog } from 'lucide-react'
+import { Plus, Users, UserCheck, Gauge, Plane, UserRoundCog } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, KpiCard, Pill, StateGate, Button, Segmented, Avatar, Bar, Breadcrumbs } from '../../../shared/affa/ui'
 import { FilterNote, THead } from '../../../shared/affa/lists'
+import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
+import { useSettings } from '../../../shared/affa/settings'
 import { useAffa } from '../../../shared/affa/context'
 
 type Props = Partial<typeof args>
@@ -13,17 +15,24 @@ export default function W05Mechanics(props: Props) {
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
   const [sel, setSel] = useState('anil')
+  const people = usePeople()
+  const st = useSettings()
+  const [adding, setAdding] = useState(false)
+  const mayAdd = canManage(ctx.role, 'mech', st.userCreators)
+  // Mechanics added in Users & roles (or here) join the board with no jobs yet.
+  const ALL: Mech[] = [...MECHS, ...people.filter(p => p.role === 'mech' && p.status !== 'disabled' && !MECHS.some(m => m.who === p.key && p.key)).filter(p => !['anil', 'faisal', 'joseph'].includes(p.key)).map(p => ({ key: p.id, name: p.name, color: '#B45309', grade: p.title, skills: (p.trades ?? []).join(' · '), h: 0, jobs: [] as [string, string, string][], loc: `${p.branch} workshop`, st: 'on' as const, week: 0, ftf: '—', rep: 0 }))]
   const m = (x: Mech, f: F) => f === 'all' || (f === 'available' && x.st === 'on' && x.h < 8) || (f === 'over' && x.h > 8) || (f === 'leave' && x.st === 'leave') || (f === 'external' && x.ext)
-  const shown = MECHS.filter(x => m(x, filter))
-  const n = (f: F) => MECHS.filter(x => m(x, f)).length
-  const d = MECHS.find(x => x.key === sel) ?? MECHS[0]
+  const shown = ALL.filter(x => m(x, filter))
+  const n = (f: F) => ALL.filter(x => m(x, f)).length
+  const d = ALL.find(x => x.key === sel) ?? MECHS[0]
 
   return (
     <Shell role="wm" active="mechanics" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Workshop', onClick: () => ctx.navigate('W01') }, { label: 'Mechanics' }]} />} title="Mechanics" sub="Who is free, who is overloaded, and what each person is working on — today, 20 Jan 2027" />
-      <StateGate state={state} emptyTitle="No mechanics in this branch" emptyText="Add mechanics in Users & roles to assign job cards.">
+      <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Workshop', onClick: () => ctx.navigate('W01') }, { label: 'Mechanics' }]} />} title="Mechanics" sub="Who is free, who is overloaded, and what each person is working on — today, 20 Jan 2027" actions={st.ownWorkshop && <Button variant="primary" icon={<Plus className="h-4 w-4" />} disabled={!mayAdd} onClick={() => setAdding(true)}>{mayAdd ? 'Add mechanic' : 'Add mechanic (Admin only)'}</Button>} />
+      {!st.ownWorkshop && <p className="mb-6 rounded-[14px] bg-workshop-tint px-4 py-3 text-[14px] text-workshop-ink">Policy settings → Workshop is <b>Outside repair only</b>: this company has no mechanics. Outside workshops are recorded on each job card.</p>}
+      <StateGate state={st.ownWorkshop ? state : 'empty'} emptyTitle="No mechanics in this branch" emptyText="Add mechanics in Users & roles to assign job cards.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <KpiCard tint="finance" icon={<UserCheck className="h-5 w-5" />} label="Available" value={`${n('available')} / ${MECHS.length}`} basis="Capacity left today" onClick={() => setFilter('available')} />
+          <KpiCard tint="finance" icon={<UserCheck className="h-5 w-5" />} label="Available" value={`${n('available')} / ${ALL.length}`} basis="Capacity left today" onClick={() => setFilter('available')} />
           <KpiCard tint="alert" icon={<Gauge className="h-5 w-5" />} label="Over 8 h planned" value={n('over')} basis="Of 9 h shift" onClick={() => setFilter('over')} />
           <KpiCard tint="neutral" icon={<Plane className="h-5 w-5" />} label="On leave" value={n('leave')} basis="Back by 27 Jan" onClick={() => setFilter('leave')} />
           <KpiCard tint="fleet" icon={<UserRoundCog className="h-5 w-5" />} label="External today" value={n('external')} basis="Billed per hour" onClick={() => setFilter('external')} />
@@ -69,6 +78,7 @@ export default function W05Mechanics(props: Props) {
           </Card>
         </div>
       </StateGate>
+      {adding && <UserFormModal fixedRole="mech" onClose={() => setAdding(false)} onSaved={(p, m) => { peopleStore.set(ps => [p, ...ps]); setAdding(false); setSel(p.id); ctx.toast(m) }} />}
     </Shell>
   )
 }

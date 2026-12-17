@@ -4,7 +4,8 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Segmented, StateGate } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { jobColumns, sortBlockedFirst, JobCard, type Job } from '../../../shared/affa/jobBoard'
-import { NewJobCardModal, ExternalRepairModal } from '../../../shared/affa/workshopFlows'
+import { NewJobCardModal, ExternalRepairModal, VENDORS } from '../../../shared/affa/workshopFlows'
+import { useSettings } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
 
@@ -19,7 +20,9 @@ export default function W03JobBoard(props: Props) {
   const [newJob, setNewJob] = useState(false)
   const [extJob, setExtJob] = useState<Job | null>(null)
 
-  const cols = jobColumns({ qcPassed: ctx.flags.qcPassed, inspected })
+  const { ownWorkshop } = useSettings()
+  // Outside repair only: every job sits with an outside workshop; there are no mechanics to assign.
+  const cols = jobColumns({ qcPassed: ctx.flags.qcPassed, inspected }).map(c => ownWorkshop ? c : { ...c, jobs: c.jobs.map((j, i) => ({ ...j, who: undefined, ext: j.ext ?? VENDORS[i % VENDORS.length] })) })
   const match = (j: Job) =>
     (show === 'all' || !!j.blocker) &&
     (mech === 'all' || (mech === 'external' ? !!j.ext : mech === 'unassigned' ? !j.who && !j.ext : j.who === mech)) &&
@@ -33,7 +36,7 @@ export default function W03JobBoard(props: Props) {
   const clear = () => { setShow('all'); setMech('all'); setPrio('all'); setWhere('any') }
 
   const open = (j: Job) =>
-    j.ext ? setExtJob(j) : j.id === 'JOB-0093' && !inspected
+    j.ext || !ownWorkshop ? setExtJob(j) : j.id === 'JOB-0093' && !inspected
       ? ctx.toast('JOB-0093 from Sunil Thomas (M04): hose burst, marked Unsafe, 2 photos. Inspect before assigning.', 'warn')
       : ctx.navigate('W14', { focus: j.id })
 
@@ -45,9 +48,16 @@ export default function W03JobBoard(props: Props) {
         actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setNewJob(true)}>New job card</Button>}
       />
 
+      {!ownWorkshop && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#DDD6FE] bg-[#F5F3FF] px-4 py-3 text-[13px] text-[#5B21B6]">
+          <b>Outside repair only</b><span>— set in Policy settings. Each job sits with an outside workshop; open a card to record its status, quote and invoice.</span>
+          <button onClick={() => ctx.navigate('AD05', { tab: 'workshop' })} className="ms-auto font-medium underline">Change in settings</button>
+        </div>
+      )}
       <StateGate state={state} emptyTitle="No open job cards" emptyText="Every machine is out of the workshop. New breakdowns from the field land in Inspection.">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Segmented size="sm" value={show} onChange={setShow} options={[{ value: 'all', label: 'All jobs' }, { value: 'blocked', label: `Blocked · ${blocked}` }]} />
+{ownWorkshop && (
           <select value={mech} onChange={e => setMech(e.target.value)} aria-label="Mechanic" className="h-8 rounded-[10px] border border-border bg-white px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
             <option value="all">All mechanics</option>
             <option value="anil">Anil</option>
@@ -56,6 +66,7 @@ export default function W03JobBoard(props: Props) {
             <option value="external">External</option>
             <option value="unassigned">Unassigned</option>
           </select>
+          )}
           <select value={prio} onChange={e => setPrio(e.target.value)} aria-label="Priority" className="h-8 rounded-[10px] border border-border bg-white px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
             <option value="all">Any priority</option>
             <option value="P1">P1</option>
