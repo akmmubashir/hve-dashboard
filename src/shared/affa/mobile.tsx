@@ -5,6 +5,15 @@ import { Avatar } from './ui'
 
 export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03'
 
+/** The URL path each field-app screen lives at. */
+export const M_ROUTES: Record<MKey, string> = {
+  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job',
+}
+
+export const ROUTE_M: Record<string, MKey> = Object.fromEntries(
+  Object.entries(M_ROUTES).map(([key, path]) => [path, key as MKey]),
+)
+
 export type MobileCtx = {
   lang: 'en' | 'ar'
   online: boolean

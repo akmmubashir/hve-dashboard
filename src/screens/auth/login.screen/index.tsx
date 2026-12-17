@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Building2, Eye, EyeOff, Languages, LockKeyhole, Mail, ShieldCheck, ArrowRight, TriangleAlert } from 'lucide-react'
-import { useAffa, ROLE_LABEL, ROLE_HOME_PAGE, type Role } from '../../../shared/affa/context'
+import { useAffa, ROLE_LABEL, type Role } from '../../../shared/affa/context'
 import { Avatar } from '../../../shared/affa/ui'
 import { COMPANY_TREE, homeScope, saveScope, type Scope } from '../../../shared/affa/scope'
 
@@ -23,7 +23,7 @@ export default function Login(props: Props) {
     ctx.setScope?.(s)
     if (props.onSignIn) props.onSignIn(role)
     else if (ctx.signIn) ctx.signIn(role)
-    else window.location.href = ROLE_HOME_PAGE[role]
+    else ctx.toast(`Signed in as ${ROLE_LABEL[role]?.en ?? role}.`)
   }
 
   const submit = (e: React.FormEvent) => {

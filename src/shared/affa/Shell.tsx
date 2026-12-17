@@ -292,7 +292,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
               </button>
             ))}
             <p className="mt-1 border-t border-line px-2.5 pt-2 text-[11px] leading-4 text-muted">Previewing a role never grants its approval limits to you.</p>
-            <button onClick={() => { setOpen(null); if (ctx.signOut) ctx.signOut(); else window.location.href = '/pages/login/' }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-muted hover:bg-page hover:text-ink"><LogOut className="h-4 w-4" />Sign out</button>
+            <button onClick={() => { setOpen(null); ctx.signOut?.() }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-muted hover:bg-page hover:text-ink"><LogOut className="h-4 w-4" />Sign out</button>
           </Dropdown>
         </div>
       </div>

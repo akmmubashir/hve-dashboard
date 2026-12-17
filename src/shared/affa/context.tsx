@@ -93,18 +93,29 @@ export const ROLE_HOME: Record<Role, ScreenKey> = {
   op: 'OP01', mech: 'MC01',
 }
 
-/** Where each role's home screen is served as a standalone page, for cross-page sign-in. */
-export const ROLE_HOME_PAGE: Record<Role, string> = {
-  gm: '/pages/g06-gm-dashboard/',
-  rm: '/pages/r01-rental-dashboard/',
-  re: '/pages/r04-my-work/',
-  wm: '/pages/w01-w03-workshop-job-board/',
-  ps: '/pages/p01-s01-purchase-scrap/',
-  fm: '/pages/f01-finance-dashboard/',
-  admin: '/pages/ad05-policy-settings/',
-  op: '/pages/op01-operator-home/',
-  mech: '/pages/mc01-mechanic-home/',
+/** The URL path each screen lives at inside the AFFA ERP single-page app. */
+export const SCREEN_ROUTES: Record<ScreenKey, string> = {
+  G06: '/gm-dashboard', R16: '/new-rental-direct-hire', R19: '/contract-360', R24: '/dual-closure',
+  R01: '/rental-dashboard', R04: '/my-work', R02: '/rental-team', R05: '/enquiries-quotes', R08: '/orders-contracts',
+  R10: '/allocation-calendar', R11: '/operators', R12: '/timesheets', R20: '/returns', R22: '/billing-exceptions',
+  R03: '/customers', R14: '/dispatch', R15: '/meter-readings',
+  W01: '/workshop-job-board', W03: '/job-board', W14: '/job-card-quality-check',
+  W05: '/mechanics', W08: '/vehicle-history', W10: '/preventive-maintenance',
+  P01: '/purchase-scrap', P02: '/requisitions', P04: '/quotations', P06: '/purchase-orders', P08: '/goods-received',
+  ST01: '/stock-spare-parts', ST05: '/transfers', S02: '/scrap-inventory',
+  F01: '/finance-dashboard', F02: '/billing-queue', F03: '/invoices', F04: '/receivables', F05: '/payables',
+  F06: '/cash-bank', F07: '/ledger', F08: '/fixed-assets', F09: '/tax-oman-vat', F10: '/invoice-amendment',
+  F11: '/budgets', F12: '/reports', F13: '/period-close',
+  V01: '/vehicle-360', G02: '/companies-branches', G03: '/fleet', G04: '/approvals', G05: '/risks',
+  AD02: '/users-roles', AD03: '/approval-rules', AD04: '/master-data-rates', AD05: '/policy-settings',
+  AD06: '/audit', AD07: '/migration-status',
+  OP01: '/operator-home', MC01: '/mechanic-home',
+  LOGIN: '/login', PROFILE: '/profile',
 }
+
+export const ROUTE_SCREENS: Record<string, ScreenKey> = Object.fromEntries(
+  Object.entries(SCREEN_ROUTES).map(([key, path]) => [path, key as ScreenKey]),
+)
 
 export const ROLE_LABEL: Record<Role, { en: string; ar: string; person: string; personKey: string; company: string }> = {
   gm: { en: 'GM / Director', ar: 'المدير العام', person: 'Nasser Al Said', personKey: 'nasser', company: 'All companies' },
