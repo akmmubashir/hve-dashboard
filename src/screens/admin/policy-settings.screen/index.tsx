@@ -61,6 +61,12 @@ export default function AD05Policy(props: Props) {
                 control={<div className="grid gap-2 sm:grid-cols-2">{['With AFFA operator', 'Hired operator', 'Customer operator', 'Equipment only'].map((t, i) => <label key={t} className="flex items-center justify-between gap-3 rounded-[10px] border border-line px-3 py-2 text-[13px]">{t}<Toggle on={types[i]} onChange={v => { setTypes(x => x.map((y, j) => (j === i ? v : y))); touch() }} /></label>)}</div>} />
               <Row name="Meter reading interval" desc="Equipment-only hires. Overdue readings raise an alert to the Rental Executive." def="3 days (AFFA to confirm · Q4)" levels={['Company', 'Contract']} override
                 control={<Seg options={['2 days', '3 days', 'Weekly', 'Custom']} value="3 days" onChange={touch} />} />
+              <Row name="Early return" desc="Return day is billed in full. What happens to the rest of the period." def="Credit from next day (AFFA to confirm)" levels={['Company', 'Customer', 'Contract']} override
+                control={<Seg options={['Credit from next day', 'Fixed period · no credit']} value="Credit from next day" onChange={touch} />} />
+              <Row name="Hire-in from suppliers" desc="Rent from another supplier when the fleet has nothing suitable. Below the margin floor the Rental Manager approves." def="On · 15% minimum margin" levels={['Company']} override={false}
+                control={<div className="flex flex-wrap items-center gap-3"><Toggle on onChange={touch} /><input defaultValue="15%" className={`${inputCls} w-24`} onChange={touch} /></div>} />
+              <Row name="Trade customers (re-hire)" desc="Other rental firms re-hiring AFFA machines. End user and site must be declared." def="On · 15% trade discount" levels={['Company', 'Customer']} override
+                control={<div className="flex flex-wrap items-center gap-3"><Toggle on onChange={touch} /><input defaultValue="15%" className={`${inputCls} w-24`} onChange={touch} /></div>} />
             </>}
             {section === 'operators' && <>
               <Row name="Operator reassignment approver" desc="Who approves a dated handover when an operator is sick or on leave." def="Rental Manager (Q10)" levels={['Company']} override={false}

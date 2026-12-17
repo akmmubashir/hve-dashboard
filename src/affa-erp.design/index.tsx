@@ -202,7 +202,9 @@ export default function AffaErp() {
         <Route path={SCREEN_ROUTES.LOGIN} element={role ? <Navigate to={home} replace /> : <Login onSignIn={signIn} />} />
         <Route path={SCREEN_ROUTES.PROFILE} element={role ? <Profile /> : <Navigate to={SCREEN_ROUTES.LOGIN} replace />} />
         {(Object.keys(screens) as ScreenKey[]).map(key => (
-          <Route key={key} path={SCREEN_ROUTES[key]} element={role ? screens[key] : <Navigate to={SCREEN_ROUTES.LOGIN} replace />} />
+          // Keyed on location.key: opening the same page again with a different focus (Contracts → Direct hires,
+          // My jobs → Parts requests) remounts it, so the new focus is applied instead of the click doing nothing.
+          <Route key={key} path={SCREEN_ROUTES[key]} element={role ? <React.Fragment key={location.key}>{screens[key]}</React.Fragment> : <Navigate to={SCREEN_ROUTES.LOGIN} replace />} />
         ))}
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>

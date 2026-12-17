@@ -5,6 +5,7 @@ import { Card, Button, Pill, StateGate, Thumb, Segmented } from '../../../shared
 import { CountChips, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { ASSETS, type AssetId } from '../../../shared/affa/data'
+import { HireInModal } from '../../../shared/affa/thirdPartyHire'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'conflict' | 'idle' | 'workshop'
@@ -12,6 +13,7 @@ type F = 'all' | 'conflict' | 'idle' | 'workshop'
 export default function R10AllocationCalendar(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
+  const [hireIn, setHireIn] = useState(false)
   const [filter, setFilter] = useState<F>(filterArg as F)
   const [week, setWeek] = useState<'this' | 'next'>('this')
   const [sel, setSel] = useState<Booking | null>(null)
@@ -29,7 +31,7 @@ export default function R10AllocationCalendar(props: Props) {
       <PageHeader
         title="Allocation calendar"
         sub="Which machine is where, day by day. Week starts Sunday; Friday and Saturday are the weekend."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>Book a machine</Button>}
+        actions={<><Button onClick={() => setHireIn(true)}>Hire in from supplier</Button><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>Book a machine</Button></>}
       />
       <StateGate state={state} emptyTitle="No machines in this branch" emptyText="Add fleet to Sohar in Master data to plan allocations.">
         <Card pad={false}>
@@ -103,6 +105,7 @@ export default function R10AllocationCalendar(props: Props) {
           <Facts rows={[['Type', <Pill key="k" tone={sel.kind === 'workshop' ? 'amber' : 'blue'}>{sel.kind === 'workshop' ? 'Workshop block' : sel.kind === 'direct' ? 'Direct hire' : 'Formal contract'}</Pill>], ['Days', `${DAYS[sel.from]} → ${DAYS[sel.to]}`], ['Operator', sel.op ?? 'Equipment only']]} />
         </div>}
       </Drawer>
+      {hireIn && <HireInModal onClose={() => setHireIn(false)} onDone={m => { setHireIn(false); ctx.toast(m) }} />}
     </Shell>
   )
 }

@@ -183,3 +183,42 @@ export function CancelModal({ onClose, onSubmit }: { onClose: () => void; onSubm
     </Modal>
   )
 }
+
+/** Return a line before the contract end. The return day is billed; the credit starts the next day — unless the contract has a fixed-period minimum guarantee. */
+export function EarlyReturnModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (a: Amendment, msg: string) => void }) {
+  const [line, setLine] = useState('RR-007')
+  const [day, setDay] = useState<'22' | '25'>('22')
+  const [term, setTerm] = useState<'prorata' | 'fixed'>('prorata')
+  const l = CONTRACT_LINES.find(x => x.id === line)!
+  const daily = l.rate / 31
+  const billedDays = Number(day)
+  const creditDays = term === 'fixed' ? 0 : 31 - billedDays
+  const credit = Math.round(daily * creditDays * 1000) / 1000
+  const withOp = line === 'EX-024'
+  const submit = () => onSubmit(
+    { v: 'v4', title: `Early return · ${line} on ${day} Jan`, eff: `${Number(day) + 1} Jan 2027`, by: 'Waiting on Salim Al Harthy', status: 'pending', before: `${line} to 31 Jan 2027`, after: `${line} ends ${day} Jan · ${credit ? `credit ${omr(credit)}` : 'no credit (minimum guarantee)'}` },
+    credit ? `Early return of ${line} on ${day} Jan: ${billedDays} days billed, credit note ${omr(credit)} drafted for Finance against INV-2027-0298 (January was invoiced in advance).` : `Early return of ${line} on ${day} Jan: the contract’s minimum guarantee bills all of January — no credit.`,
+  )
+  return (
+    <Modal open onClose={onClose} title="Early return" sub="CT-2027-0142 · monthly, January invoiced in advance" width={620}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Send for approval</Button></>}>
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Line"><select value={line} onChange={e => setLine(e.target.value)} className={inputCls}>{CONTRACT_LINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</select></Field>
+          <div><p className="mb-1.5 text-[12px] font-medium text-muted">Returned</p><Segmented size="sm" value={day} onChange={setDay} options={[{ value: '22', label: '22 Jan · 11:00' }, { value: '25', label: '25 Jan · 16:00' }]} /></div>
+        </div>
+        <div>
+          <p className="mb-1.5 text-[12px] font-medium text-muted">Contract term (from Policy settings, can differ per contract)</p>
+          <Segmented size="sm" value={term} onChange={setTerm} options={[{ value: 'prorata', label: 'Credit from next day' }, { value: 'fixed', label: 'Fixed period · minimum guarantee' }]} />
+        </div>
+        <div className="grid grid-cols-3 gap-2 rounded-[12px] bg-page p-3 text-[13px]">
+          <div><p className="text-[12px] text-muted">Day rate</p><p className="tabular">{omr(daily)}</p><p className="text-[11px] text-muted">{omr(l.rate)} ÷ 31</p></div>
+          <div><p className="text-[12px] text-muted">Billed</p><p className="tabular">{term === 'fixed' ? 31 : billedDays} days</p><p className="text-[11px] text-muted">return day counts in full</p></div>
+          <div><p className="text-[12px] text-muted">Credit</p><p className="tabular font-semibold text-finance-ink">{credit ? omr(credit) : '—'}</p><p className="text-[11px] text-muted">{creditDays} days</p></div>
+        </div>
+        {withOp && <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />With operator: on the return day Mohammed works 2.5 h, but the minimum of 8 h is billed (same as 9:00–16:00 bills 8 h).</p>}
+        <p className="text-[12px] text-muted">{line} goes through the return inspection and closure before it’s free for the next booking.</p>
+      </div>
+    </Modal>
+  )
+}

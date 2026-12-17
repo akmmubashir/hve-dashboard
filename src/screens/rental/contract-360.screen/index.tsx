@@ -3,7 +3,7 @@ import {
   PenSquare, Replace, CalendarPlus, Undo2, Receipt, Banknote, Hourglass, Wallet, Percent, Gauge, Camera,
   HardHat, TriangleAlert, Link2, FileText, Download, Clock3, CircleCheck, ArrowRight, Wrench, CalendarX,
 } from 'lucide-react'
-import { ReplaceModal, ExtendModal, CancelModal, type Amendment } from '../../../shared/affa/contractChanges'
+import { ReplaceModal, ExtendModal, CancelModal, EarlyReturnModal, type Amendment } from '../../../shared/affa/contractChanges'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Button, Status, Pill, Avatar, Tabs, Thumb, StateGate, Breadcrumbs, Bar, Imported } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
@@ -18,7 +18,7 @@ export default function R19Contract360(props: Props) {
   const ctx = useAffa()
   const [tab, setTab] = useState(ctx.tab ?? tabArg)
   const dh = ctx.flags.directHireConfirmed
-  const [change, setChange] = useState<'replace' | 'extend' | 'cancel' | null>(null)
+  const [change, setChange] = useState<'replace' | 'extend' | 'cancel' | 'early' | null>(null)
   const [added, setAdded] = useState<Amendment[]>([])
   const submitChange = (a: Amendment, msg: string) => { setAdded(x => [{ ...a, v: `v${4 + x.length}` }, ...x]); setChange(null); setTab('Amendments'); ctx.toast(msg) }
 
@@ -35,6 +35,7 @@ export default function R19Contract360(props: Props) {
           <Button icon={<Replace className="h-4 w-4" />} onClick={() => setChange('replace')}>Replace / upgrade</Button>
           <Button icon={<CalendarPlus className="h-4 w-4" />} onClick={() => setChange('extend')}>Extend</Button>
           <Button icon={<CalendarX className="h-4 w-4" />} onClick={() => setChange('cancel')}>Cancel line</Button>
+          <Button icon={<Undo2 className="h-4 w-4" />} onClick={() => setChange('early')}>Early return</Button>
           <Button variant="primary" icon={<Undo2 className="h-4 w-4" />} onClick={() => { ctx.setFlag('returnStarted', true); ctx.navigate('R24') }}>Return</Button>
         </>}
       />
@@ -180,6 +181,7 @@ export default function R19Contract360(props: Props) {
       {change === 'replace' && <ReplaceModal onClose={() => setChange(null)} onSubmit={submitChange} />}
       {change === 'extend' && <ExtendModal onClose={() => setChange(null)} onSubmit={submitChange} />}
       {change === 'cancel' && <CancelModal onClose={() => setChange(null)} onSubmit={submitChange} />}
+      {change === 'early' && <EarlyReturnModal onClose={() => setChange(null)} onSubmit={submitChange} />}
     </Shell>
   )
 }

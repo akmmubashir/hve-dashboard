@@ -6,6 +6,7 @@ import { CountChips, SearchBox, THead, NoMatch, Drawer, Facts } from '../../../s
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { CUSTOMERS, ORDER_ROWS, type Customer } from '../../../shared/affa/rentalData'
+import { TradeHireModal } from '../../../shared/affa/thirdPartyHire'
 
 type Props = Partial<typeof args>
 type F = 'mine' | 'all' | 'watch' | 'hold' | 'overdue'
@@ -16,6 +17,7 @@ export default function R03Customers(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<Customer | null>(null)
+  const [trade, setTrade] = useState<string | null>(null)
   const test: Record<F, (c: Customer) => boolean> = { all: () => true, mine: c => c.exec === 'Ahmed Al Balushi', watch: c => c.credit === 'watch', hold: c => c.credit === 'hold', overdue: c => c.overdue > 0 }
   const shown = CUSTOMERS.filter(test[filter]).filter(c => !q || (c.name + c.cr + c.city).toLowerCase().includes(q.toLowerCase()))
 
@@ -41,7 +43,7 @@ export default function R03Customers(props: Props) {
                 <tbody>
                   {shown.map(c => (
                     <tr key={c.id} onClick={() => setSel(c)} className="h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
-                      <td className="px-4 ps-6"><p className="font-medium">{c.name}</p><p className="text-[12px] text-muted">{c.id} · {c.cr}</p></td>
+                      <td className="px-4 ps-6"><p className="flex items-center gap-2 font-medium">{c.name}{c.trade && <Pill tone="violet">Trade</Pill>}</p><p className="text-[12px] text-muted">{c.id} · {c.cr}</p></td>
                       <td className="px-4 text-muted">{c.city}</td>
                       <td className="tabular px-4">{c.active}</td>
                       <td className="px-4"><Pill tone={CR[c.credit].tone}>{CR[c.credit].label}</Pill></td>
@@ -59,9 +61,12 @@ export default function R03Customers(props: Props) {
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel?.name ?? ''} sub={sel ? `${sel.cr} · customer since ${sel.since}` : ''}
         footer={sel && <>
           <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Calling ${sel.contact}…`, 'info')}>Call</Button>
-          <Button variant="primary" disabled={sel.credit === 'hold'} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>New rental</Button>
+          {sel.trade
+            ? <Button variant="primary" onClick={() => { setTrade(sel.name); setSel(null) }}>New trade hire</Button>
+            : <Button variant="primary" disabled={sel.credit === 'hold'} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>New rental</Button>}
         </>}>
         {sel && <div className="space-y-4">
+          {sel.trade && <p className="rounded-[12px] bg-primary-tint px-4 py-3 text-[13px]">Trade customer — another rental firm that re-hires AFFA machines to its own end users. Trade rate card applies; the end user and site must be declared on every hire.</p>}
           {sel.credit === 'hold' && <p className="rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">On credit hold — used {omr(sel.used)} of {omr(sel.limit)} with {omr(sel.overdue)} overdue. New rentals need a deposit or Finance release.</p>}
           <Facts rows={[['Contact', `${sel.contact} · ${sel.phone}`], ['Credit limit', omr(sel.limit)], ['Used', omr(sel.used)], ['Overdue', sel.overdue ? omr(sel.overdue) : 'None'], ['Owner', sel.exec]]} />
           <div>
@@ -76,6 +81,7 @@ export default function R03Customers(props: Props) {
           </div>
         </div>}
       </Drawer>
+      {trade && <TradeHireModal customer={trade} onClose={() => setTrade(null)} onDone={m => { setTrade(null); ctx.toast(m) }} />}
     </Shell>
   )
 }

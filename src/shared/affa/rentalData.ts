@@ -25,6 +25,8 @@ export const NEW_DH_ROW: OrderRow = { id: 'DH-0391', kind: 'Direct', customer: '
 export type Customer = {
   id: string; name: string; cr: string; city: string; contact: string; phone: string; active: number; credit: 'ok' | 'watch' | 'hold'
   limit: number; used: number; overdue: number; since: string; exec: string
+  /** Another rental firm that re-hires AFFA machines to its own end users. */
+  trade?: boolean
 }
 
 export const CUSTOMERS: Customer[] = [
@@ -35,6 +37,7 @@ export const CUSTOMERS: Customer[] = [
   { id: 'C-1052', name: 'Al Wusta Infra Co', cr: 'CR 1255003', city: 'Salalah', contact: 'Eng. Saif Al Amri', phone: '+968 9677 2045', active: 1, credit: 'ok', limit: 35000, used: 0, overdue: 0, since: '2026', exec: 'Yousuf Al Mahrouqi' },
   { id: 'C-1018', name: 'Oman Gas Pipelines LLC', cr: 'CR 1011876', city: 'Fahud', contact: 'Mr. Tariq Al Busaidi', phone: '+968 9402 3351', active: 1, credit: 'ok', limit: 50000, used: 7200, overdue: 0, since: '2017', exec: 'Aisha Al Farsi' },
   { id: 'C-1060', name: 'Nizwa Builders Est.', cr: 'CR 1270418', city: 'Nizwa', contact: 'Mr. Badar Al Kalbani', phone: '+968 9833 0912', active: 1, credit: 'watch', limit: 5000, used: 3880, overdue: 410, since: '2025', exec: 'Yousuf Al Mahrouqi' },
+  { id: 'C-1070', name: 'Sharqiya Plant Hire LLC', cr: 'CR 1190642', city: 'Sohar', contact: 'Mr. Khalfan Al Hinai', phone: '+968 9216 8840', active: 0, credit: 'ok', limit: 15000, used: 0, overdue: 0, since: '2026', exec: 'Ahmed Al Balushi', trade: true },
   { id: 'C-1064', name: 'Batinah Coastal Road JV', cr: 'CR 1281207', city: 'Saham', contact: 'Eng. Nabil Haddad', phone: '+968 9744 5068', active: 1, credit: 'ok', limit: 20000, used: 1450, overdue: 0, since: '2026', exec: 'Yousuf Al Mahrouqi' },
 ]
 

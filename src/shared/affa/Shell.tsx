@@ -8,7 +8,8 @@ import {
   Database, ScrollText, Search, Bell, ChevronDown, Menu, PanelLeftClose, Languages, Check, ArrowLeft,
   CalendarDays, CircleCheck, Info, TriangleAlert, LogOut, X, Repeat2,
 } from 'lucide-react'
-import { useAffa, ROLE_HOME, ROLE_LABEL, type Role, type ScreenKey } from './context'
+import { useLocation } from 'react-router-dom'
+import { useAffa, ROLE_HOME, ROLE_LABEL, ROUTE_SCREENS, type Role, type ScreenKey } from './context'
 import { Avatar } from './ui'
 import { COMPANY_TREE, accessFor, canUse, homeScope, loadScope, saveScope, scopeLabel, type Scope } from './scope'
 
@@ -118,6 +119,12 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
   const [mobileNav, setMobileNav] = useState(false)
   const me = ROLE_LABEL[role]
 
+  // Highlight the item for this page and focus; items sharing a page (Contracts / Direct hires) are told apart by focus.
+  const here = ROUTE_SCREENS[useLocation().pathname]
+  const items = NAV[role]
+  const activeKey = items.find(i => i.to === here && i.focus && i.focus === ctx.focus)?.key
+    ?? (items.some(i => i.key === active && (!i.focus || i.to !== here || !ctx.focus)) ? active : items.find(i => i.to === here && !i.focus)?.key ?? active)
+
   const go = (it: NavItem) => {
     setMobileNav(false)
     if (it.to) ctx.navigate(it.to, it.focus ? { focus: it.focus } : undefined)
@@ -132,7 +139,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
       </div>
       <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
         {NAV[role].map(it => {
-          const on = it.key === active
+          const on = it.key === activeKey
           return (
             <button
               key={it.key}
