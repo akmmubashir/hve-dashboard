@@ -138,7 +138,7 @@ export default function G06GMDashboard(props: Props) {
           </div>
 
           {/* Right rail */}
-          <aside className="grid content-start gap-6 md:grid-cols-2 min-[1360px]:grid-cols-1">
+          <aside className="grid content-start gap-6 md:max-[1359px]:grid-cols-2">
             <Card><MiniCalendar marks={[21, 24, 26, 28]} selected={20} /></Card>
             <Card>
               <CardHeader title="Pending approvals" sub={`${approved ? approvalsPending - 1 : approvalsPending} awaiting you · limits apply per company`} />
