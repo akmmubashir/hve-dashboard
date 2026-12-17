@@ -1,0 +1,82 @@
+import React, { useState } from 'react'
+import { ChevronRight, Camera } from 'lucide-react'
+import { Shell, PageHeader } from '../../../shared/affa/Shell'
+import { Card, Button, Status, Pill, StateGate, Thumb } from '../../../shared/affa/ui'
+import { CountChips, THead, NoMatch } from '../../../shared/affa/rentalKit'
+import { useAffa } from '../../../shared/affa/context'
+import { omr, ASSETS, type AssetId } from '../../../shared/affa/data'
+
+type Props = Partial<typeof args>
+type F = 'today' | 'week' | 'inspection' | 'damage' | 'closed'
+
+export default function R20Returns(props: Props) {
+  const { state, filter: filterArg } = { ...args, ...props }
+  const ctx = useAffa()
+  const re = ctx.role === 're'
+  const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
+  const rows = RET.map(r => (r.order === 'CT-2027-0142' && ctx.flags.returnStarted ? { ...r, group: 'inspection' as const, stage: 'Inspection started' } : r))
+  const shown = rows.filter(r => (filter === 'week' ? r.group === 'today' || r.group === 'week' : r.group === filter || (filter === 'damage' && !!r.damage)))
+
+  return (
+    <Shell role={re ? 're' : 'rm'} active="returns" context="AFFA Heavy Equipment LLC · Sohar">
+      <PageHeader title="Returns" sub="Each return closes twice: operations (inspection, meter, damage) and finance (final bill, deposit). Open a row for dual closure." />
+      <StateGate state={state} emptyTitle="No returns due" emptyText="Returns appear here when a contract or direct hire nears its end date.">
+        <Card pad={false}>
+          <div className="p-4 sm:p-6 sm:pb-4">
+            <CountChips<F> value={filter} onChange={setFilter} items={[
+              { value: 'today', label: 'Due today', count: rows.filter(r => r.group === 'today').length, tone: 'warn' },
+              { value: 'week', label: 'Due this week', count: rows.filter(r => r.group === 'today' || r.group === 'week').length },
+              { value: 'inspection', label: 'In inspection', count: rows.filter(r => r.group === 'inspection').length },
+              { value: 'damage', label: 'Damage to charge', count: rows.filter(r => r.damage).length, tone: 'alert' },
+              { value: 'closed', label: 'Closed this month', count: rows.filter(r => r.group === 'closed').length },
+            ]} />
+          </div>
+          {shown.length === 0 ? <NoMatch text="No returns in this view." onClear={() => setFilter('week')} /> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[920px] text-[14px]">
+                <THead cols={['Machine', 'Order', 'Customer', 'Due', 'Stage', 'Ops closure', 'Finance closure', 'Damage', '']} end={['Damage']} />
+                <tbody>
+                  {shown.map(r => (
+                    <tr key={r.order + r.asset} onClick={() => ctx.navigate('R24')} className="h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
+                      <td className="px-4 ps-6"><span className="flex items-center gap-3"><Thumb src={ASSETS[r.asset].img} size={30} /><span><span className="block font-semibold">{r.asset}</span><span className="block text-[12px] text-muted">{ASSETS[r.asset].name}</span></span></span></td>
+                      <td className="px-4 font-medium">{r.order}</td>
+                      <td className="px-4 text-muted">{r.customer}</td>
+                      <td className="tabular px-4 text-[13px]">{r.due}</td>
+                      <td className="px-4 text-[13px]">{r.stage}</td>
+                      <td className="px-4"><Status s={r.ops} /></td>
+                      <td className="px-4"><Status s={r.fin} /></td>
+                      <td className="tabular px-4 text-end">{r.damage ? <span className="font-medium text-alert">{omr(r.damage)}</span> : <span className="text-faint">—</span>}</td>
+                      <td className="px-4 pe-6 text-end"><ChevronRight className="inline h-4 w-4 text-faint rtl:rotate-180" /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-3 text-[12px] text-muted">
+            <Camera className="h-3.5 w-3.5" />Return photos and final meter are captured on the field app; inspection slot today 15:00.
+            {re && <Button size="sm" className="ms-auto" onClick={() => ctx.toast('Return checklist sent to your phone for TM-003.', 'info')}>Start return on phone</Button>}
+          </div>
+        </Card>
+      </StateGate>
+    </Shell>
+  )
+}
+
+export const args = { state: 'ready', filter: 'week' }
+export const argTypes = {
+  state: { control: 'select', options: ['ready', 'loading', 'empty', 'nodata', 'error', 'denied'] },
+  filter: { control: 'select', options: ['today', 'week', 'inspection', 'damage', 'closed'] },
+}
+
+type Ret = { asset: AssetId; order: string; customer: string; due: string; stage: string; ops: string; fin: string; damage: number; group: 'today' | 'week' | 'inspection' | 'closed' }
+
+const RET: Ret[] = [
+  { asset: 'TM-003', order: 'DH-0381', customer: 'Al Batinah Contracting LLC', due: 'Today 15:00', stage: 'Collection booked', ops: 'pending', fin: 'pending', damage: 0, group: 'today' },
+  { asset: 'FL-008', order: 'CT-2027-0131', customer: 'Sohar Industrial Builders', due: 'Today 15:00', stage: 'Awaiting pickup', ops: 'pending', fin: 'pending', damage: 0, group: 'today' },
+  { asset: 'RR-007', order: 'CT-2027-0128', customer: 'Batinah Coastal Road JV', due: 'Sun 24 Jan', stage: 'Customer notified', ops: 'draft', fin: 'draft', damage: 0, group: 'week' },
+  { asset: 'EX-024', order: 'CT-2027-0142', customer: 'Duqm Marine Works', due: 'Sun 31 Jan', stage: 'Extend or return?', ops: 'draft', fin: 'draft', damage: 0, group: 'week' },
+  { asset: 'JCB-031', order: 'DH-0379', customer: 'Muscat Roads & Bridges', due: 'Returned 17 Jan', stage: 'Bucket teeth missing', ops: 'approved', fin: 'pending', damage: 185.5, group: 'inspection' },
+  { asset: 'EX-031', order: 'DH-0374', customer: 'Oman Gas Pipelines LLC', due: 'Returned 12 Jan', stage: 'Closed', ops: 'approved', fin: 'approved', damage: 0, group: 'closed' },
+  { asset: 'CR-012', order: 'CT-2026-0118', customer: 'Al Wusta Infra Co', due: 'Returned 05 Jan', stage: 'Closed · deposit refunded', ops: 'approved', fin: 'approved', damage: 0, group: 'closed' },
+]

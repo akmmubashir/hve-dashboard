@@ -1,0 +1,102 @@
+import React, { useState } from 'react'
+import { Phone, Send, ShieldAlert } from 'lucide-react'
+import { Card, Button, Pill, Avatar } from '../../../shared/affa/ui'
+import { StackBar } from '../../../shared/affa/charts'
+import { useAffa } from '../../../shared/affa/context'
+import { omr } from '../../../shared/affa/data'
+import { FinFrame, Fig, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
+
+type Props = Partial<typeof args>
+
+export default function F04Receivables(props: Props) {
+  const { state, filter } = { ...args, ...props }
+  const ctx = useAffa()
+  const [f, setF] = useFilter(filter, ['all', ...BUCKETS.map(b => b.k)])
+  const [open, setOpen] = useState<Cust | null>(null)
+  const total = CUSTOMERS.reduce((a, c) => a + c.b.reduce((x, y) => x + y, 0), 0)
+  const idx = BUCKETS.findIndex(b => b.k === f)
+  const shown = idx < 0 ? CUSTOMERS : CUSTOMERS.filter(c => c.b[idx] > 0)
+
+  return (
+    <FinFrame active="ar" crumb="Receivables" state={state} title="Receivables" sub="Invoiced, not collected · aged by due date at 20 Jan 2027">
+      <Card className="mb-6">
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+          <Fig big label="Total receivables" v={total} period="At 20 Jan 2027" basis="Invoiced" onClick={() => setF('all')} />
+          <Fig label="Overdue" v={total - CUSTOMERS.reduce((a, c) => a + c.b[0], 0)} period="Past due date" basis="Invoiced" tone="alert" />
+          <Fig label="Collected this month" v={14620} period="1–20 Jan 2027" basis="Collected" tone="finance" />
+          <Fig label="DSO" v="41 days" period="Rolling 90 days" basis="Invoiced" />
+        </div>
+        <div className="mt-6"><StackBar h={14} parts={BUCKETS.map((b, i) => ({ value: CUSTOMERS.reduce((a, c) => a + c.b[i], 0), color: b.c, label: b.l }))} /></div>
+        <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {BUCKETS.map((b, i) => {
+            const v = CUSTOMERS.reduce((a, c) => a + c.b[i], 0)
+            const n = CUSTOMERS.filter(c => c.b[i] > 0).length
+            return (
+              <button key={b.k} onClick={() => setF(b.k)} aria-pressed={f === b.k} className={`rounded-[12px] border p-3 text-start transition-colors ${f === b.k ? 'border-finance bg-finance-tint' : 'border-line hover:bg-page'}`}>
+                <p className="flex items-center gap-1.5 text-[12px] text-muted"><span className="h-2 w-2 rounded-full" style={{ background: b.c }} />{b.l} days · {n} customer{n === 1 ? '' : 's'}</p>
+                <p className="tabular mt-1 text-[16px] font-semibold">{omr(v)}</p>
+              </button>
+            )
+          })}
+        </div>
+      </Card>
+
+      <Card pad={false}>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-6 pb-4">
+          <div><h3 className="text-[16px] font-semibold">By customer</h3><p className="text-[12px] text-muted">OMR · incl. VAT as billed · <Basis b="Invoiced" /></p></div>
+          {f !== 'all' && <FilterNote label={`Has ${BUCKETS[idx].l} days`} onClear={() => setF('all')} />}
+        </div>
+        <DataTable<Cust> rows={shown} rowKey={r => r.name} onRow={setOpen} selected={open?.name} cols={[
+          { h: 'Customer', r: r => <span className="flex items-center gap-2.5"><Avatar name={r.name} color="#16A34A" size={28} /><span><span className="block font-medium">{r.name}</span><span className="text-[12px] text-muted">{r.invoices} open invoices</span></span></span> },
+          ...BUCKETS.map((b, i) => ({ h: b.l, end: true, r: (r: Cust) => r.b[i] ? <span className={i === 3 ? 'font-semibold text-alert' : ''}>{omr(r.b[i], { bare: true })}</span> : <span className="text-faint">—</span> })),
+          { h: 'Total', end: true, r: r => <b>{omr(r.b.reduce((a, x) => a + x, 0), { bare: true })}</b> },
+          { h: 'Credit', r: r => <Pill tone={r.credit === 'Hold' ? 'red' : r.credit === 'Watch' ? 'amber' : 'green'}>{r.credit}</Pill> },
+        ]} />
+      </Card>
+
+      <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ''} sub="Customer statement · at 20 Jan 2027" badge={open && <Basis b="Invoiced" />}
+        footer={open && <>
+          <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Call to ${open.name} logged on the account.`, 'info')}>Log call</Button>
+          <Button icon={<Send className="h-4 w-4" />} onClick={() => ctx.toast(`Statement emailed to accounts at ${open.name}.`)}>Send statement</Button>
+          {open.credit !== 'Hold' && <Button variant="danger" icon={<ShieldAlert className="h-4 w-4" />} onClick={() => ctx.toast(`Credit hold on ${open.name} sent to Nasser Al Said for approval. New orders blocked once approved.`, 'warn')}>Request credit hold</Button>}
+        </>}>
+        {open && <>
+          <KV rows={[['Credit limit', omr(open.limit)], ['Balance', omr(open.b.reduce((a, x) => a + x, 0))], ['Last payment', open.last], ['Status', open.credit]]} />
+          <SectionTitle sub="Click to open in Invoices">Open invoices</SectionTitle>
+          <ul className="divide-y divide-line rounded-[12px] border border-line text-[13px]">
+            {open.items.map(([id, due, v]) => (
+              <li key={id}><button onClick={() => ctx.navigate('F03')} className="flex w-full justify-between gap-3 px-3.5 py-2.5 text-start hover:bg-page"><span><b>{id}</b><span className="block text-[12px] text-muted">{due}</span></span><span className="tabular">{omr(v)}</span></button></li>
+            ))}
+          </ul>
+        </>}
+      </Drawer>
+    </FinFrame>
+  )
+}
+
+export const args = {
+  state: 'ready',
+  filter: 'all',
+}
+
+export const argTypes = {
+  state: { control: 'select', options: STATE_OPTIONS },
+  filter: { control: 'select', options: ['all', '0-30', '31-60', '61-90', '90+'] },
+}
+
+const BUCKETS = [
+  { k: '0-30', l: '0–30', c: '#16A34A' },
+  { k: '31-60', l: '31–60', c: '#D97706' },
+  { k: '61-90', l: '61–90', c: '#EA580C' },
+  { k: '90+', l: '90+', c: '#DC2626' },
+]
+
+type Cust = { name: string; b: number[]; invoices: number; credit: 'OK' | 'Watch' | 'Hold'; limit: number; last: string; items: [string, string, number][] }
+
+const CUSTOMERS: Cust[] = [
+  { name: 'Duqm Marine Works', b: [7900, 3200, 0, 0], invoices: 3, credit: 'OK', limit: 20000, last: '12 Jan · OMR 4,200.000', items: [['INV-2027-0256', 'Due 21 Jan', 5250], ['INV-2026-1201', 'Due 30 Dec · 21 days late', 3200], ['INV-2027-0233', 'Due 31 Jan', 2650]] },
+  { name: 'Al Batinah Contracting LLC', b: [4300, 1900, 0, 0], invoices: 3, credit: 'OK', limit: 12000, last: '12 Jan · OMR 1,029.000', items: [['INV-2027-0262', 'Due 23 Jan', 1932], ['INV-2027-0219', 'Due 29 Jan', 2368], ['INV-2026-1194', 'Due 15 Dec · 36 days late', 1900]] },
+  { name: 'Sohar Industrial Builders', b: [2300, 2210, 2800, 0], invoices: 4, credit: 'Watch', limit: 8000, last: '28 Nov · OMR 1,500.000', items: [['INV-2027-0249', 'Due 14 Jan · 6 days late', 2210], ['INV-2026-1140', 'Due 10 Nov · 71 days late', 2800], ['INV-2027-0257', 'Due 28 Jan', 2300]] },
+  { name: 'Muscat Roads & Bridges', b: [1900, 1790, 2000, 2400], invoices: 5, credit: 'Hold', limit: 6000, last: '02 Oct · OMR 900.000', items: [['INV-2026-1187', 'Due 12 Dec · 39 days late', 2400], ['INV-2026-1102', 'Due 28 Oct · 84 days late', 2000], ['INV-2026-0988', 'Due 02 Sep · 140 days late', 2400]] },
+  { name: 'Al Wusta Infra Co', b: [1300, 0, 0, 0], invoices: 1, credit: 'OK', limit: 5000, last: '15 Jan · OMR 1,323.000', items: [['INV-2027-0266', 'Due 30 Jan', 1300]] },
+]

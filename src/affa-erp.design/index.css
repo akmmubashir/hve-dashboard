@@ -1,0 +1,51 @@
+/* @import url() FONT IMPORTS MUST ALWAYS BE AT THE VERY TOP OF THIS FILE, ABOVE THE TAILWIND IMPORT — DO NOT DELETE THIS COMMENT */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+/* CRITICAL: THE FOLLOWING TAILWIND IMPORT MUST NEVER BE DELETED — DO NOT DELETE THIS COMMENT */
+@import 'tailwindcss';
+/* END TAILWIND IMPORTS — ALL OTHER CSS MUST GO BELOW THIS LINE */
+
+@theme {
+  --font-sans: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+
+  --color-page: #F5F6FA;
+  --color-card: #FFFFFF;
+  --color-line: #ECEEF3;
+  --color-border: #E5E7EB;
+  --color-ink: #111827;
+  --color-muted: #6B7280;
+  --color-faint: #9CA3AF;
+
+  --color-primary: #4F46E5;
+  --color-primary-strong: #4338CA;
+  --color-primary-tint: #EEF2FF;
+
+  --color-rental: #2563EB;
+  --color-rental-tint: #EFF6FF;
+  --color-workshop: #D97706;
+  --color-workshop-ink: #B45309;
+  --color-workshop-tint: #FFF7ED;
+  --color-finance: #16A34A;
+  --color-finance-ink: #15803D;
+  --color-finance-tint: #F0FDF4;
+  --color-fleet: #7C3AED;
+  --color-fleet-tint: #F5F3FF;
+  --color-alert: #DC2626;
+  --color-alert-tint: #FEF2F2;
+  --color-slate: #475569;
+  --color-slate-tint: #F1F5F9;
+
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.04);
+  --radius-card: 16px;
+}
+
+html, body, #root { height: 100%; }
+body { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-page); -webkit-font-smoothing: antialiased; }
+[dir='rtl'] { font-family: var(--font-arabic); }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+@keyframes shimmer { 0% { background-position: -400px 0 } 100% { background-position: 400px 0 } }
+.skeleton { background: linear-gradient(90deg, #EEF0F4 0px, #F7F8FA 120px, #EEF0F4 240px); background-size: 800px 100%; animation: shimmer 1.4s linear infinite; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

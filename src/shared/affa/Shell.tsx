@@ -1,0 +1,442 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  LayoutDashboard, Building2, Truck, FileText, Wallet, CheckSquare, ShieldAlert, BarChart3, Users, Inbox,
+  CalendarRange, HardHat, Clock3, Undo2, Receipt, UserRound, PlusCircle, ClipboardList, Send, Gauge,
+  Wrench, KanbanSquare, History, CalendarClock, Cog, Recycle, FileSearch, ShoppingCart, PackageCheck,
+  Boxes, ArrowLeftRight, Banknote, BookOpen, Landmark, Percent, PiggyBank, LockKeyhole, Settings2,
+  Database, ScrollText, Search, Bell, ChevronDown, Menu, PanelLeftClose, Languages, Check, ArrowLeft,
+  CalendarDays, CircleCheck, Info, TriangleAlert, LogOut, X, Repeat2,
+} from 'lucide-react'
+import { useAffa, ROLE_HOME, ROLE_LABEL, type Role, type ScreenKey } from './context'
+import { Avatar } from './ui'
+import { COMPANY_TREE, accessFor, canUse, homeScope, loadScope, saveScope, scopeLabel, type Scope } from './scope'
+
+type NavItem = { key: string; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; to?: ScreenKey; badge?: number; focus?: string }
+
+const NAV: Record<Role, NavItem[]> = {
+  gm: [
+    { key: 'overview', en: 'Overview', ar: 'نظرة عامة', Icon: LayoutDashboard, to: 'G06' },
+    { key: 'companies', en: 'Companies & branches', ar: 'الشركات والفروع', Icon: Building2, to: 'G02' },
+    { key: 'fleet', en: 'Fleet', ar: 'الأسطول', Icon: Truck, to: 'G03' },
+    { key: 'contracts', en: 'Contracts', ar: 'العقود', Icon: FileText, to: 'R08' },
+    { key: 'finance', en: 'Finance', ar: 'المالية', Icon: Wallet, to: 'F01' },
+    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04', badge: 7 },
+    { key: 'risks', en: 'Risks', ar: 'المخاطر', Icon: ShieldAlert, to: 'G05' },
+    { key: 'reports', en: 'Reports', ar: 'التقارير', Icon: BarChart3, to: 'F12' },
+  ],
+  rm: [
+    { key: 'dashboard', en: 'Rental dashboard', ar: 'لوحة التأجير', Icon: LayoutDashboard, to: 'R01' },
+    { key: 'team', en: 'Team', ar: 'الفريق', Icon: Users, to: 'R02' },
+    { key: 'enquiries', en: 'Enquiries', ar: 'الاستفسارات', Icon: Inbox, to: 'R05', badge: 14 },
+    { key: 'contracts', en: 'Contracts', ar: 'العقود', Icon: FileText, to: 'R08', focus: 'formal' },
+    { key: 'direct', en: 'Direct hires', ar: 'التأجير المباشر', Icon: Truck, to: 'R08', focus: 'direct' },
+    { key: 'calendar', en: 'Allocation calendar', ar: 'تقويم التخصيص', Icon: CalendarRange, to: 'R10' },
+    { key: 'operators', en: 'Operators', ar: 'المشغلون', Icon: HardHat, to: 'R11' },
+    { key: 'timesheets', en: 'Timesheets', ar: 'سجلات الدوام', Icon: Clock3, to: 'R12', badge: 28 },
+    { key: 'returns', en: 'Returns', ar: 'المرتجعات', Icon: Undo2, to: 'R20' },
+    { key: 'billing', en: 'Billing exceptions', ar: 'استثناءات الفوترة', Icon: Receipt, to: 'R22' },
+  ],
+  re: [
+    { key: 'mywork', en: 'My work', ar: 'عملي', Icon: LayoutDashboard, to: 'R04' },
+    { key: 'customers', en: 'Customers', ar: 'العملاء', Icon: UserRound, to: 'R03' },
+    { key: 'enquiries', en: 'Enquiries & quotes', ar: 'الاستفسارات والعروض', Icon: Inbox, to: 'R05' },
+    { key: 'newdh', en: 'New direct hire', ar: 'تأجير مباشر جديد', Icon: PlusCircle, to: 'R16' },
+    { key: 'orders', en: 'Orders', ar: 'الطلبات', Icon: ClipboardList, to: 'R08' },
+    { key: 'dispatch', en: 'Dispatch', ar: 'الإرسال', Icon: Send, to: 'R14' },
+    { key: 'timesheets', en: 'Timesheets', ar: 'سجلات الدوام', Icon: Clock3, to: 'R12' },
+    { key: 'meter', en: 'Meter readings', ar: 'قراءات العداد', Icon: Gauge, to: 'R15' },
+    { key: 'returns', en: 'Returns', ar: 'المرتجعات', Icon: Undo2, to: 'R20' },
+  ],
+  wm: [
+    { key: 'dashboard', en: 'Workshop dashboard', ar: 'لوحة الورشة', Icon: LayoutDashboard, to: 'W01' },
+    { key: 'board', en: 'Job board', ar: 'لوحة المهام', Icon: KanbanSquare, to: 'W03', badge: 24 },
+    { key: 'mechanics', en: 'Mechanics', ar: 'الميكانيكيون', Icon: Users, to: 'W05' },
+    { key: 'history', en: 'Vehicle history', ar: 'سجل المركبات', Icon: History, to: 'W08' },
+    { key: 'pm', en: 'Preventive maintenance', ar: 'الصيانة الوقائية', Icon: CalendarClock, to: 'W10', badge: 5 },
+    { key: 'parts', en: 'Spare parts', ar: 'قطع الغيار', Icon: Cog, to: 'ST01' },
+    { key: 'scrap', en: 'Scrap', ar: 'الخردة', Icon: Recycle, to: 'S02' },
+  ],
+  ps: [
+    { key: 'dashboard', en: 'Purchase & store', ar: 'المشتريات والمخزن', Icon: LayoutDashboard, to: 'P01' },
+    { key: 'requisitions', en: 'Requisitions', ar: 'طلبات الشراء', Icon: FileSearch, to: 'P02' },
+    { key: 'quotations', en: 'Quotations', ar: 'عروض الأسعار', Icon: ScrollText, to: 'P04' },
+    { key: 'po', en: 'Purchase orders', ar: 'أوامر الشراء', Icon: ShoppingCart, to: 'P06' },
+    { key: 'grn', en: 'Goods received', ar: 'البضائع المستلمة', Icon: PackageCheck, to: 'P08' },
+    { key: 'stock', en: 'Stock', ar: 'المخزون', Icon: Boxes, to: 'ST01' },
+    { key: 'transfers', en: 'Transfers', ar: 'التحويلات', Icon: ArrowLeftRight, to: 'ST05' },
+    { key: 'scrap', en: 'Scrap inventory', ar: 'مخزون الخردة', Icon: Recycle, to: 'S02' },
+  ],
+  fm: [
+    { key: 'dashboard', en: 'Finance dashboard', ar: 'اللوحة المالية', Icon: LayoutDashboard, to: 'F01' },
+    { key: 'billing', en: 'Billing queue', ar: 'قائمة الفوترة', Icon: Receipt, to: 'F02' },
+    { key: 'invoices', en: 'Invoices', ar: 'الفواتير', Icon: FileText, to: 'F03' },
+    { key: 'ar', en: 'Receivables', ar: 'الذمم المدينة', Icon: Banknote, to: 'F04' },
+    { key: 'ap', en: 'Payables', ar: 'الذمم الدائنة', Icon: Wallet, to: 'F05' },
+    { key: 'cash', en: 'Cash & bank', ar: 'النقد والبنك', Icon: Landmark, to: 'F06' },
+    { key: 'ledger', en: 'Ledger', ar: 'دفتر الأستاذ', Icon: BookOpen, to: 'F07' },
+    { key: 'assets', en: 'Fixed assets', ar: 'الأصول الثابتة', Icon: Truck, to: 'F08' },
+    { key: 'tax', en: 'Tax (Oman VAT)', ar: 'الضريبة', Icon: Percent, to: 'F09' },
+    { key: 'budgets', en: 'Budgets', ar: 'الميزانيات', Icon: PiggyBank, to: 'F11' },
+    { key: 'reports', en: 'Reports', ar: 'التقارير', Icon: BarChart3, to: 'F12' },
+    { key: 'close', en: 'Period close', ar: 'إقفال الفترة', Icon: LockKeyhole, to: 'F13' },
+  ],
+  admin: [
+    { key: 'companies', en: 'Companies & branches', ar: 'الشركات والفروع', Icon: Building2, to: 'G02' },
+    { key: 'users', en: 'Users & roles', ar: 'المستخدمون والأدوار', Icon: Users, to: 'AD02' },
+    { key: 'rules', en: 'Approval rules', ar: 'قواعد الموافقة', Icon: CheckSquare, to: 'AD03' },
+    { key: 'master', en: 'Master data & rates', ar: 'البيانات والأسعار', Icon: Database, to: 'AD04' },
+    { key: 'policy', en: 'Policy settings', ar: 'إعدادات السياسات', Icon: Settings2, to: 'AD05' },
+    { key: 'audit', en: 'Audit', ar: 'التدقيق', Icon: ScrollText, to: 'AD06' },
+    { key: 'migration', en: 'Migration status', ar: 'حالة الترحيل', Icon: Repeat2, to: 'AD07' },
+  ],
+  op: [
+    { key: 'home', en: 'My work', ar: 'عملي', Icon: LayoutDashboard, to: 'OP01' },
+    { key: 'timesheets', en: 'My timesheets', ar: 'سجلات دوامي', Icon: Clock3, to: 'OP01', focus: 'timesheets' },
+    { key: 'issues', en: 'Issues I reported', ar: 'المشكلات المبلغ عنها', Icon: TriangleAlert, to: 'OP01', focus: 'issues' },
+  ],
+  mech: [
+    { key: 'home', en: 'My jobs', ar: 'مهامي', Icon: LayoutDashboard, to: 'MC01' },
+    { key: 'parts', en: 'Parts requests', ar: 'طلبات القطع', Icon: Cog, to: 'MC01', focus: 'parts' },
+    { key: 'hours', en: 'My hours', ar: 'ساعاتي', Icon: Clock3, to: 'MC01', focus: 'hours' },
+  ],
+}
+
+const SEARCH = [
+  { group: 'Vehicles', items: [{ id: 'EX-024', sub: 'Excavator CAT 320 · On rent · Duqm SEZ Phase 3', to: 'V01' as ScreenKey }, { id: 'CR-012', sub: 'Mobile Crane 50T · In workshop · Replacement review', to: 'V01' as ScreenKey }] },
+  { group: 'Contracts', items: [{ id: 'CT-2027-0142', sub: 'Duqm Marine Works · Monthly · 2 lines', to: 'R19' as ScreenKey }, { id: 'DH-0381', sub: 'Al Batinah Contracting LLC · Direct hire', to: 'R19' as ScreenKey }] },
+  { group: 'Invoices', items: [{ id: 'INV-2027-0298', sub: 'Duqm Marine Works · Draft amendment', to: 'F10' as ScreenKey }] },
+  { group: 'Jobs', items: [{ id: 'JOB-0092', sub: 'EX-024 hydraulic leak · On-site · Sohar Port', to: 'W14' as ScreenKey }] },
+  { group: 'Customers', items: [{ id: 'Al Batinah Contracting LLC', sub: '6 active orders · Credit OK', to: 'R01' as ScreenKey }] },
+]
+
+export function Shell({ role: roleProp, active, context, children, title }: { role: Role; active: string; context?: string; children: React.ReactNode; title?: string }) {
+  const ctx = useAffa()
+  const role = ctx.role ?? roleProp
+  const ar = ctx.lang === 'ar'
+  const [collapsed, setCollapsed] = useState(false)
+  const [mobileNav, setMobileNav] = useState(false)
+  const me = ROLE_LABEL[role]
+
+  const go = (it: NavItem) => {
+    setMobileNav(false)
+    if (it.to) ctx.navigate(it.to, it.focus ? { focus: it.focus } : undefined)
+    else ctx.toast(`${it.en} opens its list view — outside this prototype’s screens.`, 'info')
+  }
+
+  const sidebar = (
+    <aside className={`flex h-full flex-col border-e border-line bg-white transition-[width] duration-200 ease-out ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
+      <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-primary text-[13px] font-bold tracking-tight text-white">AF</span>
+        {!collapsed && <span className="text-[17px] font-semibold tracking-tight">AFFA ERP</span>}
+      </div>
+      <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
+        {NAV[role].map(it => {
+          const on = it.key === active
+          return (
+            <button
+              key={it.key}
+              onClick={() => go(it)}
+              title={collapsed ? it.en : undefined}
+              className={`flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-[14px] font-medium transition-colors ${on ? 'bg-primary-tint text-primary' : 'text-muted hover:bg-page hover:text-ink'}`}
+            >
+              <it.Icon className="h-[18px] w-[18px] shrink-0" />
+              {!collapsed && <span className="truncate">{ar ? it.ar : it.en}</span>}
+              {!collapsed && it.badge !== undefined && (
+                <span className={`ms-auto rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${on ? 'bg-primary text-white' : 'bg-page text-ink'}`}>{it.badge}</span>
+              )}
+            </button>
+          )
+        })}
+      </nav>
+      <div className="border-t border-line p-3">
+        <div className="flex items-center gap-2.5 rounded-[12px] bg-page p-2.5">
+          <Avatar who={me.personKey} size={36} />
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold">{me.person}</p>
+              <p className="truncate text-[11px] text-muted">{ar ? me.ar : me.en} · {me.company}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </aside>
+  )
+
+  return (
+    <div dir={ar ? 'rtl' : 'ltr'} className="flex h-screen w-full overflow-hidden bg-page text-ink">
+      <div className="hidden h-full shrink-0 lg:block">{sidebar}</div>
+      <AnimatePresence>
+        {mobileNav && (
+          <motion.div className="fixed inset-0 z-40 flex lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+            <div className="absolute inset-0 bg-ink/30" onClick={() => setMobileNav(false)} />
+            <motion.div className="relative h-full" initial={{ x: ar ? 40 : -40 }} animate={{ x: 0 }} exit={{ x: ar ? 40 : -40 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>{sidebar}</motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar role={role} context={ctx.scope ? scopeLabel(ctx.scope) : context ?? me.company} onMenu={() => setMobileNav(true)} onCollapse={() => setCollapsed(c => !c)} />
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1560px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        </main>
+      </div>
+      <Toast />
+    </div>
+  )
+}
+
+function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: string; onMenu: () => void; onCollapse: () => void }) {
+  const ctx = useAffa()
+  const ar = ctx.lang === 'ar'
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<null | 'search' | 'ctx' | 'me' | 'bell'>(null)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null) }
+    document.addEventListener('mousedown', h)
+    return () => document.removeEventListener('mousedown', h)
+  }, [])
+  const results = SEARCH.map(g => ({ ...g, items: g.items.filter(i => !q || (i.id + i.sub).toLowerCase().includes(q.toLowerCase())) })).filter(g => g.items.length)
+
+  return (
+    <header ref={ref} className="relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-white/90 px-4 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
+      <button onClick={onMenu} aria-label="Open menu" className="rounded-lg p-2 text-muted hover:bg-page lg:hidden"><Menu className="h-5 w-5" /></button>
+      <button onClick={onCollapse} aria-label="Collapse sidebar" className="hidden rounded-lg p-2 text-muted hover:bg-page lg:block"><PanelLeftClose className="h-5 w-5 rtl:rotate-180" /></button>
+
+      <div className="relative min-w-0 flex-1 md:max-w-[440px]">
+        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+        <input
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          onFocus={() => setOpen('search')}
+          placeholder={ar ? 'ابحث عن مركبة، عقد، عميل، فاتورة، مهمة…' : 'Search vehicle, contract, customer, invoice, job…'}
+          className="h-10 w-full rounded-[12px] border border-border bg-page ps-9 pe-3 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
+        />
+        <Dropdown open={open === 'search'} className="start-0 w-[min(440px,90vw)]">
+          {results.length === 0 ? (
+            <p className="p-4 text-[13px] text-muted">No records match “{q}” in your scope.</p>
+          ) : results.map(g => (
+            <div key={g.group} className="border-b border-line p-2 last:border-b-0">
+              <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-faint">{g.group}</p>
+              {g.items.map(i => (
+                <button key={i.id} onClick={() => { setOpen(null); ctx.navigate(i.to) }} className="flex w-full flex-col items-start rounded-lg px-2 py-1.5 text-start hover:bg-page">
+                  <span className="text-[13px] font-semibold">{i.id}</span>
+                  <span className="text-[12px] text-muted">{i.sub}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+          <p className="bg-page px-4 py-2 text-[11px] text-muted">Results limited to records your role may see.</p>
+        </Dropdown>
+      </div>
+
+      <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="relative hidden md:block">
+          <button onClick={() => setOpen(open === 'ctx' ? null : 'ctx')} className="flex h-10 items-center gap-2 rounded-[12px] border border-border bg-white px-3 text-[13px] font-medium hover:bg-page">
+            <Building2 className="h-4 w-4 text-primary" />
+            <span className="max-w-[220px] truncate">{context}</span>
+            <ChevronDown className="h-4 w-4 text-muted" />
+          </button>
+          <Dropdown open={open === 'ctx'} className="end-0 w-80 p-2">
+            <CompanyPicker role={role} onDone={() => setOpen(null)} />
+          </Dropdown>
+        </div>
+        <button className="hidden h-10 items-center gap-2 rounded-[12px] border border-border bg-white px-3 text-[13px] font-medium hover:bg-page xl:flex">
+          <CalendarDays className="h-4 w-4 text-muted" />1–31 Jan 2027
+        </button>
+        <div className="relative">
+          <button onClick={() => setOpen(open === 'bell' ? null : 'bell')} aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-[12px] text-muted hover:bg-page">
+            <Bell className="h-5 w-5" />
+            <span className="absolute end-2.5 top-2.5 h-2 w-2 rounded-full bg-alert ring-2 ring-white" />
+          </button>
+          <Dropdown open={open === 'bell'} className="end-0 w-80 p-2">
+            {[
+              ['TS-0091 disputed: operator 10 h vs customer 8 h', 'R01'],
+              ['JOB-0092 waiting on PO-0217 (ETA 2 days)', 'W14'],
+              ['INV-2027-0298 amendment awaiting GM', 'F10'],
+            ].map(([t, to]) => (
+              <button key={t} onClick={() => { setOpen(null); ctx.navigate(to as ScreenKey) }} className="w-full rounded-lg px-2.5 py-2 text-start text-[13px] hover:bg-page">{t}</button>
+            ))}
+          </Dropdown>
+        </div>
+        <button onClick={() => ctx.navigate(ROLE_HOME[role])} aria-label="Approvals inbox" className="relative hidden h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-medium text-muted hover:bg-page sm:flex">
+          <Inbox className="h-5 w-5" /><span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">7</span>
+        </button>
+        <button onClick={() => ctx.setLang(ar ? 'en' : 'ar')} className="flex h-10 items-center gap-1 rounded-[12px] border border-border px-2.5 text-[12px] font-semibold" aria-label="Switch language">
+          <Languages className="h-4 w-4 text-muted" />
+          <span className={!ar ? 'text-primary' : 'text-faint'}>EN</span><span className="text-faint">|</span><span className={ar ? 'text-primary' : 'text-faint'}>عربي</span>
+        </button>
+        <div className="relative">
+          <button onClick={() => setOpen(open === 'me' ? null : 'me')} aria-label="Account and role switcher" className="flex items-center gap-1 rounded-full p-0.5 hover:bg-page">
+            <Avatar who={ROLE_LABEL[role].personKey} size={36} />
+            <ChevronDown className="hidden h-4 w-4 text-muted sm:block" />
+          </button>
+          <Dropdown open={open === 'me'} className="end-0 w-72 p-2">
+            <button onClick={() => { setOpen(null); ctx.navigate('PROFILE') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
+              <UserRound className="h-4 w-4 text-muted" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-medium">My profile</span>
+                <span className="block truncate text-[11px] text-muted">{ROLE_LABEL[role].person}</span>
+              </span>
+            </button>
+            <div className="my-1 border-t border-line" />
+            <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-faint">Preview as role</p>
+            {(Object.keys(ROLE_LABEL) as Role[]).map(r => (
+              <button key={r} onClick={() => { setOpen(null); ctx.setRole(r); ctx.setScope?.(loadScope(r) ?? homeScope(r)); ctx.navigate(ROLE_HOME[r]) }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
+                <Avatar who={ROLE_LABEL[r].personKey} size={28} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium">{ROLE_LABEL[r].en}</span>
+                  <span className="block truncate text-[11px] text-muted">{ROLE_LABEL[r].person}</span>
+                </span>
+                {r === role && <Check className="h-4 w-4 text-primary" />}
+              </button>
+            ))}
+            <p className="mt-1 border-t border-line px-2.5 pt-2 text-[11px] leading-4 text-muted">Previewing a role never grants its approval limits to you.</p>
+            <button onClick={() => { setOpen(null); if (ctx.signOut) ctx.signOut(); else window.location.href = '/pages/login/' }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-muted hover:bg-page hover:text-ink"><LogOut className="h-4 w-4" />Sign out</button>
+          </Dropdown>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function CompanyPicker({ role, onDone }: { role: Role; onDone: () => void }) {
+  const ctx = useAffa()
+  const access = accessFor(role)
+  const current = ctx.scope ?? homeScope(role)
+  const same = (s: Scope) => s.company === current.company && s.branch === current.branch
+  const pick = (s: Scope) => {
+    if (!canUse(role, s)) { ctx.toast('You don’t have access to that company or branch. Ask an administrator to extend your scope.', 'warn'); return }
+    ctx.setScope?.(s)
+    saveScope(role, s)
+    onDone()
+    ctx.toast(`Now working in ${scopeLabel(s)}. Approval limits stay with your user, not the company.`, 'info')
+  }
+  const Row = ({ s, label, indent }: { s: Scope; label: string; indent?: boolean }) => {
+    const ok = canUse(role, s)
+    return (
+      <button
+        onClick={() => pick(s)}
+        disabled={!ok}
+        className={`flex w-full items-center justify-between gap-2 rounded-lg py-2 text-start text-[13px] ${indent ? 'ps-7 pe-2.5' : 'px-2.5 font-medium'} ${ok ? 'hover:bg-page' : 'cursor-not-allowed text-faint'}`}
+      >
+        <span className="truncate">{label}</span>
+        {same(s) ? <Check className="h-4 w-4 shrink-0 text-primary" /> : !ok ? <LockKeyhole className="h-3.5 w-3.5 shrink-0" /> : null}
+      </button>
+    )
+  }
+  return (
+    <div>
+      {access.all && <Row s={{ company: null, branch: null }} label="All companies (consolidated)" />}
+      {COMPANY_TREE.map(c => (
+        <div key={c.company} className="border-t border-line pt-1 first:border-t-0">
+          <Row s={{ company: c.company, branch: null }} label={`${c.company} · All branches`} />
+          {c.branches.map(b => <Row key={b} s={{ company: c.company, branch: b }} label={b} indent />)}
+        </div>
+      ))}
+      <p className="mt-1 border-t border-line px-2.5 pt-2 text-[11px] leading-4 text-muted">
+        {access.mustPickCompany ? 'Finance works one company at a time — a company is always selected. ' : ''}Switching company never changes your approval limits.
+      </p>
+    </div>
+  )
+}
+
+function Dropdown({ open, children, className = '' }: { open: boolean; children: React.ReactNode; className?: string }) {
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0, y: -4, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -4, scale: 0.98 }}
+          transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
+          className={`absolute top-[calc(100%+8px)] z-50 overflow-hidden rounded-[14px] border border-line bg-white shadow-[0_12px_40px_rgba(16,24,40,0.14)] ${className}`}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+function Toast() {
+  const { toastMsg } = useAffa()
+  const [shown, setShown] = useState(toastMsg)
+  useEffect(() => {
+    setShown(toastMsg)
+    if (!toastMsg) return
+    const t = setTimeout(() => setShown(null), 4200)
+    return () => clearTimeout(t)
+  }, [toastMsg])
+  const Icon = shown?.tone === 'success' ? CircleCheck : shown?.tone === 'warn' ? TriangleAlert : Info
+  const tone = shown?.tone === 'success' ? 'text-finance' : shown?.tone === 'warn' ? 'text-workshop' : 'text-primary'
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4">
+      <AnimatePresence>
+        {shown && (
+          <motion.div
+            key={shown.id}
+            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-[14px] bg-ink px-4 py-3 text-[14px] text-white shadow-2xl"
+          >
+            <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${tone}`} />
+            <span>{shown.msg}</span>
+            <button onClick={() => setShown(null)} aria-label="Dismiss" className="ms-2 text-white/60 hover:text-white"><X className="h-4 w-4" /></button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export function PageHeader({ title, sub, actions, crumbs }: { title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; crumbs?: React.ReactNode }) {
+  const ctx = useAffa()
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        {(ctx.canGoBack || crumbs) && (
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {ctx.canGoBack && (
+              <button onClick={ctx.back} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[12px] font-medium text-muted hover:bg-white hover:text-ink">
+                <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />Back
+              </button>
+            )}
+            {crumbs}
+          </div>
+        )}
+        <h1 className="text-[24px] font-semibold leading-8 tracking-tight">{title}</h1>
+        {sub && <div className="mt-1 text-[14px] text-muted">{sub}</div>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+export function ContextBar({ items }: { items: { label: string; value: string }[] }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-2">
+      {scoped(items, useAffa().scope).map(i => (
+        <span key={i.label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[12px]">
+          <span className="text-muted">{i.label}</span><span className="font-semibold">{i.value}</span>
+        </span>
+      ))}
+      <span className="text-[11px] text-faint">Last refreshed 08:42 GST</span>
+    </div>
+  )
+}
+
+/** Swap a screen's own company/branch chips for the scope the user picked in the top bar. */
+function scoped(items: { label: string; value: string }[], s?: Scope) {
+  if (!s) return items
+  const out = items.map(i => {
+    if (i.label === 'Scope') return { ...i, value: scopeLabel(s) }
+    if (i.label === 'Company') return { ...i, value: s.company ?? 'All companies' }
+    if (i.label === 'Branch' || i.label === 'Branches') return { ...i, label: 'Branch', value: s.branch ?? (s.company ? 'All branches' : 'All') }
+    return i
+  })
+  if (!out.some(i => ['Scope', 'Company'].includes(i.label))) out.unshift({ label: 'Scope', value: scopeLabel(s) })
+  return out
+}

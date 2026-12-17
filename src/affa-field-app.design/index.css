@@ -1,0 +1,45 @@
+/* @import url() FONT IMPORTS MUST ALWAYS BE AT THE VERY TOP OF THIS FILE, ABOVE THE TAILWIND IMPORT — DO NOT DELETE THIS COMMENT */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+/* CRITICAL: THE FOLLOWING TAILWIND IMPORT MUST NEVER BE DELETED — DO NOT DELETE THIS COMMENT */
+@import 'tailwindcss';
+/* END TAILWIND IMPORTS — ALL OTHER CSS MUST GO BELOW THIS LINE */
+
+@theme {
+  --font-sans: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+
+  --color-page: #F5F6FA;
+  --color-card: #FFFFFF;
+  --color-line: #E5E7EB;
+  --color-border: #D1D5DB;
+  --color-ink: #0B1220;
+  --color-muted: #4B5563;
+  --color-faint: #6B7280;
+
+  --color-primary: #4F46E5;
+  --color-primary-strong: #3730A3;
+  --color-primary-tint: #EEF2FF;
+
+  --color-rental: #1D4ED8;
+  --color-rental-tint: #EFF6FF;
+  --color-workshop: #B45309;
+  --color-workshop-ink: #92400E;
+  --color-workshop-tint: #FFF7ED;
+  --color-finance: #15803D;
+  --color-finance-ink: #166534;
+  --color-finance-tint: #F0FDF4;
+  --color-fleet: #6D28D9;
+  --color-fleet-tint: #F5F3FF;
+  --color-alert: #B91C1C;
+  --color-alert-tint: #FEF2F2;
+  --color-slate: #334155;
+  --color-slate-tint: #F1F5F9;
+}
+
+html, body, #root { height: 100%; }
+body { font-family: var(--font-sans); color: var(--color-ink); background: var(--color-page); -webkit-font-smoothing: antialiased; }
+[dir='rtl'] { font-family: var(--font-arabic); }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }

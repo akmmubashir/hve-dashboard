@@ -1,0 +1,107 @@
+import React, { useState } from 'react'
+import { Plus, Phone, TriangleAlert, ArrowRight, Clock3 } from 'lucide-react'
+import { Shell, PageHeader } from '../../../shared/affa/Shell'
+import { Card, Button, Pill, Avatar, StateGate, type Tone } from '../../../shared/affa/ui'
+import { CountChips, SearchBox, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
+import { useAffa } from '../../../shared/affa/context'
+import { omr } from '../../../shared/affa/data'
+import { EXEC_COLOR } from '../../../shared/affa/rentalData'
+
+type Props = Partial<typeof args>
+type Stage = 'Enquiry' | 'Quoted' | 'Awaiting approval' | 'Won' | 'Lost'
+type F = 'all' | Stage | 'overdue'
+
+export default function R05EnquiriesQuotes(props: Props) {
+  const { state, filter: filterArg } = { ...args, ...props }
+  const ctx = useAffa()
+  const re = ctx.role === 're'
+  const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState<Enq | null>(null)
+  const rows = ENQ.filter(e => !re || e.exec === 'Ahmed Al Balushi')
+  const shown = rows.filter(e => filter === 'all' || (filter === 'overdue' ? e.overdue : e.stage === filter)).filter(e => !q || (e.id + e.customer + e.need).toLowerCase().includes(q.toLowerCase()))
+  const count = (s: F) => rows.filter(e => (s === 'overdue' ? e.overdue : e.stage === s)).length
+
+  return (
+    <Shell role={re ? 're' : 'rm'} active="enquiries" context="AFFA Heavy Equipment LLC · Sohar">
+      <PageHeader
+        title={re ? 'Enquiries & quotes' : 'Enquiries'}
+        sub="One record from first call to won order. Quote values are pipeline, not earned revenue."
+        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('New enquiry form opens — customer, machine type, site, dates.', 'info')}>New enquiry</Button>}
+      />
+      <StateGate state={state} emptyTitle="No open enquiries" emptyText="Log a customer call or email to start one.">
+        <Card pad={false}>
+          <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-6 sm:pb-4">
+            <CountChips<F> value={filter} onChange={setFilter} items={[
+              { value: 'all', label: 'All open', count: rows.length },
+              { value: 'Enquiry', label: 'New', count: count('Enquiry') },
+              { value: 'Quoted', label: 'Quoted', count: count('Quoted') },
+              { value: 'Awaiting approval', label: 'Awaiting approval', count: count('Awaiting approval'), tone: 'warn' },
+              { value: 'Won', label: 'Won', count: count('Won') },
+              { value: 'overdue', label: 'Follow-up overdue', count: count('overdue'), tone: 'alert' },
+            ]} />
+            <SearchBox value={q} onChange={setQ} placeholder="Enquiry, customer, machine" className="w-full sm:ms-auto sm:w-56" />
+          </div>
+          {shown.length === 0 ? <NoMatch text="Nothing at this stage." onClear={() => setFilter('all')} /> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-[14px]">
+                <THead cols={['Ref', 'Customer', 'Need', 'Dates', 'Stage', 'Next follow-up', 'Owner', 'Quote value']} end={['Quote value']} />
+                <tbody>
+                  {shown.map(e => (
+                    <tr key={e.id} onClick={() => setSel(e)} className="h-14 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
+                      <td className="px-4 ps-6 font-semibold">{e.id}</td>
+                      <td className="px-4 font-medium">{e.customer}</td>
+                      <td className="px-4 text-muted">{e.need}{e.clash && <TriangleAlert className="ms-1.5 inline h-3.5 w-3.5 text-alert" />}</td>
+                      <td className="tabular px-4 text-[13px] text-muted">{e.dates}</td>
+                      <td className="px-4"><Pill tone={STAGE_TONE[e.stage]}>{e.stage}</Pill></td>
+                      <td className={`tabular px-4 text-[13px] ${e.overdue ? 'font-medium text-alert' : 'text-muted'}`}>{e.follow}</td>
+                      <td className="px-4"><Avatar name={e.exec} color={EXEC_COLOR[e.exec]} size={26} /></td>
+                      <td className="tabular px-4 pe-6 text-end">{e.value ? omr(e.value) : <span className="text-faint">—</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="border-t border-line px-6 py-3 text-[12px] text-muted">Enquiry → won conversion this month <b className="text-rental">42.9%</b></p>
+        </Card>
+      </StateGate>
+
+      <Drawer open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.id} · ${sel.customer}` : ''} sub={sel?.need}
+        footer={sel && <>
+          <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Follow-up logged on ${sel.id}.`, 'info')}>Log follow-up</Button>
+          {sel.stage === 'Enquiry' && <Button variant="primary" onClick={() => { setSel(null); ctx.toast(`Quote draft created for ${sel.id} from the Sohar rate card.`) }}>Create quote</Button>}
+          {(sel.stage === 'Quoted' || sel.stage === 'Won') && <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>Convert to order</Button>}
+          {sel.stage === 'Awaiting approval' && <Button variant="primary" onClick={() => ctx.navigate('R10', { focus: 'conflict' })}>See availability</Button>}
+        </>}>
+        {sel && <div className="space-y-4">
+          {sel.clash && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.clash}</div>}
+          <Facts rows={[['Stage', <Pill key="s" tone={STAGE_TONE[sel.stage]}>{sel.stage}</Pill>], ['Dates', sel.dates], ['Site', sel.site], ['Quote value', sel.value ? `${omr(sel.value)} excl. VAT 5%` : 'Not quoted'], ['Owner', sel.exec], ['Next follow-up', sel.follow]]} />
+          <ol className="space-y-2 text-[13px]">
+            {sel.log.map(([t, e]) => <li key={t} className="flex gap-3"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint" /><span className="tabular w-24 shrink-0 text-muted">{t}</span><span>{e}</span></li>)}
+          </ol>
+        </div>}
+      </Drawer>
+    </Shell>
+  )
+}
+
+export const args = { state: 'ready', filter: 'all' }
+export const argTypes = {
+  state: { control: 'select', options: ['ready', 'loading', 'empty', 'nodata', 'error', 'denied'] },
+  filter: { control: 'select', options: ['all', 'Enquiry', 'Quoted', 'Awaiting approval', 'Won', 'overdue'] },
+}
+
+const STAGE_TONE: Record<Stage, Tone> = { Enquiry: 'grey', Quoted: 'blue', 'Awaiting approval': 'amber', Won: 'green', Lost: 'red' }
+
+type Enq = { id: string; customer: string; need: string; site: string; dates: string; stage: Stage; follow: string; overdue?: boolean; exec: string; value: number | null; clash?: string; log: [string, string][] }
+
+const ENQ: Enq[] = [
+  { id: 'Q-0177', customer: 'Sohar Industrial Builders', need: 'Excavator 20T + operator', site: 'Sohar Freezone Block C', dates: '21 – 23 Jan', stage: 'Awaiting approval', follow: 'Today 14:00', exec: 'Ahmed Al Balushi', value: 1140, clash: 'The only matching excavator (EX-031) was booked by DH-0390. Offer EX-031 from 24 Jan or external hire.', log: [['19 Jan 10:12', 'Call logged by Ahmed'], ['19 Jan 15:40', 'Quote sent · OMR 1,140.000'], ['20 Jan 08:20', 'Sent for RM approval (below floor rate)']] },
+  { id: 'ENQ-0412', customer: 'Al Batinah Contracting LLC', need: 'Backhoe, 2 days', site: 'Sohar Port Expansion', dates: '27 – 28 Jan', stage: 'Enquiry', follow: '18 Jan', overdue: true, exec: 'Ahmed Al Balushi', value: null, log: [['17 Jan 09:05', 'WhatsApp from Eng. Hamed Al Saadi']] },
+  { id: 'Q-0175', customer: 'Muscat Roads & Bridges', need: 'Road roller, monthly', site: 'Muscat Expressway Interchange 7', dates: '01 Feb – 30 Apr', stage: 'Quoted', follow: 'Thu 21 Jan', exec: 'Aisha Al Farsi', value: 4350, log: [['15 Jan', 'Site visit'], ['18 Jan', 'Quote sent · OMR 4,350.000']] },
+  { id: 'Q-0172', customer: 'Al Wusta Infra Co', need: 'Crane 50T + roller', site: 'Salalah Airport Apron', dates: '01 Feb – 30 Apr', stage: 'Won', follow: '—', exec: 'Yousuf Al Mahrouqi', value: 22500, log: [['12 Jan', 'Quote accepted'], ['14 Jan', 'Contract CT-2027-0144 drafted']] },
+  { id: 'ENQ-0415', customer: 'Nizwa Builders Est.', need: 'Forklift 5T, 1 week', site: 'Nizwa Souq Car Park', dates: '25 – 31 Jan', stage: 'Enquiry', follow: 'Wed 20 Jan', exec: 'Yousuf Al Mahrouqi', value: null, log: [['19 Jan', 'Email received']] },
+  { id: 'Q-0176', customer: 'Oman Gas Pipelines LLC', need: 'Excavator, extension', site: 'Fahud Station 4', dates: '10 Mar – 10 Apr', stage: 'Quoted', follow: '19 Jan', overdue: true, exec: 'Aisha Al Farsi', value: 3600, log: [['16 Jan', 'Quote sent · OMR 3,600.000']] },
+  { id: 'ENQ-0409', customer: 'Duqm Marine Works', need: 'Tar machine, 3 days', site: 'Duqm SEZ Phase 3', dates: '02 – 04 Feb', stage: 'Enquiry', follow: 'Fri 22 Jan', exec: 'Ahmed Al Balushi', value: null, log: [['18 Jan', 'Call · credit on watch, deposit needed']] },
+]

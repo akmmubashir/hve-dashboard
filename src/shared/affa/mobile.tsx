@@ -1,0 +1,103 @@
+import React, { createContext, useContext } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowLeft, CloudOff, Cloud, Languages, CircleCheck, Minus, Plus } from 'lucide-react'
+import { Avatar } from './ui'
+
+export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03'
+
+export type MobileCtx = {
+  lang: 'en' | 'ar'
+  online: boolean
+  go: (k: MKey) => void
+  back: () => void
+  setLang: (l: 'en' | 'ar') => void
+  toast: (m: string) => void
+  toastMsg: { msg: string; id: number } | null
+  submitted: { ts: boolean; issue: boolean; qc: boolean }
+  mark: (k: 'ts' | 'issue' | 'qc') => void
+}
+
+const fallback: MobileCtx = {
+  lang: 'en', online: true, go: () => {}, back: () => {}, setLang: () => {}, toast: () => {}, toastMsg: null,
+  submitted: { ts: false, issue: false, qc: false }, mark: () => {},
+}
+
+export const MobileContext = createContext<MobileCtx | null>(null)
+export const useMobile = () => useContext(MobileContext) ?? fallback
+
+/** Phone screen frame: high-contrast header, offline banner, scrolling body, sticky footer actions. */
+export function MobileShell({ title, sub, who = 'sunil', back, children, footer }: { title: string; sub?: string; who?: string; back?: boolean; children: React.ReactNode; footer?: React.ReactNode }) {
+  const m = useMobile()
+  const ar = m.lang === 'ar'
+  return (
+    <div dir={ar ? 'rtl' : 'ltr'} className="mx-auto flex h-screen w-full max-w-[520px] flex-col bg-page text-ink">
+      <header className="shrink-0 bg-white px-4 pb-3 pt-4 shadow-[0_1px_0_#E5E7EB]">
+        <div className="flex items-center gap-3">
+          {back ? (
+            <button onClick={m.back} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-page"><ArrowLeft className="h-5 w-5 rtl:rotate-180" /></button>
+          ) : <Avatar who={who} size={44} />}
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[20px] font-bold leading-6">{title}</h1>
+            {sub && <p className="truncate text-[14px] text-muted">{sub}</p>}
+          </div>
+          <button onClick={() => m.setLang(ar ? 'en' : 'ar')} className="flex h-11 items-center gap-1 rounded-full border border-line px-3 text-[13px] font-semibold" aria-label="Switch language">
+            <Languages className="h-4 w-4" />{ar ? 'EN' : 'عربي'}
+          </button>
+        </div>
+      </header>
+      {!m.online ? (
+        <div className="flex shrink-0 items-center gap-2 bg-[#78350F] px-4 py-2.5 text-[14px] font-medium text-white"><CloudOff className="h-4 w-4" />{ar ? 'غير متصل — يتم الحفظ على الهاتف' : 'Offline — saved on this phone, sends when signal returns'}</div>
+      ) : (
+        <div className="flex shrink-0 items-center gap-2 bg-finance-tint px-4 py-1.5 text-[13px] font-medium text-finance-ink"><Cloud className="h-4 w-4" />{ar ? 'متصل · تمت المزامنة 08:41' : 'Online · synced 08:41'}</div>
+      )}
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</main>
+      {footer && <footer className="shrink-0 border-t border-line bg-white p-4">{footer}</footer>}
+      <MToast />
+    </div>
+  )
+}
+
+function MToast() {
+  const { toastMsg } = useMobile()
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
+      <AnimatePresence>
+        {toastMsg && (
+          <motion.div key={toastMsg.id} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="flex max-w-sm items-start gap-2 rounded-[14px] bg-ink px-4 py-3 text-[15px] text-white shadow-xl">
+            <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#4ADE80]" />{toastMsg.msg}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export function BigButton({ children, icon, tone = 'primary', onClick, disabled, className = '' }: { children: React.ReactNode; icon?: React.ReactNode; tone?: 'primary' | 'white' | 'danger' | 'success' | 'amber'; onClick?: () => void; disabled?: boolean; className?: string }) {
+  const t = {
+    primary: 'bg-primary text-white',
+    white: 'bg-white text-ink border-2 border-line',
+    danger: 'bg-[#B91C1C] text-white',
+    success: 'bg-[#15803D] text-white',
+    amber: 'bg-[#B45309] text-white',
+  }[tone]
+  return (
+    <button onClick={onClick} disabled={disabled} className={`flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[14px] px-4 text-[17px] font-semibold transition-transform duration-100 active:scale-[0.98] disabled:opacity-40 ${t} ${className}`}>
+      {icon}{children}
+    </button>
+  )
+}
+
+export function MCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <div className={`rounded-[18px] border border-line bg-white p-4 ${className}`}>{children}</div>
+}
+
+export function Stepper({ label, value, onChange, step = 0.5 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
+  return (
+    <div className="flex items-center gap-3 py-2">
+      <span className="min-w-0 flex-1 text-[16px] font-medium">{label}</span>
+      <button aria-label={`Less ${label}`} onClick={() => onChange(Math.max(0, value - step))} className="grid h-12 w-12 place-items-center rounded-[12px] border-2 border-line bg-white"><Minus className="h-5 w-5" /></button>
+      <span className="tabular w-14 text-center text-[20px] font-bold">{value.toFixed(1)}</span>
+      <button aria-label={`More ${label}`} onClick={() => onChange(value + step)} className="grid h-12 w-12 place-items-center rounded-[12px] border-2 border-line bg-white"><Plus className="h-5 w-5" /></button>
+    </div>
+  )
+}
