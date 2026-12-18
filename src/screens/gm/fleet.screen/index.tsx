@@ -21,7 +21,6 @@ export default function G03Fleet(props: Props) {
 
   const units = useVehicles()
   const [adding, setAdding] = useState(false)
-  const extra = units.filter(u => u.isNew)
   const mayAdd = ['gm', 'rm', 'wm', 'admin', 'fm'].includes(ctx.role ?? 'gm')
   const rows = useMemo(() => units.filter(u =>
     (status === 'all' || u.status === status || (status === 'hiredin' && u.own === 'Hired-in')) &&
@@ -30,7 +29,7 @@ export default function G03Fleet(props: Props) {
   ), [units, status, branch, q])
 
   const open = (id: string) => ctx.navigate('V01', { focus: id })
-  const n = (v: string) => (COUNTS.find(c => c.value === v)?.n ?? 0) + extra.filter(u => v === 'all' || u.status === v || (v === 'hiredin' && u.own === 'Hired-in')).length
+  const n = (v: string) => units.filter(u => v === 'all' || u.status === v || (v === 'hiredin' && u.own === 'Hired-in')).length
 
   return (
     <Shell role="gm" active="fleet" context="All companies (consolidated)">

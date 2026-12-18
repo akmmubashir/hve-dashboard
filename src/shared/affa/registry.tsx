@@ -6,6 +6,7 @@ import { Button, Field, inputCls, Modal, Segmented } from './ui'
 import { createStore, useStore, nextNo } from './store'
 import { CUSTOMERS, type Customer } from './rentalData'
 import { IMG } from './data'
+import { seedFleet, HIRED_OWNERS } from './seedFleet'
 import { govOf, type Site } from './places'
 import { PlaceFields } from './placeFields'
 import { MapPin, X as XIcon, Plus } from 'lucide-react'
@@ -58,12 +59,12 @@ const RAW: V[] = [
   ['JCB-044', 'Backhoe JCB 3CX', 'Backhoe loader', 'Owned', 'Sohar', 'reserved', 'Reserved · Majan Steel from 23 Jan', 66, 5200, '30 Jan 2027', false, 2022, 23500, 22700, 17500, 5, 1, 8, 2, 2970, 'JCB3CX4T2218044', '11 Nov 2027', '15 May 2027'],
   ['RR-011', 'Road Roller', 'Road roller', 'Owned', 'Muscat', 'workshop', 'Workshop Muscat · drum bearing', 47, 3600, 'In workshop', false, 2021, 21500, 18800, 15200, 6, 2, 19, 9, 3210, 'BW120AD-50111', '05 Mar 2027', '—'],
 ]
-const INITIAL_V: Vehicle[] = RAW.map(r => ({
-  id: r[0], name: r[1], cls: r[2], img: CLASSES[r[2]].img, own: r[3], owner: r[3] === 'Hired-in' ? 'Gulf Plant Rentals' : undefined, branch: r[4], status: r[5], where: r[6], util: r[7], profit: r[8],
+const INITIAL_V: Vehicle[] = [...RAW, ...seedFleet()].map((r, ix) => ({
+  id: r[0], name: r[1], cls: r[2], img: CLASSES[r[2]].img, own: r[3], owner: r[3] === 'Hired-in' ? HIRED_OWNERS[ix % HIRED_OWNERS.length] : undefined, branch: r[4], status: r[5], where: r[6], util: r[7], profit: r[8],
   service: { label: r[9], overdue: r[10] || undefined }, year: r[11], value: r[12], rev: r[13], cost: r[14], repairs: r[15], repairsYear: r[16], down: r[17], downYear: r[18], meter: r[19],
   serial: r[20], plate: '—', unit: CLASSES[r[2]].unit, interval: CLASSES[r[2]].interval, insurance: r[21], cert: r[22],
 }))
-export const vehicleStore = createStore<Vehicle[]>(INITIAL_V, 'vehicles')
+export const vehicleStore = createStore<Vehicle[]>(INITIAL_V, 'vehicles-v2')
 export const useVehicles = () => useStore(vehicleStore)
 
 const BRANCH = ['Sohar', 'Muscat', 'Duqm', 'Salalah']
@@ -152,7 +153,7 @@ const REPS: Record<string, CustomerRec['reps']> = {
   'C-1007': [{ name: 'Sami Al Wahaibi', email: 'sami@duqmmarine.om' }],
 }
 const slug = (n: string) => n.toLowerCase().split(' ').slice(0, 2).join('').replace(/[^a-z]/g, '')
-export const customerStore = createStore<CustomerRec[]>(CUSTOMERS.map(c => ({ ...c, vat: `OM110${c.cr.replace(/\D/g, '')}`, email: `accounts@${slug(c.name)}.om`, terms: '30 days', reps: REPS[c.id] ?? [], wilayat: c.city, gov: govOf(c.city), sites: [] })), 'customers')
+export const customerStore = createStore<CustomerRec[]>(CUSTOMERS.map(c => ({ ...c, vat: `OM110${c.cr.replace(/\D/g, '')}`, email: `accounts@${slug(c.name)}.om`, terms: '30 days', reps: REPS[c.id] ?? [], wilayat: c.city, gov: govOf(c.city), sites: [] })), 'customers-v2')
 export const useCustomers = () => useStore(customerStore)
 
 export function CustomerFormModal({ initial, exec = 'Ahmed Al Balushi', onClose, onSaved }: { initial?: CustomerRec; exec?: string; onClose: () => void; onSaved: (c: CustomerRec, msg: string, limitAsked: number) => void }) {

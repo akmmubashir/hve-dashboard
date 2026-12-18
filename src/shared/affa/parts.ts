@@ -3,6 +3,7 @@ import { createStore, useStore } from './store'
 
 export type Part = { no: string; name: string; bin: string; qty: number; res: number; cost: number; mct: number; dqm: number; on?: string; job?: string; /** This part’s own reorder level; empty = the company default. */ level?: number; isNew?: boolean }
 
+import { MORE_PARTS } from './seedMore'
 export const partsStore = createStore<Part[]>([
   { no: 'HSK-320-B', name: 'Pump seal kit', bin: 'A-12', qty: 0, res: 0, cost: 48, mct: 2, dqm: 0, on: 'PO-0217 · ETA 22 Jan', job: 'JOB-0092' },
   { no: 'RX-A10VO', name: 'Hydraulic pump Rexroth A10VO', bin: 'A-03', qty: 1, res: 1, cost: 1448, mct: 0, dqm: 0, job: 'JOB-0092' },
@@ -18,5 +19,6 @@ export const partsStore = createStore<Part[]>([
   { no: 'FLT-ENG-320', name: 'Engine oil filter (CAT)', bin: 'B-05', qty: 14, res: 2, cost: 19, mct: 8, dqm: 4 },
   { no: 'GRS-EP2', name: 'Grease EP2 (18 kg)', bin: 'Oil bay', qty: 22, res: 0, cost: 42.55, mct: 6, dqm: 3 },
   { no: 'VB-A42', name: 'V-belt A42', bin: 'D-08', qty: 9, res: 0, cost: 9, mct: 4, dqm: 0 },
-], 'parts')
+  ...MORE_PARTS,
+], 'parts-v2')
 export const useParts = () => useStore(partsStore)

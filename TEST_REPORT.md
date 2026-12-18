@@ -95,3 +95,11 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - **Dashboards:** Workshop and Purchase now open with the same big card as the GM, Finance and Rental dashboards.
 - **Results:** 73 of 73 flows pass (5 new), the button-by-button crawl found no crashes, type check and build clean.
 - **Not done:** real phone and iPad testing, install on iOS (Add to Home Screen should work but is untested), push notifications, and storing data on a server.
+
+## Fuller sample data
+
+- **Fleet:** 162 machines (was 12), made to match the numbers on the dashboards: 112 on rent, 20 available, 18 in the workshop, 3 broken down, 9 hired-in, in 6 classes over Sohar, Muscat, Duqm and Salalah. Status counts on the Fleet page are now counted from the list, not typed in.
+- **Customers:** 31 (was 9) with Omani names, cities, contacts, phone numbers, credit limits and a few on watch. **Operators:** 24 (was 6). **Contracts and direct hires:** 33 (was 11). **Spare parts:** 64 (was 14).
+- Saved copies in the browser use new names (`vehicles-v2`, `customers-v2`, `parts-v2`), so everyone sees the new data without clearing anything.
+- Not changed: finance figures (receivables, ledger, invoices), which already had their own sample rows and totals.
+- Results: 73 of 73 flows pass, no sideways scrolling at 360 and 768 px. One older test expected "no other machine of this type" and now correctly sees a free machine to move to.
