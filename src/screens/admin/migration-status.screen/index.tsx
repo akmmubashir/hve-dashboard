@@ -11,18 +11,19 @@ export default function AD07Migration(props: Props) {
   const { state } = { ...args, ...props }
   const ctx = useAffa()
   const [onlyEx, setOnlyEx] = useState(ctx.focus === 'exceptions')
+  const [last, setLast] = useState('19 Jan 23:10')
   const rows = ENTITIES.filter(e => !onlyEx || e.ex > 0)
   const ex = ENTITIES.reduce((a, e) => a + e.ex, 0)
 
   return (
     <Shell role="admin" active="migration" context="Group administration">
       <PageHeader title="Migration status" sub={<>Data from Focus up to 31 Dec 2026. Imported records carry <Imported /> everywhere they appear.</>}
-        actions={<Button icon={<RefreshCw className="h-4 w-4" />} onClick={() => ctx.toast('Re-check started for records with exceptions. Imported values are never overwritten silently.', 'info')}>Re-check exceptions</Button>} />
+        actions={<Button icon={<RefreshCw className="h-4 w-4" />} onClick={() => { setLast(`20 Jan ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`); setOnlyEx(true); ctx.toast(`Checked again: ${ENTITIES.filter(e => e.ex > 0).map(e => `${e.ex} ${e.name.toLowerCase()}`).join(', ')} still differ from Focus. Nothing was changed.`, 'warn') }}>Re-check exceptions</Button>} />
       <StateGate state={state} emptyTitle="No migration runs" emptyText="Start the first Focus import to see progress here.">
         <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="text-muted">Exceptions to resolve:</span>
           <CountLink n={ex} tone="alert" onClick={() => setOnlyEx(true)} />
-          <span className="text-muted">· Cut-over 01 Jan 2027 · last run 19 Jan 23:10</span>
+          <span className="text-muted">· Cut-over 01 Jan 2027 · last checked {last}</span>
         </div>
         {onlyEx && <FilterNote label="Entities with exceptions" count={rows.length} onClear={() => setOnlyEx(false)} />}
         <Card pad={false}>

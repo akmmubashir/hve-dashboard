@@ -10,6 +10,8 @@ import { useSettings, settingsStore, intervalText } from '../../../shared/affa/s
 import { raise, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { useCustomers, customerStore, upsert, CustomerFormModal } from '../../../shared/affa/registry'
 import { omr, IMG } from '../../../shared/affa/data'
+import { useStore } from '../../../shared/affa/store'
+import { draftStore } from '../../../shared/affa/rentalStores'
 
 type Props = Partial<typeof args>
 
@@ -34,6 +36,13 @@ export default function R16DirectHire(props: Props) {
   const [newCust, setNewCust] = useState(false)
   const [days, setDays] = useState('3')
   const [dep, setDep] = useState(String(st.depositAmount))
+  const draft = useStore(draftStore)
+  const openDraft = () => {
+    if (!draft) return
+    setCustId(draft.custId); setType(draft.type as typeof type); setAsset(draft.asset); setBasis(draft.basis as typeof basis); setOperator(draft.operator)
+    setEmail(draft.email); setDays(draft.days); setTransport(draft.transport); setDepositOn(draft.depositOn); setDep(draft.dep); setErrors([]); setShowChooser(false)
+    draftStore.set(null)
+  }
   const n = Math.max(1, Math.round(Number(days)) || 1)
   const end = new Date(2027, 0, 20 + n).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
   const tooLong = n > st.dhMaxDays
@@ -60,6 +69,7 @@ export default function R16DirectHire(props: Props) {
     if (deposit && !(Number(dep) > 0)) e.push('deposit')
     setErrors(e)
     if (e.length) { ctx.toast('Fix the highlighted fields — your inputs are kept.', 'warn'); return }
+    draftStore.set(null)
     ctx.setFlag('directHireConfirmed', true)
     setDone(true)
   }
@@ -74,6 +84,14 @@ export default function R16DirectHire(props: Props) {
       />
 
       <StateGate state={state}>
+        {draft && !done && (
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#C7D2FE] bg-primary-tint px-4 py-3 text-[13px]">
+            <Save className="h-4 w-4 text-primary" />
+            <p className="min-w-0 flex-1"><b>Saved draft:</b> {customers.find(c => c.id === draft.custId)?.name} · {draft.asset} · {draft.days} days</p>
+            <Button size="sm" onClick={() => draftStore.set(null)}>Discard</Button>
+            <Button size="sm" variant="primary" onClick={openDraft}>Open draft</Button>
+          </div>
+        )}
         {done ? (
           <Card className="mx-auto max-w-2xl text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-finance-tint text-finance"><CircleCheck className="h-7 w-7" /></span>
@@ -212,7 +230,7 @@ export default function R16DirectHire(props: Props) {
                 {errors.includes('credit') && held && <p className="mt-3 flex gap-2 text-[12px] font-medium text-alert"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{cust.name} is on credit hold.</p>}
                 {tooLong && <Button className="mt-3 w-full" onClick={() => { const r = raise({ ...asker(ctx.role), type: 'Direct hire over limit', title: `Direct hire of ${n} days — ${cust.name}`, approver: 'rm', amount: sub, amountLabel: omr(sub), route: `Direct hires longer than ${st.dhMaxDays} days need a formal contract or the Rental Manager’s OK.`, reason: `${eq.id} for ${n} days from 21 Jan.`, evidence: 'Direct hires', to: 'R08', focus: 'direct', approved: `Approved. The direct hire can run ${n} days.`, rejected: 'Rejected. Make a formal contract instead.' }); ctx.toast(`${r.id} sent to ${APPROVER_NAME[r.approver]}. The hire stays a draft until approved.`, 'info') }}>Ask for approval of {n} days</Button>}
                 <div className="mt-5 grid grid-cols-2 gap-2">
-                  <Button onClick={() => ctx.toast('Draft DH-0391 saved. Asset not reserved until confirmed.', 'info')} icon={<Save className="h-4 w-4" />}>Save draft</Button>
+                  <Button onClick={() => { draftStore.set({ custId, type, asset, basis, operator, email, days, transport, depositOn, dep }); ctx.toast(`Draft saved for ${cust.name}. ${asset} is not reserved until you confirm.`, 'info') }} icon={<Save className="h-4 w-4" />}>Save draft</Button>
                   <Button variant="primary" onClick={confirm} icon={<Check className="h-4 w-4" />}>Confirm hire</Button>
                 </div>
               </Card>

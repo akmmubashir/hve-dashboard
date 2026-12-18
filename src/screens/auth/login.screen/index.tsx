@@ -73,7 +73,7 @@ export default function Login(props: Props) {
               <label className="block">
                 <span className="mb-1.5 flex items-center justify-between text-[12px] font-medium text-muted">
                   {ar ? 'كلمة المرور' : 'Password'}
-                  <button type="button" onClick={() => ctx.toast('A reset link was sent to your work email. It expires in 30 minutes.', 'info')} className="font-medium text-primary hover:underline">{ar ? 'نسيت كلمة المرور؟' : 'Forgot password?'}</button>
+                  <button type="button" onClick={() => ctx.toast('This demo has no passwords. In the live system, ask Huda Al Kindi (Administrator) to reset yours.', 'info')} className="font-medium text-primary hover:underline">{ar ? 'نسيت كلمة المرور؟' : 'Forgot password?'}</button>
                 </span>
                 <span className="relative block">
                   <LockKeyhole className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />

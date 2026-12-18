@@ -7,7 +7,10 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Segmented, Field, inputCls, Avatar, StateGate, Breadcrumbs, Modal } from '../../../shared/affa/ui'
 import { useAffa, formalAtLeast } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
-import { FORMAL, LINES, TRANSPORT, RM_LIMIT, quoteTotals, approvalRoute, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
+import { useStore } from '../../../shared/affa/store'
+import { lostStore } from '../../../shared/affa/rentalStores'
+import { logAudit } from '../../../shared/affa/auditLog'
+import { FORMAL, LINES, TRANSPORT, rmLimit, quoteTotals, approvalRoute, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
 
 type Props = Partial<typeof args>
 
@@ -22,6 +25,8 @@ export default function R13FormalQuote(props: Props) {
   const [acceptOpen, setAcceptOpen] = useState(false)
   const [lpo, setLpo] = useState(false)
   const [acceptErr, setAcceptErr] = useState(false)
+  const [declined, setDeclined] = useState(false)
+  const lost = useStore(lostStore)
 
   const t = quoteTotals(discount)
   const route = approvalRoute(discount)
@@ -31,10 +36,10 @@ export default function R13FormalQuote(props: Props) {
 
   const submit = () => {
     setStage('withRm')
-    ctx.toast(`${FORMAL.quote} sent to Salim Al Harthy (RM)${needsGm ? ', then Nasser Al Said (GM) — discount above the RM’s 10% limit' : ''}. Nothing is reserved yet.`, 'info')
+    ctx.toast(`${FORMAL.quote} sent to Salim Al Harthy (RM)${needsGm ? ', then Nasser Al Said (GM) — discount above the RM’s ' + rmLimit() + '% limit' : ''}. Nothing is reserved yet.`, 'info')
   }
   const rmApprove = () => {
-    if (needsGm) { setStage('withGm'); ctx.toast(`RM approved ${FORMAL.quote}. ${discount}% is above the RM’s ${RM_LIMIT}% limit, so it moves to the GM.`, 'info') }
+    if (needsGm) { setStage('withGm'); ctx.toast(`RM approved ${FORMAL.quote}. ${discount}% is above the RM’s ${rmLimit()}% limit, so it moves to the GM.`, 'info') }
     else { setStage('approved'); ctx.toast(`${FORMAL.quote} approved by Salim Al Harthy. Ready to send to ${FORMAL.customer}.`) }
   }
   const accept = () => {
@@ -50,12 +55,18 @@ export default function R13FormalQuote(props: Props) {
         crumbs={<Breadcrumbs items={[{ label: 'Enquiries', onClick: () => ctx.navigate('R05') }, { label: stage === 'none' ? 'New enquiry' : `${FORMAL.enquiry} · ${FORMAL.quote}` }]} />}
         title={stage === 'none' ? 'New formal rental' : `${FORMAL.quote} · ${FORMAL.customer}`}
         sub="Enquiry → quote → approvals → customer acceptance → contract. The enquiry checks availability only; vehicles are assigned after the contract is created."
-        actions={stage !== 'none' && <Pill tone={stage === 'rejected' ? 'red' : formalAtLeast(stage, 'accepted') ? 'green' : stage === 'draft' ? 'grey' : 'amber'}>{STAGE_LABEL[stage]}</Pill>}
+        actions={stage !== 'none' && <Pill tone={stage === 'rejected' || stage === 'lost' ? 'red' : formalAtLeast(stage, 'accepted') ? 'green' : stage === 'draft' ? 'grey' : 'amber'}>{STAGE_LABEL[stage]}</Pill>}
       />
 
       <StateGate state={state}>
         <FormalStepper stage={stage} />
 
+        {stage === 'lost' && (
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#FECACA] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">
+            <X className="h-5 w-5 shrink-0" /><p className="min-w-0 flex-1"><b>Lost: {lost.reason}.</b> {lost.note}</p>
+            <Button size="sm" onClick={() => { setStage('draft'); ctx.toast(`${FORMAL.quote} is a draft again. It needs a new approval before it goes out.`, 'info') }}>Quote again</Button>
+          </div>
+        )}
         {stage === 'rejected' && (
           <div className="mb-6 flex items-start gap-3 rounded-[14px] border border-[#FECACA] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">
             <Undo2 className="mt-0.5 h-4 w-4 shrink-0" />
@@ -107,7 +118,7 @@ export default function R13FormalQuote(props: Props) {
               <CardHeader title="Quote lines" sub="Standard monthly rate card · Sohar · valid 7 days" />
               <div className="space-y-3">{LINES.map(l => <LineRow key={l.id} l={l} />)}</div>
               <div className="mt-5 grid gap-4 md:grid-cols-2">
-                <Field label="Discount on rental" hint={`RM can approve up to ${RM_LIMIT}%. Above that, the GM approves too.`}>
+                <Field label="Discount on rental" hint={`RM can approve up to ${rmLimit()}%. Above that, the GM approves too.`}>
                   <div className="relative">
                     <Percent className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
                     <input type="number" min={0} max={30} value={discount} disabled={!editable} onChange={e => ctx.setFlag('formalDiscount', Math.max(0, Math.min(30, Number(e.target.value) || 0)))} className={`${inputCls} pe-9`} aria-label="Discount percent" />
@@ -139,7 +150,7 @@ export default function R13FormalQuote(props: Props) {
               </div>
               <div className="mt-4 rounded-[12px] bg-page p-3 text-[12px]">
                 <p className="font-medium text-ink">Approval route</p>
-                <p className="mt-1 text-muted">{route.join(' → ')} {needsGm ? `· ${discount}% is above the RM’s ${RM_LIMIT}% limit` : '· within the RM’s limit'}</p>
+                <p className="mt-1 text-muted">{route.join(' → ')} {needsGm ? `· ${discount}% is above the RM’s ${rmLimit()}% limit` : '· within the RM’s limit'}</p>
                 <p className="mt-1 text-muted">Credit: {omr(FORMAL.creditUsed)} used of {omr(FORMAL.creditLimit)} — no Finance check needed.</p>
               </div>
               {editable && (
@@ -174,7 +185,7 @@ export default function R13FormalQuote(props: Props) {
                   <div className="space-y-2">
                     <p className="text-[13px] text-muted">Sent 20 Jan 2027 · valid until 27 Jan. Record the customer’s answer.</p>
                     <Button variant="primary" className="w-full" icon={<FileSignature className="h-4 w-4" />} onClick={() => setAcceptOpen(true)}>Record acceptance</Button>
-                    <Button variant="ghost" className="w-full" icon={<X className="h-4 w-4" />} onClick={() => ctx.toast(`${FORMAL.quote} marked Lost — reason asked for the win/loss report.`, 'warn')}>Customer declined</Button>
+                    <Button variant="ghost" className="w-full" icon={<X className="h-4 w-4" />} onClick={() => setDeclined(true)}>Customer declined</Button>
                   </div>
                 )}
                 {formalAtLeast(stage, 'accepted') && (
@@ -201,7 +212,25 @@ export default function R13FormalQuote(props: Props) {
           </Field>
         </div>
       </Modal>
+      {declined && <DeclinedModal onClose={() => setDeclined(false)} onSave={(reason, note) => {
+        lostStore.set({ reason, note }); setDeclined(false); setStage('lost')
+        logAudit({ who: ctx.role === 'rm' ? 'salim' : 'ahmed', name: ctx.role === 'rm' ? 'Salim Al Harthy' : 'Ahmed Al Balushi', kind: 'change', action: 'Marked quote lost', rec: FORMAL.quote, diff: reason })
+        ctx.toast(`${FORMAL.quote} is marked lost: ${reason.toLowerCase()}.`, 'info')
+      }} />}
     </Shell>
+  )
+}
+
+const REASONS = ['Price too high', 'Went to another supplier', 'Machine not free in time', 'Project delayed or cancelled', 'Other']
+function DeclinedModal({ onClose, onSave }: { onClose: () => void; onSave: (reason: string, note: string) => void }) {
+  const [reason, setReason] = useState(''), [note, setNote] = useState(''), [tried, setTried] = useState(false)
+  return (
+    <Modal open onClose={onClose} title="Customer declined" sub={`${FORMAL.quote} · ${FORMAL.customer}`} footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={() => { setTried(true); if (reason && (reason !== 'Other' || note.trim())) onSave(reason, note.trim()) }}>Mark as lost</Button></>}>
+      <div className="space-y-4">
+        <Field label="Reason" required error={tried && !reason ? 'Pick the reason the customer gave.' : undefined}><select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}><option value="">Choose a reason</option>{REASONS.map(r => <option key={r}>{r}</option>)}</select></Field>
+        <Field label="Note" required={reason === 'Other'} error={tried && reason === 'Other' && !note.trim() ? 'Say what the reason was.' : undefined}><textarea value={note} onChange={e => setNote(e.target.value)} className={`${inputCls} h-20 py-2`} /></Field>
+      </div>
+    </Modal>
   )
 }
 

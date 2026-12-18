@@ -6,6 +6,7 @@ import { CountChips, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/
 import { useAffa, asker } from '../../../shared/affa/context'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { createStore, useStore } from '../../../shared/affa/store'
+import { askContact } from '../../../shared/affa/actions'
 import { OPERATORS, OP_COLOR, type Operator } from '../../../shared/affa/rentalData'
 import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
 import { useSettings, APPROVER } from '../../../shared/affa/settings'
@@ -80,7 +81,7 @@ export default function R11Operators(props: Props) {
 
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel?.name ?? ''} sub={sel ? `${ST[sel.status].label} · ${sel.site}` : ''}
         footer={sel && <>
-          <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Calling ${sel.name} on ${sel.phone}…`, 'info')}>Call</Button>
+          <Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: sel.name, name: sel.name, phone: sel.phone, about: `${sel.machine} · ${sel.site}` })}>Call</Button>
           {sel.missing > 0 && <Button onClick={() => ctx.navigate('R12', { focus: 'missing' })}>See missing timesheets</Button>}
           {sel.status === 'available' && <Button variant="primary" onClick={() => ctx.navigate('R10')}>Assign on calendar</Button>}
           {sel.status === 'onsite' && <Button variant="primary" icon={<UserCog className="h-4 w-4" />} onClick={() => { setSwap(sel); setSel(null) }}>Change operator</Button>}

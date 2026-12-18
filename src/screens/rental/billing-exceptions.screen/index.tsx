@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
 import { TriangleAlert, Scale, Clock3, Gauge, FileWarning } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, Button, Pill, StateGate, type Tone } from '../../../shared/affa/ui'
+import { Card, Button, Pill, StateGate, inputCls, type Tone } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch, Drawer, Facts, StatButton } from '../../../shared/affa/rentalKit'
 import { canOpen, useAffa, type ScreenKey } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { useSheets, sheetFixStore } from '../../../shared/affa/billing'
 
 type Props = Partial<typeof args>
 type Kind = 'all' | 'dispute' | 'missing' | 'meter' | 'rate' | 'min'
@@ -14,6 +15,8 @@ export default function R22BillingExceptions(props: Props) {
   const ctx = useAffa()
   const [filter, setFilter] = useState<Kind>((ctx.focus as Kind) || (filterArg as Kind))
   const [sel, setSel] = useState<Ex | null>(null)
+  const sent = useSheets(ctx.flags).filter(s => s.sent)
+  const [fix, setFix] = useState<Record<string, string>>({})
   const shown = EX.filter(e => filter === 'all' || e.kind === filter)
   const atRisk = EX.reduce((s, e) => s + e.amount, 0)
   const c = (k: Kind) => EX.filter(e => e.kind === k).length
@@ -27,6 +30,17 @@ export default function R22BillingExceptions(props: Props) {
           <StatButton label="Oldest exception" value="6 days" note="CT-2027-0139 · missing meter" tone="warn" onClick={() => setFilter('meter')} active={filter === 'meter'} />
           <StatButton label="Period close" value="31 Jan" note="Unresolved items roll to February" onClick={canOpen(ctx.role, 'F01') ? () => ctx.navigate('F01') : undefined} />
         </div>
+        {sent.length > 0 && <Card className="mb-6">
+          <p className="text-[16px] font-semibold">Sent back by Finance</p>
+          <p className="mb-2 text-[12px] text-muted">Write what you fixed. The sheet then goes back to Finance, ready to bill.</p>
+          {sent.map(s => (
+            <div key={s.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 text-[13px] last:border-b-0">
+              <span className="min-w-0 flex-1 basis-60"><b>{s.id}</b> · {s.a} · {s.c}<span className="block text-[12px] text-muted">{s.flag} · {s.h} h · {omr(s.h * s.rate)}</span></span>
+              <input aria-label={`What you fixed on ${s.id}`} value={fix[s.id] ?? ''} onChange={e => setFix(x => ({ ...x, [s.id]: e.target.value }))} placeholder="e.g. Signed copy received" className={`${inputCls} !w-64`} />
+              <Button size="sm" variant="primary" disabled={!(fix[s.id] ?? '').trim()} onClick={() => { sheetFixStore.set(x => ({ ...x, [s.id]: { s: 'fixed', note: fix[s.id].trim() } })); ctx.toast(`${s.id} is back with Finance, ready to bill.`) }}>Mark fixed</Button>
+            </div>
+          ))}
+        </Card>}
         <Card pad={false}>
           <div className="p-4 sm:p-6 sm:pb-4">
             <CountChips<Kind> value={filter} onChange={setFilter} items={[

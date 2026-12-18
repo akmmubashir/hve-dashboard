@@ -5,6 +5,7 @@ import { Card, Button, Avatar, StateGate, Bar, Pill } from '../../../shared/affa
 import { THead, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { askContact } from '../../../shared/affa/actions'
 
 type Props = Partial<typeof args>
 
@@ -42,7 +43,7 @@ export default function R02RentalTeam(props: Props) {
       </StateGate>
 
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel?.name ?? ''} sub={sel ? `Rental Executive · ${sel.area}` : ''}
-        footer={sel && <><Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Calling ${sel.name}…`, 'info')}>Call</Button><Button variant="primary" onClick={() => ctx.navigate('R05', { focus: 'overdue' })}>See overdue follow-ups</Button></>}>
+        footer={sel && <><Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: sel.name, name: sel.name, phone: sel.phone, about: sel.area })}>Call</Button><Button variant="primary" onClick={() => ctx.navigate('R05', { focus: 'overdue' })}>See overdue follow-ups</Button></>}>
         {sel && <div className="space-y-4">
           <Facts rows={[['Phone', sel.phone], ['Customers owned', String(sel.customers)], ['Approval limit', 'Discount up to 5% · above goes to you'], ['Status', <Pill key="p" tone={sel.overdue ? 'amber' : 'green'}>{sel.overdue ? `${sel.overdue} follow-ups overdue` : 'Up to date'}</Pill>]]} />
         </div>}

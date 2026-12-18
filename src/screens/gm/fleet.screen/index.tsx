@@ -5,6 +5,7 @@ import { Card, Button, Pill, Status, Bar, Thumb, StateGate, Segmented, inputCls 
 import { THead, FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { downloadCsv } from '../../../shared/affa/actions'
 import { useVehicles, vehicleStore, upsert, VehicleFormModal } from '../../../shared/affa/registry'
 import { logAudit } from '../../../shared/affa/auditLog'
 
@@ -36,7 +37,7 @@ export default function G03Fleet(props: Props) {
       <PageHeader
         title="Fleet"
         sub={`${n('all')} units across 4 branches · ${n('all') - n('hiredin')} owned, ${n('hiredin')} hired-in. Open a unit for its Vehicle 360.`}
-        actions={<><Button icon={<Download className="h-4 w-4" />} onClick={() => ctx.toast(`Export queued — ${n('all')} units, current filters, OMR to 3 decimals.`, 'info')}>Export</Button>{mayAdd && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Register vehicle</Button>}</>}
+        actions={<><Button icon={<Download className="h-4 w-4" />} disabled={!rows.length} onClick={() => { downloadCsv('fleet 20 Jan 2027', [['Unit', 'Name', 'Class', 'Owned or hired-in', 'Branch', 'Status', 'Where', 'Utilization %', 'Lifetime profit OMR'], ...rows.map(u => [u.id, u.name, u.cls, u.own, u.branch, u.status, u.where, u.util, u.profit === null ? '' : u.profit.toFixed(3)])]); ctx.toast(`${rows.length} units downloaded.`) }}>Export</Button>{mayAdd && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Register vehicle</Button>}</>}
       />
       <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Status', value: 'Live' }, { label: 'Utilization', value: 'Jan 2027 MTD · billable ÷ available' }, { label: 'Profit', value: 'Lifetime · Recognized' }]} />
 

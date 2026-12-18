@@ -3,7 +3,9 @@ import { Link2, Plus, CircleCheck, Landmark, Wallet } from 'lucide-react'
 import { CashEntryModal } from '../../../shared/affa/financeFlows'
 import { Card, CardHeader, Button, Pill } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
-import { useSaved } from '../../../shared/affa/store'
+import { useStore } from '../../../shared/affa/store'
+import { bankStore } from '../../../shared/affa/financeStores'
+import { postingBlocked } from '../../../shared/affa/books'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, CountTabs, Basis, FilterNote, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
@@ -14,20 +16,22 @@ export default function F06CashBank(props: Props) {
   const ctx = useAffa()
   const [acct, setAcct] = useState('BM-0123')
   const [f, setF] = useFilter(filter, ['open', 'unmatched', 'nojournal', 'differs', 'done'])
-  const [done, setDone] = useSaved<string[]>('bankMatched', [])
+  const done = useStore(bankStore), setDone = bankStore.set
   const [pick, setPick] = useState<string | null>('SL-1')
   const [entry, setEntry] = useState<'receipt' | 'payment' | 'transfer' | 'expense' | null>(null)
+
+  const openEntry = (k: 'receipt' | 'payment' | 'transfer' | 'expense') => { if (!postingBlocked(ctx.toast)) setEntry(k) }
 
   const lines = LINES.map(l => done.includes(l.id) ? { ...l, k: 'done' as const } : l)
   const openL = lines.filter(l => l.k !== 'done')
   const shown = f === 'open' ? openL : lines.filter(l => l.k === f)
   const cur = lines.find(l => l.id === pick && l.k !== 'done')
   const total = ACCOUNTS.reduce((a, x) => a + x.bal, 0)
-  const match = (id: string, how: string) => { setDone(d => [...d, id]); setPick(openL.find(l => l.id !== id)?.id ?? null); ctx.toast(how) }
+  const match = (id: string, how: string) => { if (postingBlocked(ctx.toast)) return; setDone(d => [...d, id]); setPick(openL.find(l => l.id !== id)?.id ?? null); ctx.toast(how) }
 
   return (
     <FinFrame active="cash" crumb="Cash & bank" state={state} title="Cash & bank" sub="Balances by account and the statement lines still to reconcile before close."
-      actions={<><Button onClick={() => setEntry('transfer')}>Cash ↔ bank</Button><Button onClick={() => setEntry('expense')}>Petty-cash expense</Button><Button onClick={() => setEntry('payment')}>Record payment</Button><Button variant="success" icon={<Plus className="h-4 w-4" />} onClick={() => setEntry('receipt')}>Record receipt</Button></>}>
+      actions={<><Button onClick={() => openEntry('transfer')}>Cash ↔ bank</Button><Button onClick={() => openEntry('expense')}>Petty-cash expense</Button><Button onClick={() => openEntry('payment')}>Record payment</Button><Button variant="success" icon={<Plus className="h-4 w-4" />} onClick={() => openEntry('receipt')}>Record receipt</Button></>}>
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <Card><Fig big label="Cash & bank" v={total} period="Balance 20 Jan 2027" basis="Book" /></Card>
         {ACCOUNTS.map(a => (
@@ -106,7 +110,7 @@ const ACCOUNTS = [
 
 type Line = { id: string; date: string; text: string; amt: number; k: 'unmatched' | 'nojournal' | 'differs' | 'done'; sugg: { ref: string; sub: string }[] }
 
-const LINES: Line[] = [
+export const LINES: Line[] = [
   { id: 'SL-1', date: '18 Jan', text: 'Transfer in — ref DMW/JAN', amt: 2400, k: 'unmatched', sugg: [{ ref: 'INV-2026-1201 (part)', sub: 'Duqm Marine Works · open 3,200.000' }, { ref: 'On account', sub: 'Hold as unapplied cash for Duqm Marine Works' }] },
   { id: 'SL-2', date: '17 Jan', text: 'Bank charges', amt: -12.5, k: 'nojournal', sugg: [{ ref: 'Bank charges 6810', sub: 'Recurring rule · monthly' }] },
   { id: 'SL-3', date: '15 Jan', text: 'Cheque 004412', amt: -940, k: 'differs', sugg: [{ ref: 'PAY-0318 · 940.500', sub: 'Al Maha Tyres · differs by 0.500' }] },

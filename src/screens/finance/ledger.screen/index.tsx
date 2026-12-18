@@ -3,7 +3,8 @@ import { Undo2, Lock, Plus, ArrowRightLeft, Repeat, Trash2 } from 'lucide-react'
 import { IntercompanyModal } from '../../../shared/affa/financeFlows'
 import { Card, Button, Pill, Segmented, Status, Field, inputCls, Modal, Toggle } from '../../../shared/affa/ui'
 import { useAffa, asker } from '../../../shared/affa/context'
-import { createStore, useStore, nextNo } from '../../../shared/affa/store'
+import { useStore, nextNo } from '../../../shared/affa/store'
+import { ledgerStore, nextJv, postingBlocked, type Jv, type Saved, type Rec } from '../../../shared/affa/books'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { logAudit } from '../../../shared/affa/auditLog'
 import { omr } from '../../../shared/affa/data'
@@ -25,6 +26,7 @@ export default function F07Ledger(props: Props) {
   const [making, setMaking] = useState(false)
   const statusOf = (j: Saved) => (!j.req ? j.s : { approved: 'locked', rejected: 'cancelled', correction: 'draft', waiting: 'draft' }[reqs.find(r => r.id === j.req)?.status ?? 'waiting'])
   const post = (d: { text: string; lines: Jv['lines']; src: string; reverseOn?: string }) => {
+    if (postingBlocked(ctx.toast)) return
     const id = nextJv(), total = d.lines.reduce((a, l) => a + l[1], 0)
     const r = raise({ ...me, type: 'Journal', title: `${id}: ${d.text}`, approver: 'gm', amount: total, amountLabel: omr(total), route: 'A manual journal needs a second person.', reason: d.lines.map(l => `Dr ${l[0]} · Cr ${l[2]}`).join('; '), evidence: d.src, to: 'F07', link: `journal:${id}`, approved: `${id} is posted.${d.reverseOn ? ` It reverses itself on ${d.reverseOn}.` : ''}`, rejected: `${id} is cancelled. Nothing was posted.` })
     ledgerStore.set(b => ({ ...b, added: [{ id, date: '20 Jan', text: d.text, src: d.src, s: 'draft', lines: d.lines, req: r.id, reverseOn: d.reverseOn }, ...b.added] }))
@@ -42,15 +44,15 @@ export default function F07Ledger(props: Props) {
   return (
     <FinFrame active="ledger" crumb="Ledger" state={state} title="General ledger" sub="Posted journals are locked. A wrong entry is corrected by a reversing journal, never edited."
       actions={<><Segmented options={[{ value: 'journals', label: 'Journals' }, { value: 'tb', label: 'Trial balance' }, { value: 'recurring', label: 'Recurring' }]} value={view} onChange={setView} />
-        <Button icon={<ArrowRightLeft className="h-4 w-4" />} onClick={() => setIc(true)}>Intercompany</Button>
-        <Button variant="success" icon={<Plus className="h-4 w-4" />} onClick={() => setMaking(true)}>Manual journal</Button></>}>
+        <Button icon={<ArrowRightLeft className="h-4 w-4" />} onClick={() => !postingBlocked(ctx.toast) && setIc(true)}>Intercompany</Button>
+        <Button variant="success" icon={<Plus className="h-4 w-4" />} onClick={() => !postingBlocked(ctx.toast) && setMaking(true)}>Manual journal</Button></>}>
       {view === 'recurring' ? (
         <Card pad={false}>
           <div className="p-6 pb-3"><h3 className="text-[16px] font-semibold">Recurring journals</h3><p className="text-[12px] text-muted">Each run makes a draft for approval. One run per month.</p></div>
           <DataTable<Rec> rows={[...RECURRING, ...book.recurring]} rowKey={r => r.id} minW={760} cols={[
             { h: 'Journal', r: r => <><p className="font-medium">{r.text}</p><p className="text-[12px] text-muted">Dr {r.dr} · Cr {r.cr}</p></> },
             { h: 'When', r: r => r.when }, { h: 'Ends', r: r => r.ends }, { h: 'Amount', end: true, r: r => omr(r.amt) },
-            { h: 'January', end: true, r: r => book.ran.includes(r.id) ? <Pill tone="green">Made</Pill> : ctx.role === 'fm' ? <Button size="sm" icon={<Repeat className="h-3.5 w-3.5" />} onClick={() => { ledgerStore.set(b => ({ ...b, ran: [...b.ran, r.id] })); post({ text: `${r.text} · Jan 2027`, lines: [[r.dr, r.amt, r.cr]], src: 'Manual' }) }}>Run</Button> : <Pill tone="grey">Not run</Pill> },
+            { h: 'January', end: true, r: r => book.ran.includes(r.id) ? <Pill tone="green">Made</Pill> : ctx.role === 'fm' ? <Button size="sm" icon={<Repeat className="h-3.5 w-3.5" />} onClick={() => { if (postingBlocked(ctx.toast)) return; ledgerStore.set(b => ({ ...b, ran: [...b.ran, r.id] })); post({ text: `${r.text} · Jan 2027`, lines: [[r.dr, r.amt, r.cr]], src: 'Manual' }) }}>Run</Button> : <Pill tone="grey">Not run</Pill> },
           ]} />
         </Card>
       ) : view === 'tb' ? (
@@ -90,7 +92,7 @@ export default function F07Ledger(props: Props) {
       </>}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.id ?? ''} sub={open && `${open.date} · ${open.src}`}
-        footer={open && open.s === 'locked' && <Button variant="danger" icon={<Undo2 className="h-4 w-4" />} disabled={!reason} onClick={() => { const rid = nextJv(); ledgerStore.set(b => ({ ...b, reversed: [...b.reversed, open.id], added: [{ id: rid, date: '20 Jan', text: `Reversal of ${open.id}: ${reason}`, src: 'Manual', s: 'locked', lines: open.lines.map(l => [l[2], l[1], l[0]] as [string, number, string]) }, ...b.added] })); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Reversed journal', rec: open.id, diff: reason }); setOpen(null); ctx.toast(`${rid} posted. It reverses ${open.id}, which stays in the books.`) }}>Reverse journal</Button>}>
+        footer={open && open.s === 'locked' && <Button variant="danger" icon={<Undo2 className="h-4 w-4" />} disabled={!reason} onClick={() => { if (postingBlocked(ctx.toast)) return; const rid = nextJv(); ledgerStore.set(b => ({ ...b, reversed: [...b.reversed, open.id], added: [{ id: rid, date: '20 Jan', text: `Reversal of ${open.id}: ${reason}`, src: 'Manual', s: 'locked', lines: open.lines.map(l => [l[2], l[1], l[0]] as [string, number, string]) }, ...b.added] })); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Reversed journal', rec: open.id, diff: reason }); setOpen(null); ctx.toast(`${rid} posted. It reverses ${open.id}, which stays in the books.`) }}>Reverse journal</Button>}>
         {open && <>
           {open.s === 'locked' && <p className="mb-4 flex gap-2 rounded-[12px] bg-slate-tint p-3 text-[13px] text-slate"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Posted and locked. No edit or delete.</p>}
           {open.s === 'draft' && open.req && <p className="mb-4 rounded-[12px] bg-workshop-tint p-3 text-[13px] text-workshop-ink">{open.req} is waiting for approval.</p>}
@@ -116,11 +118,6 @@ export const argTypes = {
   filter: { control: 'select', options: ['all', 'auto', 'manual', 'draft', 'reversed'] },
 }
 
-type Jv = { id: string; date: string; text: string; src: string; s: string; lines: [string, number, string][] }
-type Saved = Jv & { req?: string; reverseOn?: string }
-type Rec = { id: string; text: string; dr: string; cr: string; amt: number; when: string; ends: string }
-const ledgerStore = createStore<{ added: Saved[]; reversed: string[]; recurring: Rec[]; ran: string[] }>({ added: [], reversed: [], recurring: [], ran: [] }, 'ledger')
-const nextJv = () => nextNo('JV-2027', 632)
 const RECURRING: Rec[] = [
   { id: 'REC-01', text: 'Yard rent, Sohar', dr: '6900 Other expenses', cr: '2150 Accruals', amt: 1200, when: '25th of each month', ends: 'Dec 2027' },
   { id: 'REC-02', text: 'Fleet insurance, monthly share', dr: '6900 Other expenses', cr: '1400 Prepayments', amt: 860, when: 'Last day of each month', ends: 'Aug 2027' },
@@ -174,7 +171,7 @@ const JVS: Jv[] = [
   { id: 'JV-2027-0588', date: '08 Jan', text: 'Duplicate scrap sale entry', src: 'Manual', s: 'reversed', lines: [['1100 Cash', 186, '4200 Other income']] },
 ]
 
-const TB: Tb[] = [
+export const TB: Tb[] = [
   { a: '1100 Cash & bank', dr: 33400, cr: 0 },
   { a: '1200 Receivables', dr: 34000, cr: 0 },
   { a: '1500 Equipment at cost', dr: 1284000, cr: 0 },

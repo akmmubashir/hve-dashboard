@@ -2,7 +2,8 @@ import React, { useState } from 'react'
 import { Truck, Search, Gauge, Camera, CircleCheck, Circle, Receipt, Banknote, Wallet, Handshake, Lock, Info, ShieldCheck, Clock3, PackageX, Plus, HandCoins } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Status, StateGate, Breadcrumbs, Modal, Field, inputCls, Segmented } from '../../../shared/affa/ui'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
+import { raise, useApprovals, linked, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { omr, IMG } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -17,6 +18,8 @@ export default function R24DualClosure(props: Props) {
   const [charge, setCharge] = useState<{ amount: number; from: 'deposit' | 'invoice' } | null>(null)
   const [refunded, setRefunded] = useState(false)
   const [photos, setPhotos] = useState(false)
+  const reopen = linked(useApprovals(), 'reopen:CT-2027-0142')
+  const [asking, setAsking] = useState(false)
   const deposit = 500
   const deducted = charge?.from === 'deposit' ? charge.amount : 0
   const refund = deposit - deducted
@@ -41,15 +44,17 @@ export default function R24DualClosure(props: Props) {
     <Shell role="rm" active="returns" context="AFFA Heavy Equipment LLC · Duqm">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Contracts', onClick: () => ctx.navigate('R08', { focus: 'formal' }) }, { label: 'CT-2027-0142', onClick: () => ctx.navigate('R19') }, { label: 'Return & closure' }]} />}
-        title={<span className="flex flex-wrap items-center gap-3">CT-2027-0142 closure <Pill tone={finDone ? 'green' : 'amber'}>{finDone ? 'Fully closed' : 'Partially closed'}</Pill></span>}
+        title={<span className="flex flex-wrap items-center gap-3">CT-2027-0142 closure <Pill tone={reopen?.status === 'approved' ? 'indigo' : finDone ? 'green' : 'amber'}>{reopen?.status === 'approved' ? 'Reopened' : finDone ? 'Fully closed' : 'Partially closed'}</Pill></span>}
         sub="Duqm Marine Works · Duqm SEZ Phase 3 · lines EX-024 and RR-007"
-        actions={<Button icon={<Lock className="h-4 w-4" />} onClick={() => ctx.toast('Reopening a closed contract needs RM + FM authorization.', 'warn')}>Request reopen</Button>}
+        actions={<Button icon={<Lock className="h-4 w-4" />} disabled={reopen?.status === 'waiting' || reopen?.status === 'approved'} onClick={() => setAsking(true)}>{reopen?.status === 'waiting' ? `Reopen with ${APPROVER_NAME[reopen.approver]}` : reopen?.status === 'approved' ? 'Reopened' : 'Request reopen'}</Button>}
       />
 
       <div className={`mb-6 flex items-start gap-3 rounded-[14px] border px-4 py-3 text-[14px] ${finDone ? 'border-[#BBF7D0] bg-finance-tint' : 'border-[#BFDBFE] bg-rental-tint'}`}>
         <Info className={`mt-0.5 h-5 w-5 shrink-0 ${finDone ? 'text-finance' : 'text-rental'}`} />
         <p><b>Contract fully closes only when both are complete.</b> Operational closure lets EX-024 be booked again while payment is still pending.</p>
       </div>
+
+      {reopen && reopen.status !== 'waiting' && <p className={`mb-6 rounded-[14px] border px-4 py-3 text-[14px] ${reopen.status === 'approved' ? 'border-[#C7D2FE] bg-primary-tint' : 'border-[#FECACA] bg-alert-tint'}`}><b>{reopen.status === 'approved' ? 'Reopened for correction.' : 'The reopen request was not approved.'}</b> Reason given: {reopen.reason}</p>}
 
       <StateGate state={state}>
         <div className="grid gap-6 lg:grid-cols-2">
@@ -109,6 +114,11 @@ export default function R24DualClosure(props: Props) {
         </div>
       </StateGate>
 
+      {asking && <ReopenModal onClose={() => setAsking(false)} onSend={why => {
+        const rm = ctx.role === 'rm'
+        const r = raise({ ...asker(ctx.role), type: 'Reopen contract', title: 'Reopen the closure of CT-2027-0142', approver: rm ? 'fm' : 'rm', next: rm ? undefined : 'fm', amount: 0, amountLabel: 'Closure', route: 'Reopening a closed contract needs the Rental Manager and the Finance Manager.', reason: why, evidence: 'Return and closure record', to: 'R24', link: 'reopen:CT-2027-0142', approved: 'Approved. CT-2027-0142 is open for correction.', rejected: 'Rejected. The closure stands.' })
+        setAsking(false); ctx.toast(`${r.id} sent to ${APPROVER_NAME[r.approver]}${r.next ? `, then ${APPROVER_NAME[r.next]}` : ''}. The closure stands until it is approved.`, 'info')
+      }} />}
       {chargeOpen && <DamageCharge deposit={deposit} onClose={() => setChargeOpen(false)} onSave={c => { setChargeOpen(false); if (c.amount > 100) { ctx.toast(`${omr(c.amount)} is above the standard price — sent to Fatma Al Lawati to approve. The deposit stays on hold.`, 'warn'); return } setCharge(c); ctx.toast(c.from === 'deposit' ? `${omr(c.amount)} for the bucket tooth taken from the deposit. Refund due ${omr(deposit - c.amount)}.` : `Damage line ${omr(c.amount)} added to INV-2027-0312.`) }} />}
 
       <Modal open={photos} onClose={() => setPhotos(false)} title="Handover and return photos" sub="EX-024 · 12 at handover (01 Jan), 12 at return (31 Jan)" width={720}>
@@ -122,6 +132,15 @@ export default function R24DualClosure(props: Props) {
         </div>
       </Modal>
     </Shell>
+  )
+}
+
+function ReopenModal({ onClose, onSend }: { onClose: () => void; onSend: (why: string) => void }) {
+  const [why, setWhy] = useState(''), [tried, setTried] = useState(false)
+  return (
+    <Modal open onClose={onClose} title="Request reopen" sub="CT-2027-0142 · Rental Manager and Finance Manager both approve" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={() => { setTried(true); if (why.trim()) onSend(why.trim()) }}>Send request</Button></>}>
+      <Field label="What needs correcting" required error={tried && !why.trim() ? 'Say what has to be corrected.' : undefined}><textarea value={why} onChange={e => setWhy(e.target.value)} className={`${inputCls} h-24 py-2`} /></Field>
+    </Modal>
   )
 }
 

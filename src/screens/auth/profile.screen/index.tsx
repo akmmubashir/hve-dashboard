@@ -2,7 +2,9 @@ import React, { useState } from 'react'
 import { Building2, Check, KeyRound, Laptop, Lock, LogOut, Smartphone, ShieldCheck } from 'lucide-react'
 import { useAffa, ROLE_LABEL, type Role } from '../../../shared/affa/context'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Avatar, Button, Card, CardHeader, Masked, Pill, Segmented, Toggle } from '../../../shared/affa/ui'
+import { Avatar, Button, Card, CardHeader, Masked, Modal, Pill, Segmented, Toggle } from '../../../shared/affa/ui'
+import { roleLimit } from '../../../shared/affa/rules'
+import { settingsStore } from '../../../shared/affa/settings'
 import { COMPANY_TREE, accessFor, homeScope, scopeLabel } from '../../../shared/affa/scope'
 
 type Props = Partial<typeof args>
@@ -17,10 +19,15 @@ export default function Profile(props: Props) {
   const scope = ctx.scope ?? homeScope(role)
   const [prefs, setPrefs] = useState(NOTIFY.map(n => ({ ...n })))
   const [sessions, setSessions] = useState(SESSIONS)
+  const [pw, setPw] = useState(false)
 
   return (
     <Shell role={role} active="profile">
       <PageHeader title="My profile" sub="Your details, access and preferences. Role and access are managed by your administrator." />
+
+      <Modal open={pw} onClose={() => setPw(false)} title="Change password" footer={<Button variant="primary" onClick={() => setPw(false)}>Close</Button>}>
+        <p className="text-[14px]">This demo has no passwords: roles are picked on the sign-in page. In the live system you change it here with your current password, or Huda Al Kindi (Administrator) resets it.</p>
+      </Modal>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="space-y-6">
@@ -49,8 +56,8 @@ export default function Profile(props: Props) {
             <CardHeader title="Role & approval limits" sub="Set by Admin · follows you in every company" />
             <dl className="divide-y divide-line text-[14px]">
               <Row k="Role" v={me.en} />
-              <Row k="Approval limit" v={info.limit} />
-              <Row k="Discount authority" v={info.discount} />
+              <Row k="Approval limit" v={ctx.role === 'admin' ? info.limit : roleLimit(ctx.role ?? 'gm')} />
+              <Row k="Discount authority" v={ctx.role === 'rm' ? `Up to ${settingsStore.get().rateLimit}%` : info.discount} />
             </dl>
             <p className="mt-3 text-[12px] leading-5 text-muted">Switching company or branch never changes these limits.</p>
           </Card>
@@ -119,7 +126,7 @@ export default function Profile(props: Props) {
 
           {/* Security */}
           <Card>
-            <CardHeader title="Security" sub="Password changed 42 days ago" action={<Button size="sm" icon={<KeyRound className="h-4 w-4" />} onClick={() => ctx.toast('Password change link sent to your work email.', 'info')}>Change password</Button>} />
+            <CardHeader title="Security" sub="Password changed 42 days ago" action={<Button size="sm" icon={<KeyRound className="h-4 w-4" />} onClick={() => setPw(true)}>Change password</Button>} />
             <div className="flex items-center justify-between gap-3 rounded-[12px] bg-page px-4 py-3">
               <span className="flex items-center gap-2 text-[14px]"><ShieldCheck className={`h-4 w-4 ${twoStep ? 'text-finance' : 'text-faint'}`} />Two-step verification</span>
               {twoStep ? <Pill tone="green">On · Authenticator app</Pill> : <Pill tone="amber">Off</Pill>}

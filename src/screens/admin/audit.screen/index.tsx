@@ -5,6 +5,7 @@ import { Card, Button, Pill, Avatar, StateGate, Segmented, type Tone } from '../
 import { THead, FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { useAudit } from '../../../shared/affa/auditLog'
+import { downloadCsv } from '../../../shared/affa/actions'
 
 type Props = Partial<typeof args>
 
@@ -18,7 +19,7 @@ export default function AD06Audit(props: Props) {
   return (
     <Shell role="admin" active="audit" context="Group administration">
       <PageHeader title="Audit" sub="Every approval, change and sign-in, with who, when and before → after. Entries can’t be edited or deleted."
-        actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => ctx.toast('Export queued — 20 Jan 2027, current filters.', 'info')}>Export</Button>} />
+        actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => { downloadCsv('audit 20 Jan 2027', [['When', 'Who', 'Action', 'Record', 'Before → after'], ...rows.map(e => [e.when, e.name, e.action, e.rec, e.diff])]); ctx.toast(`${rows.length} events downloaded.`) }}>Export</Button>} />
       <StateGate state={state} emptyTitle="No events in this period" emptyText="Try a wider date range.">
         <div className="mb-4"><Segmented size="sm" value={kind} onChange={setKind} options={KINDS.map(k => ({ value: k.value, label: `${k.label} ${k.value === 'all' ? EVENTS.length : EVENTS.filter(e => e.kind === k.value).length}` }))} /></div>
         {kind === 'flag' && <FilterNote label="Flagged events" count={rows.length} onClear={() => setKind('all')} />}

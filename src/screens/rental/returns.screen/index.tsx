@@ -1,10 +1,14 @@
 import React, { useState } from 'react'
 import { ChevronRight, Camera } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, Button, Status, Pill, StateGate, Thumb } from '../../../shared/affa/ui'
+import { Card, Button, Status, Pill, StateGate, Thumb, Modal, Field, inputCls } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, ASSETS, type AssetId } from '../../../shared/affa/data'
+import { useStore } from '../../../shared/affa/store'
+import { returnStore } from '../../../shared/affa/rentalStores'
+import { asker } from '../../../shared/affa/context'
+import { logAudit } from '../../../shared/affa/auditLog'
 
 type Props = Partial<typeof args>
 type F = 'today' | 'week' | 'inspection' | 'damage' | 'closed'
@@ -14,7 +18,9 @@ export default function R20Returns(props: Props) {
   const ctx = useAffa()
   const re = ctx.role === 're'
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
-  const rows = RET.map(r => (r.order === 'CT-2027-0142' && ctx.flags.returnStarted ? { ...r, group: 'inspection' as const, stage: 'Inspection started' } : r))
+  const checks = useStore(returnStore)
+  const [collect, setCollect] = useState(false)
+  const rows = RET.map(r => (checks[r.asset] && r.group === 'today' ? { ...r, group: 'inspection' as const, due: 'Collected 20 Jan', ops: 'pending', stage: `Waiting for inspection · ${checks[r.asset].meter.toLocaleString()} h${checks[r.asset].damage ? ` · ${checks[r.asset].damage}` : ''}` } : r.order === 'CT-2027-0142' && ctx.flags.returnStarted ? { ...r, group: 'inspection' as const, stage: 'Inspection started' } : r))
   const shown = rows.filter(r => (filter === 'week' ? r.group === 'today' || r.group === 'week' : r.group === filter || (filter === 'damage' && !!r.damage)))
 
   return (
@@ -54,12 +60,43 @@ export default function R20Returns(props: Props) {
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-3 text-[12px] text-muted">
-            <Camera className="h-3.5 w-3.5" />Return photos and final meter are captured on the field app; inspection slot today 15:00.
-            {re && <Button size="sm" className="ms-auto" onClick={() => ctx.toast('Return checklist sent to your phone for TM-003.', 'info')}>Start return on phone</Button>}
+            <Camera className="h-3.5 w-3.5" />Record the final meter and four photos when you collect a machine. Inspection slot today 15:00.
+            {rows.some(r => r.group === 'today') && <Button size="sm" className="ms-auto" onClick={() => setCollect(true)}>Record a return</Button>}
           </div>
         </Card>
       </StateGate>
+      {collect && <CollectModal due={rows.filter(r => r.group === 'today')} onClose={() => setCollect(false)} />}
     </Shell>
+  )
+}
+
+const VIEWS = ['Front', 'Rear', 'Left', 'Right']
+/** Last known meter, so a wrong reading is caught on the spot. */
+const LAST: Partial<Record<AssetId, number>> = { 'TM-003': 3120, 'FL-008': 2210 }
+function CollectModal({ due, onClose }: { due: Ret[]; onClose: () => void }) {
+  const ctx = useAffa()
+  const [asset, setAsset] = useState(due[0].asset), [meter, setMeter] = useState(''), [photos, setPhotos] = useState<string[]>([]), [damage, setDamage] = useState(''), [tried, setTried] = useState(false)
+  const last = LAST[asset] ?? 0, m = Number(meter)
+  const bad = !meter || !(m > 0) ? 'Enter the reading on the meter.' : m < last ? `The last reading was ${last.toLocaleString()} h. Check the meter again.` : undefined
+  const save = () => {
+    setTried(true)
+    if (bad || photos.length < VIEWS.length) return
+    returnStore.set(x => ({ ...x, [asset]: { meter: m, photos, damage: damage.trim() } }))
+    const me = asker(ctx.role)
+    logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Recorded a return', rec: asset, diff: `${m} h · ${photos.length} photos` })
+    onClose(); ctx.toast(`${asset} is back. The workshop inspects it next; it can’t be booked until it is released.`)
+  }
+  return (
+    <Modal open onClose={onClose} title="Record a return" sub="What you see when you collect the machine" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Save return</Button></>}>
+      <div className="space-y-4">
+        <Field label="Machine" required><select value={asset} onChange={e => setAsset(e.target.value as AssetId)} className={inputCls}>{due.map(r => <option key={r.asset} value={r.asset}>{r.asset} · {r.customer}</option>)}</select></Field>
+        <Field label="Meter reading (h)" required hint={`Last reading ${last.toLocaleString()} h`} error={tried ? bad : undefined}><input value={meter} onChange={e => setMeter(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
+        <Field label="Photos" required error={tried && photos.length < VIEWS.length ? `Take all four: ${VIEWS.filter(v => !photos.includes(v)).join(', ')} missing.` : undefined}>
+          <div className="grid grid-cols-4 gap-2">{VIEWS.map(v => <button key={v} type="button" aria-pressed={photos.includes(v)} onClick={() => setPhotos(p => (p.includes(v) ? p.filter(x => x !== v) : [...p, v]))} className={`rounded-[10px] border border-dashed px-2 py-3 text-[12px] font-medium ${photos.includes(v) ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}><Camera className="mx-auto mb-1 h-4 w-4" />{v}</button>)}</div>
+        </Field>
+        <Field label="Damage or missing parts" hint="Leave empty if there is none"><input value={damage} onChange={e => setDamage(e.target.value)} className={inputCls} /></Field>
+      </div>
+    </Modal>
   )
 }
 

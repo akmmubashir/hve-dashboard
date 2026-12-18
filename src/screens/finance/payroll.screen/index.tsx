@@ -8,6 +8,7 @@ import { createStore, useStore } from '../../../shared/affa/store'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { useSettings } from '../../../shared/affa/settings'
 import { logAudit } from '../../../shared/affa/auditLog'
+import { postingBlocked } from '../../../shared/affa/books'
 
 type Props = Partial<typeof args>
 type Run = { step: 'none' | 'imported' | 'sent' | 'posted' | 'paid'; req?: string; resolved: boolean }
@@ -50,7 +51,7 @@ export default function F14Payroll(props: Props) {
           const r = raise({ ...me, type: 'Payroll', title: 'January 2027 payroll', approver: 'gm', amount: FINAL, amountLabel: omr(FINAL), route: 'Payroll is approved by the GM before it is posted or paid.', reason: `${omr(FINAL - ACCRUED, { sign: true })} against the accrual of 15 Jan, from overtime.`, evidence: 'Payroll file · approved timesheets', to: 'F14', link: 'payroll:2027-01', approved: 'Approved. Finance can post and pay January payroll.', rejected: 'Rejected. January payroll went back to Finance.' })
           set({ step: 'sent', req: r.id }); ctx.toast(`${r.id} sent to ${APPROVER_NAME[r.approver]}.`, 'info')
         }}>Send for approval</Button>}
-        {at === 3 && <Button variant="success" icon={<BookCheck className="h-4 w-4" />} onClick={() => { set({ step: 'posted' }); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Posted payroll', rec: 'JV-2027-0631', diff: `${omr(FINAL - ACCRUED)} true-up` }); ctx.toast(`JV-2027-0631 posted: ${omr(FINAL - ACCRUED)} added to the accrual, cost shared across contracts.`) }}>Post to ledger</Button>}
+        {at === 3 && <Button variant="success" icon={<BookCheck className="h-4 w-4" />} onClick={() => { if (postingBlocked(ctx.toast)) return; set({ step: 'posted' }); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Posted payroll', rec: 'JV-2027-0631', diff: `${omr(FINAL - ACCRUED)} true-up` }); ctx.toast(`JV-2027-0631 posted: ${omr(FINAL - ACCRUED)} added to the accrual, cost shared across contracts.`) }}>Post to ledger</Button>}
         {at === 4 && <Button variant="success" icon={<Banknote className="h-4 w-4" />} onClick={() => { set({ step: 'paid' }); ctx.toast(`Payment of ${omr(FINAL)} recorded from Bank Muscat 0123. Match it in Cash & bank when the statement arrives.`) }}>Record payment</Button>}
       </>}>
       {st.payroll === 'full' && <p className="mb-6 flex gap-2 rounded-[14px] bg-workshop-tint px-4 py-3 text-[14px] text-workshop-ink"><Info className="mt-0.5 h-4 w-4 shrink-0" />Full payroll is chosen in Policy settings, but its calculation rules are not defined yet. Until they are, this page keeps using the payroll service’s file.</p>}

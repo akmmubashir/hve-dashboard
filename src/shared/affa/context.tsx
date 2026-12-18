@@ -41,10 +41,10 @@ export type Flags = {
 
 /** Where the formal rental (enquiry ENQ-0418 → quote Q-0181 → contract CT-2027-0151) has got to. */
 export type FormalStage =
-  | 'none' | 'draft' | 'withRm' | 'withGm' | 'rejected' | 'approved' | 'sent' | 'accepted' | 'contract' | 'allocated'
+  | 'none' | 'lost' | 'draft' | 'withRm' | 'withGm' | 'rejected' | 'approved' | 'sent' | 'accepted' | 'contract' | 'allocated'
 
 /** Order of the formal stages, for “has it reached X yet?” checks. */
-export const FORMAL_ORDER: FormalStage[] = ['none', 'draft', 'rejected', 'withRm', 'withGm', 'approved', 'sent', 'accepted', 'contract', 'allocated']
+export const FORMAL_ORDER: FormalStage[] = ['none', 'lost', 'draft', 'rejected', 'withRm', 'withGm', 'approved', 'sent', 'accepted', 'contract', 'allocated']
 export const formalAtLeast = (s: FormalStage, min: FormalStage) => FORMAL_ORDER.indexOf(s) >= FORMAL_ORDER.indexOf(min)
 
 export const defaultFlags: Flags = {

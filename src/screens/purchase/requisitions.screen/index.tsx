@@ -9,6 +9,7 @@ import { reqStore, RestockModal, EmergencyModal, type PReq as Req } from '../../
 import { useStore, createStore } from '../../../shared/affa/store'
 import { useApprovals } from '../../../shared/affa/approvals'
 import { useSettings } from '../../../shared/affa/settings'
+import { awardStore } from '../../../shared/affa/purchase'
 
 type Props = Partial<typeof args>
 const reqApproved = createStore<string[]>([], 'reqApproved')
@@ -22,11 +23,12 @@ export default function P02Requisitions(props: Props) {
   const [sel, setSel] = useState<string>('RQ-0139')
   const approved = useStore(reqApproved)
   const st = useSettings()
+  const awards = Object.values(useStore(awardStore))
   const apr = useApprovals()
   const [modal, setModal] = useState<'restock' | 'emergency' | null>(null)
   // Emergency purchases follow their own approval request.
   const mine: Req[] = useStore(reqStore).map(r => { const a = r.req && apr.find(x => x.id === r.req); return a ? { ...r, s: a.status === 'waiting' ? 'pending' : a.status === 'approved' ? 'received' : 'rejected', sl: a.status === 'waiting' ? 'Waiting · emergency' : a.status === 'approved' ? 'Approved · buy today' : 'Not approved' } : r })
-  const rows: Req[] = [...mine, ...(ctx.flags.partRequested ? [NEW_REQ] : []), ...REQS].map(r => (approved.includes(r.id) ? { ...r, s: 'approved', sl: 'Approved · to quote' } : r))
+  const rows: Req[] = [...mine, ...(ctx.flags.partRequested ? [NEW_REQ] : []), ...REQS].map(r => { const a = awards.find(x => x.req === r.id); return a ? { ...r, s: 'received', sl: a.po, po: a.po } : approved.includes(r.id) ? { ...r, s: 'approved', sl: 'Approved · to quote' } : r })
   const isOpen = (r: Req) => r.s === 'pending' || r.s === 'approved'
   const match = (r: Req) => filter === 'all' || (filter === 'open' && isOpen(r)) || (filter === 'blocking' && r.block && isOpen(r)) || (filter === 'pending' && r.s === 'pending') || (filter === 'ordered' && r.s === 'received')
   const shown = rows.filter(match).filter(r => !q || (r.id + r.part + r.job).toLowerCase().includes(q.toLowerCase()))

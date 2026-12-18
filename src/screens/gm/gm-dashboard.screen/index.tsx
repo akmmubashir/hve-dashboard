@@ -8,6 +8,7 @@ import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, 
 import { AreaChart, Donut, MiniCalendar } from '../../../shared/affa/charts'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, omrK, IMG } from '../../../shared/affa/data'
+import { settingsStore } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
 
@@ -82,7 +83,7 @@ export default function G06GMDashboard(props: Props) {
                   </thead>
                   <tbody>
                     {ASSET_ROWS.map(a => (
-                      <tr key={a.id} onClick={() => (a.id === 'EX-024' || a.id === 'CR-012') ? ctx.navigate('V01', { focus: a.id }) : ctx.toast(`${a.id} Vehicle 360 is not in this prototype — EX-024 and CR-012 are.`, 'info')} className="h-14 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
+                      <tr key={a.id} onClick={() => ctx.navigate('V01', { focus: a.id })} className="h-14 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
                         <td className="px-6"><div className="flex items-center gap-3"><Thumb src={a.img} size={36} /><div><p className="font-semibold">{a.id}</p><p className="text-[12px] text-muted">{a.name}</p></div></div></td>
                         <td className="tabular px-6 text-end">{a.age}</td>
                         <td className="tabular px-6 text-end">{a.repairs}</td>
@@ -154,13 +155,13 @@ export default function G06GMDashboard(props: Props) {
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
                       <div className="rounded-lg bg-white p-2"><p className="text-muted">Amount</p><p className="tabular font-semibold">OMR 300.000</p></div>
-                      <div className="rounded-lg bg-white p-2"><p className="text-muted">FM limit</p><p className="tabular font-semibold">OMR 250.000</p></div>
+                      <div className="rounded-lg bg-white p-2"><p className="text-muted">FM limit</p><p className="tabular font-semibold">{omr(settingsStore.get().discountLimit)}</p></div>
                     </div>
                     <p className="mt-2 text-[12px] text-muted">Route FM → GM: above FM limit, so you decide. Fatma can’t approve her own request.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button size="sm" variant="primary" onClick={() => setConfirm(true)} icon={<Check className="h-3.5 w-3.5" />}>Approve</Button>
                       <Button size="sm" onClick={() => ctx.navigate('F10')}>Evidence</Button>
-                      <Button size="sm" variant="ghost" onClick={() => ctx.toast('Sent back to Fatma with “Request correction”.', 'info')} icon={<MessageSquareWarning className="h-3.5 w-3.5" />}>Correct</Button>
+                      <Button size="sm" variant="ghost" onClick={() => ctx.navigate('G04', { focus: 'INV-2027-0298' })} icon={<MessageSquareWarning className="h-3.5 w-3.5" />}>Correct</Button>
                     </div>
                   </div>
                 )}

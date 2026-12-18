@@ -4,6 +4,8 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Status, Avatar, Modal, StateGate, Breadcrumbs, Bar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
+import { askContact } from '../../../shared/affa/actions'
+import { peopleStore } from '../../../shared/affa/people'
 import { WarrantyClaimModal, ExternalRepairModal } from '../../../shared/affa/workshopFlows'
 import { releasedStore } from '../../../shared/affa/jobBoard'
 import { useSettings } from '../../../shared/affa/settings'
@@ -204,7 +206,7 @@ export default function W14JobCard(props: Props) {
               <div className="flex items-center gap-3 rounded-[12px] bg-page p-3">
                 <Avatar who="rashdi" size={36} />
                 <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold">Mohammed Al Rashdi</p><p className="text-[12px] text-muted">Operator · EX-024 · tests on site</p></div>
-                <Button size="sm" icon={<Phone className="h-3.5 w-3.5" />} onClick={() => ctx.toast('Calling Mohammed Al Rashdi — an app alert alone is not enough for post-repair tests.', 'info')}>Call</Button>
+                <Button size="sm" icon={<Phone className="h-3.5 w-3.5" />} onClick={() => askContact({ id: 'JOB-0092', name: 'Mohammed Al Rashdi', phone: peopleStore.get().find(p => p.key === 'mohammed')?.phone, about: 'JOB-0092 · EX-024 · quality check' })}>Call</Button>
               </div>
               {!repairDone && qc === 'waiting' && <p className="mt-3 rounded-[10px] bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink">Finish all tasks first. Completion does not release the vehicle.</p>}
               <div className="mt-4 space-y-2">

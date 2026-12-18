@@ -5,6 +5,7 @@ import { Card, Button, Pill, Tabs, StateGate, Segmented, Thumb, Bar } from '../.
 import { THead, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { downloadCsv } from '../../../shared/affa/actions'
 import { useVehicles } from '../../../shared/affa/registry'
 import { DEPTS, CONTRACTS, costOf, type ContractProfit } from '../../../shared/affa/profitData'
 
@@ -29,7 +30,13 @@ export default function G07Profitability(props: Props) {
   return (
     <Shell role="gm" active="profit">
       <PageHeader title="Profitability" sub="Which departments, contracts and machines make money, and which do not"
-        actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => ctx.toast(`${tab} exported to Excel.`, 'info')}>Export</Button>} />
+        actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => {
+          const f3 = (n: number) => n.toFixed(3)
+          downloadCsv(`profit ${tab} Jan 2027`, tab === 'Departments' ? [['Department', 'Head', 'Revenue OMR', 'Cost OMR', 'Budget OMR', 'People'], ...DEPTS.map(d => [d.name, d.head, f3(d.rev), f3(d.cost), f3(d.budget), d.people])]
+            : tab === 'Contracts' ? [['Contract', 'Customer', 'Revenue OMR', 'Cost OMR', 'Margin %', 'Quoted margin %'], ...contracts.map(c => [c.id, c.customer, f3(c.rev), f3(costOf(c)), margin(c), c.est])]
+              : [['Machine', 'Name', 'Profit to date OMR', 'ROI %', 'Utilization %', 'Repairs'], ...ranked.map(v => [v.id, v.name, f3(v.profit ?? 0), roi(v).toFixed(1), v.util, v.repairs])])
+          ctx.toast(`${tab} downloaded.`)
+        }}>Export</Button>} />
       <StateGate state={state}>
         <div className="mb-6"><Tabs tabs={TABS} value={tab} onChange={setTab} /></div>
 

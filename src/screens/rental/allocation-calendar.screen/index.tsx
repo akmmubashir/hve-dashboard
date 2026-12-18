@@ -1,10 +1,14 @@
 import React, { useState } from 'react'
 import { ChevronLeft, ChevronRight, TriangleAlert, Plus } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, Button, Pill, StateGate, Thumb, Segmented } from '../../../shared/affa/ui'
+import { Card, Button, Pill, StateGate, Thumb, Segmented, Modal, Field, inputCls } from '../../../shared/affa/ui'
 import { CountChips, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa, asker } from '../../../shared/affa/context'
-import { ASSETS, type AssetId } from '../../../shared/affa/data'
+import { ASSETS, omr } from '../../../shared/affa/data'
+import { useStore } from '../../../shared/affa/store'
+import { reassignStore } from '../../../shared/affa/rentalStores'
+import { useVehicles, type Vehicle } from '../../../shared/affa/registry'
+import { logAudit } from '../../../shared/affa/auditLog'
 import { HireInModal } from '../../../shared/affa/thirdPartyHire'
 import { useSettings } from '../../../shared/affa/settings'
 import { raise, APPROVER_NAME } from '../../../shared/affa/approvals'
@@ -17,12 +21,19 @@ export default function R10AllocationCalendar(props: Props) {
   const ctx = useAffa()
   const [hireIn, setHireIn] = useState(false)
   const st = useSettings()
-  const [filter, setFilter] = useState<F>(filterArg as F)
+  const [filter, setFilter] = useState<F>(ctx.focus === 'conflict' ? 'conflict' : (filterArg as F))
   const [week, setWeek] = useState<'this' | 'next'>('this')
   const [sel, setSel] = useState<Booking | null>(null)
   const dh = ctx.flags.directHireConfirmed
 
-  const rows = ROWS.map(r => (r.asset === 'EX-024' && dh ? { ...r, bookings: [...r.bookings, { id: 'DH-0391', who: 'Al Batinah Contracting LLC', from: 4, to: 6, kind: 'direct' as const }] } : r))
+  const moved = useStore(reassignStore), units = useVehicles()
+  const [move, setMove] = useState<Booking | null>(null)
+  const all: Row[] = ROWS.map(r => (r.asset === 'EX-024' && dh ? { ...r, bookings: [...r.bookings, { id: 'DH-0391', who: 'Al Batinah Contracting LLC', from: 4, to: 6, kind: 'direct' as const }] } : r))
+  // A booking moved to another machine shows on that machine's row.
+  const at = (r: Row, b: Booking) => moved[b.id] ?? r.asset
+  const extra = [...new Set(Object.values(moved))].filter(id => !all.some(r => r.asset === id))
+  const rows: Row[] = [...all, ...extra.map(id => ({ asset: id, bookings: [], next: [] }) as Row)].map(r => ({ asset: r.asset, bookings: all.flatMap(x => x.bookings.filter(b => at(x, b) === r.asset)), next: all.flatMap(x => (x.next ?? []).filter(b => at(x, b) === r.asset)) }))
+  const unit = (id: string) => { const a = ASSETS[id as keyof typeof ASSETS], v = units.find(u => u.id === id); return { name: a?.name ?? v?.name ?? id, img: a?.img ?? v?.img ?? '' } }
   const hasConflict = (r: Row) => r.bookings.some((a, i) => r.bookings.some((b, j) => i < j && a.from <= b.to && b.from <= a.to))
   const isIdle = (r: Row) => r.bookings.length === 0
   const isShop = (r: Row) => r.bookings.some(b => b.kind === 'workshop')
@@ -65,9 +76,9 @@ export default function R10AllocationCalendar(props: Props) {
                 const conflict = hasConflict(r)
                 return (
                   <div key={r.asset} className="grid grid-cols-[220px_repeat(7,minmax(0,1fr))] border-b border-line last:border-b-0">
-                    <button onClick={() => ctx.navigate('V01')} className="flex items-center gap-3 px-6 py-3 text-start hover:bg-page/60">
-                      <Thumb src={ASSETS[r.asset].img} size={30} />
-                      <span className="min-w-0"><span className="block text-[14px] font-semibold">{r.asset}</span><span className="block truncate text-[12px] text-muted">{ASSETS[r.asset].name}</span></span>
+                    <button onClick={() => ctx.navigate('V01', { focus: r.asset })} className="flex items-center gap-3 px-6 py-3 text-start hover:bg-page/60">
+                      <Thumb src={unit(r.asset).img} size={30} />
+                      <span className="min-w-0"><span className="block text-[14px] font-semibold">{r.asset}</span><span className="block truncate text-[12px] text-muted">{unit(r.asset).name}</span></span>
                     </button>
                     <div className="relative col-span-7 grid grid-cols-7" style={{ minHeight: conflict ? 92 : 60 }}>
                       {days.map((d, i) => <div key={d} className={`border-s border-line ${i >= 5 ? 'bg-[#F3F4F7]' : ''}`} />)}
@@ -102,19 +113,45 @@ export default function R10AllocationCalendar(props: Props) {
       </StateGate>
 
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel?.id ?? ''} sub={sel?.who}
-        footer={sel && sel.kind !== 'workshop' ? <><Button onClick={() => { setSel(null); ctx.toast(`Reassign ${sel.id}: EX-031 (hired-in) is free on those days.`, 'info') }}>Reassign machine</Button><Button variant="primary" onClick={() => ctx.navigate('R19', sel.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined)}>Open order</Button></> : sel ? <Button variant="primary" onClick={() => ctx.navigate('W14')}>Open job card</Button> : undefined}>
+        footer={sel && sel.kind !== 'workshop' ? <><Button onClick={() => { if (sel.id === 'CT-2027-0142') ctx.navigate('R19'); else { setMove(sel); setSel(null) } }}>{sel.id === 'CT-2027-0142' ? 'Replace on the contract' : 'Reassign machine'}</Button><Button variant="primary" onClick={() => ctx.navigate('R19', sel.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined)}>Open order</Button></> : sel ? <Button variant="primary" onClick={() => ctx.navigate('W14')}>Open job card</Button> : undefined}>
         {sel && <div className="space-y-4">
-          {sel.conflictNote && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.conflictNote}</div>}
+          {sel.conflictNote && rows.some(r => r.bookings.includes(sel) && hasConflict(r)) && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.conflictNote}</div>}
           <Facts rows={[['Type', <Pill key="k" tone={sel.kind === 'workshop' ? 'amber' : 'blue'}>{sel.kind === 'workshop' ? 'Workshop block' : sel.kind === 'direct' ? 'Direct hire' : 'Formal contract'}</Pill>], ['Days', `${DAYS[sel.from]} → ${DAYS[sel.to]}`], ['Operator', sel.op ?? 'Equipment only']]} />
         </div>}
       </Drawer>
+      {move && <ReassignModal b={move} rows={rows} units={units} name={id => unit(id).name} canHire={st.hireIn} onHire={() => { setMove(null); setHireIn(true) }} onClose={() => setMove(null)} onSave={(to, why) => {
+        const from = rows.find(r => r.bookings.some(b => b.id === move.id) || r.next?.some(b => b.id === move.id))!.asset
+        reassignStore.set(x => ({ ...x, [move.id]: to }))
+        const me = asker(ctx.role)
+        logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Moved booking', rec: move.id, diff: `${from} → ${to} · ${why}` })
+        setMove(null); ctx.toast(`${move.id} moved from ${from} to ${to}.`)
+      }} />}
       {hireIn && <HireInModal onClose={() => setHireIn(false)} onDone={(m, low) => {
         setHireIn(false)
         if (!low) { ctx.toast(m); return }
-        const r = raise({ ...asker(ctx.role), type: 'Hire-in below margin', title: `Hire in an 80T crane from ${low.supplier} at ${low.margin.toFixed(1)}% margin`, approver: 'rm', amount: low.cost, amountLabel: `${low.margin.toFixed(1)}% margin`, route: `Hire-ins below ${st.marginFloor}% margin need approval (Policy settings).`, reason: 'No crane above 50T in the fleet for Sohar Port Extension, 25 Jan – 24 Feb.', evidence: 'Allocation calendar', to: 'R10', approved: `Approved. PO-0231 goes to ${low.supplier}; CR-H080 joins the fleet as hired-in.`, rejected: 'Rejected. The crane is not hired in; look for another supplier or rate.' })
-        ctx.toast(`Margin ${low.margin.toFixed(1)}% is below ${st.marginFloor}%. ${r.id} is with ${APPROVER_NAME[r.approver]}; no purchase order goes out until it is approved.`, 'info')
+        const r = raise({ ...asker(ctx.role), type: 'Hire-in agreement', title: `Hire in an 80T crane from ${low.supplier}, ${omr(low.cost)} a month`, approver: low.low ? 'rm' : 'gm', next: low.low && low.over ? 'gm' : undefined, amount: low.cost, amountLabel: `${omr(low.cost)} · ${low.margin.toFixed(1)}% margin`, route: [low.low ? `Hire-ins below ${st.marginFloor}% margin need the Rental Manager (Policy settings).` : '', low.over ? `Hire-ins above ${omr(st.hireInLimit)} need the GM (Approval rules).` : ''].filter(Boolean).join(' '), reason: 'No crane above 50T in the fleet for Sohar Port Extension, 25 Jan – 24 Feb.', evidence: 'Allocation calendar', to: 'R10', approved: `Approved. PO-0231 goes to ${low.supplier}; CR-H080 joins the fleet as hired-in.`, rejected: 'Rejected. The crane is not hired in; look for another supplier or rate.' })
+        ctx.toast(`${low.over ? `${omr(low.cost)} is above the hire-in limit` : `Margin ${low.margin.toFixed(1)}% is below ${st.marginFloor}%`}. ${r.id} is with ${APPROVER_NAME[r.approver]}; no purchase order goes out until it is approved.`, 'info')
       }} />}
     </Shell>
+  )
+}
+
+function ReassignModal({ b, rows, units, name, canHire, onHire, onClose, onSave }: { b: Booking; rows: Row[]; units: Vehicle[]; name: (id: string) => string; canHire: boolean; onHire: () => void; onClose: () => void; onSave: (to: string, why: string) => void }) {
+  const from = rows.find(r => r.bookings.some(x => x.id === b.id) || r.next?.some(x => x.id === b.id))!
+  const kind = from.asset.split('-')[0] + '-'
+  const inWeek = (r: Row, w: 'bookings' | 'next') => (from[w] ?? []).filter(x => x.id === b.id).every(x => (r[w] ?? []).every(y => x.to < y.from || y.to < x.from))
+  const free = [
+    ...rows.filter(r => r.asset !== from.asset && r.asset.startsWith(kind) && inWeek(r, 'bookings') && inWeek(r, 'next')).map(r => r.asset),
+    ...units.filter(u => u.id.startsWith(kind) && u.status === 'available' && !rows.some(r => r.asset === u.id)).map(u => u.id),
+  ]
+  const [to, setTo] = useState(free[0] ?? ''), [why, setWhy] = useState(''), [tried, setTried] = useState(false)
+  return (
+    <Modal open onClose={onClose} title={`Reassign ${b.id}`} sub={`${b.who} · on ${from.asset} now`} footer={<><Button onClick={onClose}>Cancel</Button>{free.length ? <Button variant="primary" onClick={() => { setTried(true); if (why.trim()) onSave(to, why.trim()) }}>Move booking</Button> : canHire && <Button variant="primary" onClick={onHire}>Hire in from supplier</Button>}</>}>
+      {free.length ? <div className="space-y-4">
+        <Field label="Move to" required hint="Same type and free for the whole booking. Check that the size fits."><select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{free.map(id => <option key={id} value={id}>{id} · {name(id)}{units.find(u => u.id === id) ? ` · ${units.find(u => u.id === id)!.branch}` : ''}</option>)}</select></Field>
+        <Field label="Reason" required error={tried && !why.trim() ? 'Say why the machine changes.' : undefined}><input value={why} onChange={e => setWhy(e.target.value)} className={inputCls} /></Field>
+      </div> : <p className="text-[14px]">No other machine of this type is free on these days.{canHire ? ' You can hire one in from a supplier.' : ' Move the dates or wait for a return.'}</p>}
+    </Modal>
   )
 }
 
@@ -125,7 +162,7 @@ export const argTypes = {
 }
 
 type Booking = { id: string; who: string; from: number; to: number; kind: 'formal' | 'direct' | 'workshop'; op?: string; conflictNote?: string }
-type Row = { asset: AssetId; bookings: Booking[]; next?: Booking[] }
+type Row = { asset: string; bookings: Booking[]; next?: Booking[] }
 
 const DAYS = ['Sun 17', 'Mon 18', 'Tue 19', 'Wed 20', 'Thu 21', 'Fri 22', 'Sat 23']
 const NEXT = ['Sun 24', 'Mon 25', 'Tue 26', 'Wed 27', 'Thu 28', 'Fri 29', 'Sat 30']

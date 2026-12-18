@@ -6,13 +6,13 @@ The app is a clickable prototype. Its sample "today" is 20 January 2027.
 
 | Test | Result |
 |---|---|
-| End-to-end flows, including phone width and Arabic for all 10 roles | 51 of 51 pass |
+| End-to-end flows, including phone width and Arabic for all 10 roles | 68 of 68 pass |
 | Every menu page, plus the main detail pages, per role | 109 page visits, no crash, blank page or sideways scroll |
-| Every button found on those pages, clicked once | 1,445 clicks, no crash, no link to a page the role cannot open |
+| Every button found on those pages, clicked once | 1,473 clicks, no crash, no link to a page the role cannot open |
 | Production build | Passes |
-| Type check | 2 known typing errors in `profile-360`; they do not stop the build or the page |
+| Type check | Passes, no errors |
 
-The button test only proves that a button does not break. It does not prove that the result is right; the 51 flows check that.
+The button test only proves that a button does not break. It does not prove that the result is right; the 68 flows check that.
 
 ## Built in this round
 
@@ -20,15 +20,20 @@ The button test only proves that a button does not break. It does not prove that
 - **Phone app:** sign-in by PIN or email, parts requests and receipts, mechanic jobs, and reports that wait on the phone without a signal and send when it returns.
 - **Finance:** payroll accounting, expense claims, profitability, and manual, reversing and recurring journals.
 - **Purchase and master data:** suppliers, branches, and rate changes with an effective date.
+- **Approval rules:** the Administrator changes a limit, the General Manager approves it, and the new limit is enforced from its start date.
+- **Invoices and closing:** credit notes, draft edits, posting, invoices built from timesheets, budget transfers, and a period lock that stops posting until it is reopened.
+- **Purchase chain:** an awarded quote becomes an order, the order is received line by line, and the receipt raises stock. Transfers move stock between stores, and missing items are resolved or written off.
+- **Rental:** extend a new direct hire, save a draft, record a lost quote, record a return, move a booking to another machine, reopen a closure.
+- **Reports and contacts:** all 10 reports show figures. Export downloads a CSV file. Calls and follow-ups are saved on the record.
 - **Shared:** profile pages for customers, suppliers, employees, departments and companies; an audit trail; and a rule-based assistant.
 
 ## Flows tested
 
-- **Rental:** formal contract from quote to dispatch, direct hire, extend, replace, cancel, early return, hire-in, trade hire, operator change, mandatory deposit, credit hold, new customer credit limit.
+- **Rental:** formal contract from quote to dispatch, direct hire, extend, replace, cancel, early return, hire-in, trade hire, operator change, mandatory deposit, credit hold, new customer credit limit, saved draft, longer direct hire, lost quote, return, moved booking, reopened closure, follow-up call.
 - **Workshop:** new job to release, pause, failed test and rework, decline and reassign, outside repair only, part approval, warranty claim.
-- **Purchase:** requisition, quotation award, goods received, transfer, emergency purchase, stock count.
-- **Finance:** billing, payment run, invoice discount, foreign receipt, intercompany, write-off, cash and bank, journals, payroll, expense claims, period close steps.
-- **Administration:** users and second administrator, branches, rates, settings changes, vehicle registration, blocked pages, auditor access.
+- **Purchase:** requisition, quotation award, goods received short and then complete, transfer with a missing item, missing removed part, emergency purchase, stock count.
+- **Finance:** billing, payment run, invoice discount, foreign receipt, intercompany, write-off, cash and bank, journals, payroll, expense claims, credit notes, draft edits, sheets sent back to Rental, budget transfer, price variance, period lock and reopen, reports, downloads.
+- **Administration:** approval rule change, users and second administrator, branches, rates, settings changes, vehicle registration, blocked pages, auditor access.
 - **Phone and assistant:** operator and mechanic work, sign-in errors, sending after a lost signal, assistant answers and enquiry creation.
 
 ## Main defects found and fixed
@@ -47,20 +52,15 @@ The button test only proves that a button does not break. It does not prove that
 
 ## Not finished
 
-**52 buttons only show a message and change nothing.** The important ones:
+The 52 buttons that only showed a message now do real work, lead to the right page, or were removed. "Forgot password" still only explains that the demo has no passwords.
 
-| Where | Button |
-|---|---|
-| Approval rules | Edit. Routes and limits on this page cannot be changed. Policy settings do work. |
-| Invoices, invoice amendment | Create credit note, Edit draft. Post invoice on the amendment page. |
-| Period close | Request lock. No approval is created and January is not locked. |
-| Finance dashboard | Create draft invoices, match receipt |
-| Contract page | Extend, on a new contract. Extending a running rental works. |
-| Transfers, goods received | Resolve discrepancy, record exception |
-| Dual closure | Request reopen |
-| Many pages | Export, call, send statement, schedule report |
+**Simplified in the demo:**
 
-**Some results are saved but do not update other pages.** Awarding a quote does not add the order to Purchase orders, and posting the sample goods receipt does not raise stock.
+- Attaching a photo or file marks it as attached. No file is stored.
+- "Send monthly" on a report saves the choice, but nothing is emailed.
+- Call opens the phone number and saves your note. The app does not place the call.
+- The General Manager's older sample requests, such as scrap and write-off, do not change the records they describe. Requests made in the app do.
+- With "Consolidated" selected, only Profit & loss covers both companies. The other reports show AFFA Heavy Equipment only.
 
 **Needed before real use:**
 

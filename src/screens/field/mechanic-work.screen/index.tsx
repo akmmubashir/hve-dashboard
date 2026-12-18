@@ -4,6 +4,8 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Modal, Field, inputCls, Segmented, StateGate, Breadcrumbs, Bar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
+import { askContact } from '../../../shared/affa/actions'
+import { peopleStore } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
 import { useMJobs, updateJob, failTest, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
 
@@ -47,7 +49,7 @@ export default function MC02MechanicWork(props: Props) {
         crumbs={<Breadcrumbs items={[{ label: 'My jobs', onClick: () => ctx.navigate('MC01') }, { label: j.id }]} />}
         title={<span className="flex flex-wrap items-center gap-3">{j.id} · {j.asset} {j.work}<Pill tone={STAGE_TONE[j.stage]}>{STAGE_LABEL[j.stage]}</Pill><Pill tone={j.p === 'P1' ? 'red' : j.p === 'P2' ? 'amber' : 'grey'}>{j.p}</Pill></span>}
         sub={<span className="flex flex-wrap items-center gap-x-3"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{j.site}</span><span>{j.model}</span></span>}
-        actions={<Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast('Calling Rajesh Kumar (Workshop Manager)…', 'info')}>Call manager</Button>}
+        actions={<Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: j.id, name: 'Rajesh Kumar', phone: peopleStore.get().find(p => p.key === 'rajesh')?.phone, about: `${j.id} · Workshop Manager` })}>Call manager</Button>}
       />
 
       {/* Stage bar */}

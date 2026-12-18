@@ -4,32 +4,41 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Status, Pill, Avatar, StateGate, Breadcrumbs, Field, inputCls } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { useInvoices, isPosted, credited, postInvoice, patchInv, CreditNoteModal } from '../../../shared/affa/invoices'
+import { postingBlocked } from '../../../shared/affa/books'
+import { useSettings } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
 
 export default function F10Amendment(props: Props) {
-  const { state, posted } = { ...args, ...props }
+  const { state } = { ...args, ...props }
   const ctx = useAffa()
   const [reason, setReason] = useState('Breakdown compensation')
   const [attached, setAttached] = useState(true)
+  const [credit, setCredit] = useState(false)
+  const all = useInvoices(ctx.flags)
+  const inv = all.find(i => i.id === 'INV-2027-0298')!
+  const posted = isPosted(inv)
+  const lim = useSettings().discountLimit
   const submitted = ctx.flags.amendmentSubmitted
   const approved = ctx.flags.amendmentApproved
 
   const orig = 2500, disc = -300, rev = orig + disc
+  const within = -disc <= lim
   const vatO = orig * 0.05, vatR = rev * 0.05
 
   return (
     <Shell role="fm" active="invoices" context="AFFA Heavy Equipment LLC">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Finance', onClick: () => ctx.navigate('F01') }, { label: 'Invoices' }, { label: 'INV-2027-0298' }]} />}
-        title={<span className="flex flex-wrap items-center gap-3">INV-2027-0298 · {posted ? 'Credit note' : 'Draft amendment'} {posted ? <Status s="locked" label="Posted 16 Jan" /> : approved ? <Status s="approved" /> : submitted ? <Status s="pending" label="With GM" /> : <Status s="draft" />}</span>}
+        title={<span className="flex flex-wrap items-center gap-3">INV-2027-0298 · {posted ? 'Invoice' : 'Draft amendment'} {posted ? <Status s="locked" label={`Posted ${inv.date}`} /> : approved ? <Status s="approved" /> : submitted ? <Status s="pending" label="With GM" /> : <Status s="draft" />}</span>}
         sub="Duqm Marine Works · CT-2027-0142 · 16–31 Jan 2027 · original version kept in history"
       />
 
       {posted && (
         <div className="mb-6 flex items-start gap-3 rounded-[14px] border border-[#CBD5E1] bg-slate-tint px-4 py-3 text-[14px] text-slate">
           <Lock className="mt-0.5 h-5 w-5 shrink-0" />
-          <p><b>This invoice is posted and cannot be changed or deleted.</b> The discount is issued as credit note CN-2027-0014 against it — revenue, VAT and the receivable reduce by a separate posting.</p>
+          <p><b>This invoice is posted and cannot be changed or deleted.</b> To reduce it further, make a credit note: revenue, VAT and the receivable drop in a separate posting.</p>
         </div>
       )}
 
@@ -40,7 +49,7 @@ export default function F10Amendment(props: Props) {
               <div className="p-6 pb-3"><CardHeader title="Original vs revised" sub="One amount per equipment line, as the customer sees it · OMR" /></div>
               <div className="grid md:grid-cols-2">
                 <Side title="Original · v1" tone="muted" lines={[['EX-024 Excavator CAT 320 · 16–31 Jan', 2000], ['RR-007 Road Roller · 16–31 Jan', 500]]} sub={orig} vat={vatO} />
-                <Side title={posted ? 'After credit note' : 'Revised · v2'} tone="new" lines={[['EX-024 Excavator CAT 320 · 16–31 Jan', 2000], ['RR-007 Road Roller · 16–31 Jan', 500], ['Management discount — breakdown compensation', disc]]} sub={rev} vat={vatR} />
+                <Side title={posted ? 'Posted · v2' : 'Revised · v2'} tone="new" lines={[['EX-024 Excavator CAT 320 · 16–31 Jan', 2000], ['RR-007 Road Roller · 16–31 Jan', 500], ['Management discount — breakdown compensation', disc]]} sub={rev} vat={vatR} />
               </div>
               <div className="grid grid-cols-3 gap-3 border-t border-line p-6 text-center">
                 <div><p className="text-[12px] text-muted">Effect on total (ex VAT)</p><p className="tabular text-[18px] font-semibold text-alert">{omr(disc)}</p></div>
@@ -72,15 +81,15 @@ export default function F10Amendment(props: Props) {
 
           <aside className="space-y-6 xl:sticky xl:top-0 xl:self-start">
             <Card>
-              <CardHeader title="Approval route · FM → GM" sub="Amount vs your limit · Jan 2027 · ex VAT" />
+              <CardHeader title={within ? 'Approval · within your limit' : 'Approval route · FM → GM'} sub="Amount vs your limit · Jan 2027 · ex VAT" />
               <div className="grid grid-cols-2 gap-2 text-[12px]">
                 <div className="rounded-[10px] bg-page p-2.5"><p className="text-muted">This change</p><p className="tabular text-[14px] font-semibold">OMR 300.000</p></div>
-                <div className="rounded-[10px] bg-page p-2.5"><p className="text-muted">FM limit</p><p className="tabular text-[14px] font-semibold">OMR 250.000</p></div>
+                <div className="rounded-[10px] bg-page p-2.5"><p className="text-muted">FM limit</p><p className="tabular text-[14px] font-semibold">{omr(lim)}</p></div>
               </div>
               <ol className="mt-4 space-y-3">
                 {[
                   { who: 'fatma', name: 'Fatma Al Lawati', role: 'Finance Manager · requester', s: 'done' },
-                  { who: 'nasser', name: 'Nasser Al Said', role: 'GM · above FM limit', s: approved ? 'done' : submitted ? 'waiting' : 'next' },
+                  ...(within ? [] : [{ who: 'nasser', name: 'Nasser Al Said', role: 'GM · above FM limit', s: approved ? 'done' : submitted ? 'waiting' : 'next' }]),
                 ].map(st => (
                   <li key={st.name} className="flex items-center gap-3">
                     <Avatar who={st.who} size={32} />
@@ -92,11 +101,13 @@ export default function F10Amendment(props: Props) {
               <p className="mt-3 flex gap-2 text-[12px] text-muted"><Ban className="mt-0.5 h-3.5 w-3.5 shrink-0" />You can’t approve your own request, and switching role or company doesn’t change the limit.</p>
               <div className="mt-4">
                 {posted ? (
-                  <Button variant="primary" className="w-full" icon={<FileMinus2 className="h-4 w-4" />} onClick={() => ctx.toast('Credit note CN-2027-0014 drafted for −OMR 300.000 + VAT. Routed FM → GM.')}>Create credit note</Button>
+                  <Button variant="primary" className="w-full" icon={<FileMinus2 className="h-4 w-4" />} disabled={credited(all, inv.id) >= inv.amt} onClick={() => !postingBlocked(ctx.toast) && setCredit(true)}>Create credit note</Button>
                 ) : approved ? (
-                  <Button variant="success" className="w-full" icon={<ShieldCheck className="h-4 w-4" />} onClick={() => ctx.toast('INV-2027-0298 posted at OMR 2,310.000 incl. VAT. Journal JV-2027-0611.')}>Post invoice</Button>
+                  <Button variant="success" className="w-full" icon={<ShieldCheck className="h-4 w-4" />} onClick={() => { if (!postingBlocked(ctx.toast)) ctx.toast(postInvoice(inv)) }}>Post invoice</Button>
                 ) : submitted ? (
                   <Button className="w-full" onClick={() => { ctx.setRole('gm'); ctx.navigate('G06') }}>Open GM’s approval (Nasser Al Said)</Button>
+                ) : within ? (
+                  <Button variant="primary" className="w-full" disabled={!reason || !attached} icon={<ShieldCheck className="h-4 w-4" />} onClick={() => { ctx.setFlag('amendmentSubmitted', true); ctx.setFlag('amendmentApproved', true); patchInv(inv.id, { note: 'Discount within the Finance Manager’s limit · ready to post' }); ctx.toast(`Discount applied: ${omr(-disc)} is within your ${omr(lim)} limit. You can post the invoice now.`) }}>Apply discount</Button>
                 ) : (
                   <Button variant="primary" className="w-full" disabled={!reason || !attached} icon={<Send className="h-4 w-4" />} onClick={() => { ctx.setFlag('amendmentSubmitted', true); ctx.toast('Sent to Nasser Al Said. Draft stays locked until he decides.') }}>Submit for approval</Button>
                 )}
@@ -113,6 +124,7 @@ export default function F10Amendment(props: Props) {
           </aside>
         </div>
       </StateGate>
+      {credit && <CreditNoteModal inv={inv} list={all} onClose={() => setCredit(false)} />}
     </Shell>
   )
 }
@@ -135,10 +147,8 @@ function Side({ title, tone, lines, sub, vat }: { title: string; tone: 'muted' |
 
 export const args = {
   state: 'ready',
-  posted: false,
 }
 
 export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'error', 'denied'] },
-  posted: { control: 'boolean' },
 }

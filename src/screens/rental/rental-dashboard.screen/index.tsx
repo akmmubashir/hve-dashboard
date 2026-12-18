@@ -7,6 +7,8 @@ import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, Avatar, Modal, Bar, Kebab, Segmented, inputCls } from '../../../shared/affa/ui'
 import { AreaChart } from '../../../shared/affa/charts'
 import { canOpen, useAffa } from '../../../shared/affa/context'
+import { askContact } from '../../../shared/affa/actions'
+import { peopleStore } from '../../../shared/affa/people'
 import { omr, IMG } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -54,16 +56,16 @@ export default function R01RentalDashboard(props: Props) {
               <ActionRow icon={<Clock3 className="h-4 w-4" />} tone="amber" title="TS-0084 · JCB-031 · Sunil Thomas · 9.5 h on 19 Jan" reason="Customer signed · meter photo attached" owner="You" age="Submitted 21 h ago" action="Review" onAction={() => setTs('TS-0084')} />
             )}
             <ActionRow icon={<Scale className="h-4 w-4" />} tone="red" title="Timesheet dispute — operator 10 h vs customer 8 h (TS-0091)" reason="EX-031 · Al Batinah Contracting LLC · check meter photo" owner="You" age="2 days" action="Check meter" onAction={() => setTs('TS-0091')} />
-            <ActionRow icon={<TriangleAlert className="h-4 w-4" />} tone="red" title="Only matching excavator for Q-0177 was just booked by DH-0390 — choose an alternative" reason="Quotation awaiting approval · Sohar Industrial Builders" owner="Ahmed Al Balushi" age="35 min" action="See alternatives" onAction={() => ctx.toast('Alternatives for Q-0177: EX-031 (hired-in, from 24 Jan) or external hire from Gulf Plant Rentals.', 'info')} />
+            <ActionRow icon={<TriangleAlert className="h-4 w-4" />} tone="red" title="Only matching excavator for Q-0177 was just booked by DH-0390 — choose an alternative" reason="Quotation awaiting approval · Sohar Industrial Builders" owner="Ahmed Al Balushi" age="35 min" action="See alternatives" onAction={() => ctx.navigate('R10', { focus: 'conflict' })} />
             <ActionRow icon={<CalendarClock className="h-4 w-4" />} tone="blue" title="3 contracts expire this week — CT-2027-0142 ends 31 Jan" reason="Extend, renew or plan return" owner="Ahmed Al Balushi" age="Due Thu" action="Open contract" onAction={() => ctx.navigate('R19')} />
             <ActionRow icon={<Undo2 className="h-4 w-4" />} tone="blue" title="2 returns due today — DH-0381 TM-003, CT-2027-0131 FL-008" reason="Inspection slot 15:00" owner="Ahmed Al Balushi" age="Today" action="Returns" onAction={() => ctx.navigate('R24')} />
           </Card>
 
           <Card>
-            <CardHeader title="Enquiry pipeline" sub="Jan 2027 · count of enquiries by stage" onViewAll={() => ctx.toast('Enquiries list opens filtered by stage.', 'info')} />
+            <CardHeader title="Enquiry pipeline" sub="Jan 2027 · count of enquiries by stage" onViewAll={() => ctx.navigate('R05')} />
             <div className="space-y-3">
               {PIPE.map((p, i) => (
-                <button key={p.stage} onClick={() => ctx.toast(`${p.count} ${p.stage.toLowerCase()} — list opens with this stage filter.`, 'info')} className="block w-full text-start">
+                <button key={p.stage} onClick={() => ctx.navigate('R05', { focus: p.stage })} className="block w-full text-start">
                   <div className="mb-1 flex items-center justify-between text-[13px]">
                     <span className="font-medium">{p.stage}</span>
                     <span className="tabular font-semibold">{p.count}{i > 0 && <span className="ms-2 text-[12px] font-normal text-muted">{p.conv}</span>}</span>
@@ -120,7 +122,7 @@ export default function R01RentalDashboard(props: Props) {
                     <td className="px-6 font-medium">{o.machine}</td>
                     <td className="tabular px-6 text-muted">{o.shift}</td>
                     <td className="px-6">{o.missing ? <Pill tone="red">{o.missing} missing</Pill> : <Pill tone="green" icon={<Check className="h-3 w-3" />}>Up to date</Pill>}</td>
-                    <td className="px-6 text-end"><Button size="sm" variant="ghost" icon={<Phone className="h-3.5 w-3.5" />} onClick={() => ctx.toast(`Calling ${o.name}…`, 'info')}>Call</Button></td>
+                    <td className="px-6 text-end"><Button size="sm" variant="ghost" icon={<Phone className="h-3.5 w-3.5" />} onClick={() => askContact({ id: o.machine, name: o.name, phone: peopleStore.get().find(p => p.name === o.name)?.phone, about: `${o.machine} · ${o.site}${o.missing ? ` · ${o.missing} missing timesheets` : ''}` })}>Call</Button></td>
                   </tr>
                 ))}
               </tbody>

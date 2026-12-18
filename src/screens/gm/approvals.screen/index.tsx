@@ -8,7 +8,8 @@ import { useApprovals, approvalStore, decideReq, gmDoneStore, type Req, type Ver
 import { useStore } from '../../../shared/affa/store'
 import { applyApproval } from '../../../shared/affa/applyApproval'
 import { logAudit } from '../../../shared/affa/auditLog'
-import { ROLE_LIMIT } from '../../../shared/affa/people'
+import { roleLimit } from '../../../shared/affa/rules'
+import { useSettings, settingsStore } from '../../../shared/affa/settings'
 import { omr } from '../../../shared/affa/data'
 import { FORMAL, quoteTotals } from '../../../shared/affa/formalKit'
 
@@ -35,7 +36,8 @@ export default function G04Approvals(props: Props) {
   // Flow 8: the formal quote Q-0181 lands here once the RM has approved a discount above their limit.
   const mine = reqs.filter(r => r.status === 'waiting' && r.approver === role).map(toItem)
   const d = ctx.flags.formalDiscount
-  const formalRm = role === 'rm' && ctx.flags.formalStage === 'withRm' ? [{ ...formalItem(d), route: `Formal quotes need the Rental Manager. ${d}% is ${d > 10 ? 'above your 10% limit, so after you it goes to the GM' : 'within your 10% limit'}.` }] : []
+  const { rateLimit, gmLimit: GM_LIMIT } = useSettings()
+  const formalRm = role === 'rm' && ctx.flags.formalStage === 'withRm' ? [{ ...formalItem(d), route: `Formal quotes need the Rental Manager. ${d}% is ${d > rateLimit ? `above your ${rateLimit}% limit, so after you it goes to the GM` : `within your ${rateLimit}% limit`}.` }] : []
   const items: Item[] = gm ? [...(ctx.flags.formalStage === 'withGm' ? [formalItem(d)] : []), ...mine, ...ITEMS] : [...formalRm, ...mine]
   const waiting = items.filter(i => !(gm && done[i.id] && ITEMS.some(x => x.id === i.id)) && (!branch || i.branch === branch))
   // Decided by this person, plus what they asked for themselves (its own tab).
@@ -51,7 +53,7 @@ export default function G04Approvals(props: Props) {
     let msg = ''
     if (it.req) { msg = decideReq(d.id, d.verb, me.person, note.trim()); if (approvalStore.get().find(r => r.id === d.id)?.status === 'approved') applyApproval(it.req) }
     else if (d.id === FORMAL.quote) {
-      const next = d.verb !== 'approve' ? 'rejected' : !gm && ctx.flags.formalDiscount > 10 ? 'withGm' : 'approved'
+      const next = d.verb !== 'approve' ? 'rejected' : !gm && ctx.flags.formalDiscount > rateLimit ? 'withGm' : 'approved'
       ctx.setFlag('formalStage', next)
       msg = next === 'withGm' ? `Approved. ${ctx.flags.formalDiscount}% is above your limit, so ${FORMAL.quote} now goes to Nasser Al Said.` : d.verb === 'approve' ? it.effects.approve : it.effects.reject
     } else {
@@ -71,7 +73,7 @@ export default function G04Approvals(props: Props) {
       <StateGate state={state} emptyTitle="Nothing waiting on you" emptyText="New requests above a requester’s limit land here. Decided items stay under Decided.">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <Segmented size="sm" value={tab} onChange={setTab} options={[{ value: 'waiting', label: `Waiting on me ${waiting.length}` }, { value: 'decided', label: `Decided ${decided.length}` }, { value: 'asked', label: `I asked for ${asked.length}` }]} />
-          <p className="text-[12px] text-muted">{gm ? <>Your limit: <b className="tabular text-ink">OMR 50,000.000</b> per request · above it, requests go to the Board.</> : <>Your limit: <b className="text-ink">{ROLE_LIMIT[role]}</b> · above it, requests also go to the GM.</>}</p>
+          <p className="text-[12px] text-muted">{gm ? <>Your limit: <b className="tabular text-ink">{omr(GM_LIMIT)}</b> per request · above it, requests go to the Board.</> : <>Your limit: <b className="text-ink">{roleLimit(role)}</b> · above it, requests also go to the GM.</>}</p>
         </div>
         {branch && <FilterNote label={`${branch} branch`} count={waiting.length} onClear={() => setBranch(null)} />}
 
@@ -141,6 +143,7 @@ export default function G04Approvals(props: Props) {
 function Detail({ item, role, onDecide, onOpen }: { item: Item; role: Role; onDecide: (d: Decision) => void; onOpen: (to: ScreenKey) => void }) {
   const gm = role === 'gm'
   const self = gm && item.who === 'nasser'
+  const GM_LIMIT = useSettings().gmLimit
   const above = gm && item.amount > GM_LIMIT
   const pct = Math.min(100, (item.amount / Math.max(item.amount, GM_LIMIT)) * 100)
   return (
@@ -157,7 +160,7 @@ function Detail({ item, role, onDecide, onOpen }: { item: Item; role: Role; onDe
       <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="rounded-[12px] bg-page p-3"><p className="text-[12px] text-muted">Amount</p><p className="tabular text-[16px] font-semibold">{item.amountLabel}</p></div>
         <div className="rounded-[12px] bg-page p-3"><p className="text-[12px] text-muted">{item.reqRole} limit</p><p className="tabular text-[16px] font-semibold">{item.reqLimit}</p></div>
-        <div className={`rounded-[12px] p-3 ${above ? 'bg-alert-tint' : 'bg-page'}`}><p className="text-[12px] text-muted">Your limit</p><p className={`tabular text-[16px] font-semibold ${above ? 'text-alert' : ''}`}>{gm ? omr(GM_LIMIT) : ROLE_LIMIT[role]}</p></div>
+        <div className={`rounded-[12px] p-3 ${above ? 'bg-alert-tint' : 'bg-page'}`}><p className="text-[12px] text-muted">Your limit</p><p className={`tabular text-[16px] font-semibold ${above ? 'text-alert' : ''}`}>{gm ? omr(GM_LIMIT) : roleLimit(role)}</p></div>
       </div>
       {gm && item.amount > 0 && (
         <div className="mt-3">
@@ -208,18 +211,16 @@ export const argTypes = {
   selected: { control: 'select', options: ['INV-2027-0298', 'Q-0177', 'PO-0219', 'SCR-0031', 'CAPEX-0012', 'WO-0044', 'HI-0019'] },
 }
 
-const GM_LIMIT = 50000
-
 /** A raised request, shown in the same layout as the sample ones. */
 function toItem(r: Req): Item {
   return {
-    req: r, id: r.id, ref: r.id, type: r.type, title: r.title, who: r.byKey, requester: r.by, reqRole: ROLE_LABEL[r.byRole].en, reqLimit: ROLE_LIMIT[r.byRole], company: r.company, branch: r.branch, age: r.age,
+    req: r, id: r.id, ref: r.id, type: r.type, title: r.title, who: r.byKey, requester: r.by, reqRole: ROLE_LABEL[r.byRole].en, reqLimit: roleLimit(r.byRole), company: r.company, branch: r.branch, age: r.age,
     amount: r.amount, amountLabel: r.amountLabel, route: r.route, reason: r.reason, evidence: r.evidence, to: r.to,
     effects: { approve: r.next ? `Approved by you. ${r.id} then goes to ${ROLE_LABEL[r.next].person}.` : r.approved, approveShort: r.next ? `then ${ROLE_LABEL[r.next].en}` : short(r.approved), reject: r.rejected, rejectShort: short(r.rejected) },
   }
 }
 /** First part of the effect text, for the button. */
-const short = (t: string) => { const x = t.replace(/^(Approved|Rejected|Returned)\.\s*/, '').split(/[.;] /)[0].replace(/\.$/, ''); return /^[A-Z]{2}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1) }
+const short = (t: string) => { const x = t.replace(/^(Approved|Rejected|Returned)\.\s*/, '').split(/[.;] /)[0].replace(/\.$/, ''); return /^([A-Z]{2}|January)/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1) }
 
 type Item = {
   req?: Req

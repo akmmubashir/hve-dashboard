@@ -5,6 +5,7 @@ import { Card, Button, Status, Pill, Avatar, StateGate, Segmented } from '../../
 import { CountChips, SearchBox, THead, NoMatch } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { downloadCsv } from '../../../shared/affa/actions'
 import { ORDER_ROWS, NEW_DH_ROW, EXEC_COLOR, type OrderRow } from '../../../shared/affa/rentalData'
 import { FORMAL, quoteTotals } from '../../../shared/affa/formalKit'
 import { formalAtLeast } from '../../../shared/affa/context'
@@ -44,7 +45,7 @@ export default function R08OrdersContracts(props: Props) {
         title={title}
         sub={re ? 'Ahmed Al Balushi · orders you own, formal and direct, in one record' : 'Formal contracts and direct hires share one order record and one billing flow'}
         actions={<>
-          <Button icon={<Download className="h-4 w-4" />} onClick={() => ctx.toast(`Exported ${shown.length} orders to Excel with current filters.`, 'info')}>Export</Button>
+          <Button icon={<Download className="h-4 w-4" />} disabled={!shown.length} onClick={() => { downloadCsv('orders 20 Jan 2027', [['Order', 'Kind', 'Customer', 'Site', 'Machines', 'Start', 'End', 'Basis', 'Status', 'Owner', 'Unbilled OMR', 'Value OMR'], ...shown.map(r => [r.id, r.kind, r.customer, r.site, r.assets.join(' '), r.start, r.end, r.basis, r.statusLabel ?? r.status, r.exec, (r.unbilled ?? 0).toFixed(3), r.value.toFixed(3)])]); ctx.toast(`${shown.length} orders downloaded.`) }}>Export</Button>
           <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>New rental</Button>
         </>}
       />

@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
 import { Banknote, PackageSearch } from 'lucide-react'
 import { Card, Button, Pill } from '../../../shared/affa/ui'
-import { useAffa } from '../../../shared/affa/context'
-import { useSaved } from '../../../shared/affa/store'
+import { useAffa, asker } from '../../../shared/affa/context'
+import { raise, useApprovals, linked } from '../../../shared/affa/approvals'
+import { poStore } from '../../../shared/affa/purchase'
+import { useSaved, useStore } from '../../../shared/affa/store'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, CountTabs, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
@@ -16,7 +18,15 @@ export default function F05Payables(props: Props) {
   const [sel, setSel] = useState<string[]>([])
   const [scheduled, setScheduled] = useSaved<string[]>('payRun', [])
 
-  const rows = BILLS.map(b => scheduled.includes(b.id) ? { ...b, g: 'scheduled' as const } : b)
+  const reqs = useApprovals()
+  // Purchase answers a price variance: accept the supplier’s price, or hold the bill to the order price.
+  const sealKits = useStore(poStore).find(p => p.id === 'PO-0217')!.lines[1]
+  const rows: Bill[] = BILLS.map(x0 => {
+    const b: Bill = x0.g === 'grn' && sealKits[2] >= sealKits[1] ? { ...x0, g: 'due', match: 'Matched' } : x0
+    const r = b.g === 'variance' ? linked(reqs, `variance:${b.id}`) : undefined
+    const x: Bill = r?.status === 'approved' ? { ...b, g: 'due', match: 'Price accepted' } : r?.status === 'rejected' ? { ...b, g: 'due', amt: b.po, match: 'Corrected to PO' } : r?.status === 'waiting' ? { ...b, asked: r.id } : b
+    return scheduled.includes(b.id) ? { ...x, g: 'scheduled' } : x
+  })
   const by = (g: string) => rows.filter(r => r.g === g)
   const shown = f === 'all' ? rows : by(f)
   const tot = (l: Bill[]) => l.reduce((a, r) => a + r.amt, 0)
@@ -51,7 +61,7 @@ export default function F05Payables(props: Props) {
           { h: '', w: '40px', r: r => payable(r) ? <input type="checkbox" aria-label={`Select ${r.id}`} checked={sel.includes(r.id)} onClick={e => e.stopPropagation()} onChange={() => setSel(s => s.includes(r.id) ? s.filter(x => x !== r.id) : [...s, r.id])} className="h-4 w-4 accent-[#16A34A]" /> : null },
           { h: 'Bill', r: r => <><p className="font-semibold">{r.id}</p><p className="text-[12px] text-muted">{r.ref}</p></> },
           { h: 'Supplier', r: r => r.s },
-          { h: 'Match', r: r => <Pill tone={r.match === 'Matched' ? 'green' : r.match === 'Awaiting GRN' ? 'grey' : 'red'}>{r.match}</Pill> },
+          { h: 'Match', r: r => <Pill tone={r.g === 'variance' ? 'red' : r.match === 'Awaiting GRN' ? 'grey' : 'green'}>{r.match}{r.asked ? ' · with Purchase' : ''}</Pill> },
           { h: 'Due', r: r => <span className={r.g === 'overdue' ? 'font-medium text-alert' : ''}>{r.due}</span> },
           { h: 'Amount', end: true, r: r => <b>{omr(r.amt)}</b> },
         ]} />
@@ -60,7 +70,10 @@ export default function F05Payables(props: Props) {
 
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.id ?? ''} sub={open?.s} badge={open && <Basis b="Billed to us" />}
         footer={open && (open.g === 'grn' ? <Button icon={<PackageSearch className="h-4 w-4" />} onClick={() => ctx.navigate('P08')}>Open goods received</Button>
-          : open.g === 'variance' ? <Button onClick={() => ctx.toast(`Variance on ${open.id} sent to Maryam Al Zadjali to resolve with ${open.s}.`, 'info')}>Send to Purchase</Button>
+          : open.g === 'variance' ? <Button disabled={!!open.asked || ctx.role !== 'fm'} onClick={() => {
+            const r = raise({ ...asker(ctx.role), type: 'Price variance', title: `${open.id}: ${open.s} billed ${omr(open.amt - open.po)} more than ${open.ref.slice(0, 7)}`, approver: 'ps', amount: open.amt - open.po, amountLabel: `+${omr(open.amt - open.po)}`, route: 'Purchase checks a bill that differs from its order.', reason: `Order ${omr(open.po)}, bill ${omr(open.amt)}. Approve to pay the bill as sent; reject to pay only the order price.`, evidence: 'Purchase orders', to: 'P06', link: `variance:${open.id}`, approved: `Price accepted. Finance can pay ${open.id} at ${omr(open.amt)}.`, rejected: `Not accepted. Finance pays ${open.id} at the order price, ${omr(open.po)}.` })
+            setOpen(null); ctx.toast(`${r.id} sent to Maryam Al Zadjali. ${open.id} can be paid after the answer.`, 'info')
+          }}>{open.asked ? `With Purchase · ${open.asked}` : 'Send to Purchase'}</Button>
           : payable(open) ? <Button variant="success" onClick={() => { setSel(s => s.includes(open.id) ? s : [...s, open.id]); setOpen(null) }}>Add to payment run</Button> : null)}>
         {open && <>
           <SectionTitle sub="PO · goods received · bill">3-way match</SectionTitle>
@@ -83,7 +96,7 @@ export const argTypes = {
 
 const TAB: Record<string, string> = { due: 'Due this week', overdue: 'Overdue', grn: 'Awaiting goods', variance: 'Price variance', scheduled: 'In payment run' }
 
-type Bill = { id: string; s: string; ref: string; due: string; amt: number; po: number; match: string; g: 'due' | 'overdue' | 'grn' | 'variance' | 'scheduled' | 'later' }
+type Bill = { id: string; s: string; ref: string; due: string; amt: number; po: number; match: string; g: 'due' | 'overdue' | 'grn' | 'variance' | 'scheduled' | 'later'; asked?: string }
 
 const BILLS: Bill[] = [
   { id: 'BILL-0442', s: 'Bahwan Equipment (CAT parts)', ref: 'PO-0211', due: '22 Jan', amt: 3840, po: 3840, match: 'Matched', g: 'due' },

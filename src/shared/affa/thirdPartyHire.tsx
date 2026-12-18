@@ -16,8 +16,8 @@ const SUPPLIERS: Supplier[] = [
 ]
 
 /** Hire a machine in from an outside supplier because the fleet has nothing suitable. */
-export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: string, low?: { supplier: string; margin: number; cost: number }) => void }) {
-  const MARGIN_FLOOR = useSettings().marginFloor
+export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: string, ask?: { supplier: string; margin: number; cost: number; low: boolean; over: boolean }) => void }) {
+  const { marginFloor: MARGIN_FLOOR, hireInLimit } = useSettings()
   const [sup, setSup] = useState('gpr')
   const [op, setOp] = useState<'affa' | 'supplier'>('affa')
   const [photos, setPhotos] = useState(false)
@@ -27,13 +27,14 @@ export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: 
   const cost = s.rate + s.transport + opCost
   const margin = ((CUSTOMER_RATE - cost) / CUSTOMER_RATE) * 100
   const low = margin < MARGIN_FLOOR
+  const over = cost > hireInLimit
   const submit = () => {
     if (!photos) { setErr(true); return }
-    onDone(`PO-0231 raised to ${s.name} (${omr(cost)}/month). CR-H080 joins the fleet as Hired-in · owner ${s.name}, 25 Jan – 24 Feb, and can’t be scrapped or sold by AFFA.${low ? ' Margin below the floor — waiting on Rental Manager.' : ''} The supplier’s bill will be matched to the PO in Payables.`, low ? { supplier: s.name, margin, cost } : undefined)
+    onDone(`PO-0231 raised to ${s.name} (${omr(cost)}/month). CR-H080 joins the fleet as Hired-in · owner ${s.name}, 25 Jan – 24 Feb, and can’t be scrapped or sold by AFFA. The supplier’s bill will be matched to the PO in Payables.`, low || over ? { supplier: s.name, margin, cost, low, over } : undefined)
   }
   return (
     <Modal open onClose={onClose} title="Hire in from a supplier" sub="Mobile crane 80T · Sohar Port Extension · 25 Jan – 24 Feb 2027 · our largest crane is 50T" width={720}
-      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>{low ? 'Send to Rental Manager' : 'Raise PO and add to fleet'}</Button></>}>
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>{over ? 'Send to GM' : low ? 'Send to Rental Manager' : 'Raise PO and add to fleet'}</Button></>}>
       <div className="space-y-4">
         <div>
           <p className="mb-1.5 text-[12px] font-medium text-muted">Supplier quotes — compare more than price</p>
@@ -54,6 +55,7 @@ export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: 
           <div><p className="text-[12px] text-muted">Our cost</p><p className="tabular font-semibold">{omr(cost)}</p></div>
           <div><p className="text-[12px] text-muted">Margin</p><p className={`tabular font-semibold ${low ? 'text-workshop-ink' : 'text-finance-ink'}`}>{margin.toFixed(1)}% · {omr(CUSTOMER_RATE - cost)}</p></div>
         </div>
+        {over && <p className="flex gap-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{omr(cost)} is above the {omr(hireInLimit)} hire-in limit in Approval rules — the GM approves before the PO goes out.</p>}
         {low && <p className="flex gap-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Below the {MARGIN_FLOOR}% hire-in floor in Policy settings — the Rental Manager approves before the PO goes out.</p>}
         <Field label="Condition at receipt — photos and hour meter" required error={err && !photos ? 'Record the machine’s condition before it leaves the supplier — it protects AFFA at off-hire.' : undefined}>
           <button onClick={() => { setPhotos(true); setErr(false) }} className={`flex w-full items-center gap-2 rounded-[10px] border border-dashed px-3 py-2.5 text-[13px] ${photos ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}>{photos ? <><CircleCheck className="h-4 w-4" />12 photos · meter 6,412 h · 3 existing scratches noted</> : <><Upload className="h-4 w-4" />Add photos and meter reading</>}</button>

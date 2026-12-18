@@ -5,6 +5,7 @@ import { Card, Button, Pill, StateGate, Bar, type Tone } from '../../../shared/a
 import { CountChips, SearchBox, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa, asker } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { askContact } from '../../../shared/affa/actions'
 import { ORDER_ROWS, type Customer } from '../../../shared/affa/rentalData'
 import { TradeHireModal } from '../../../shared/affa/thirdPartyHire'
 import { useCustomers, customerStore, upsert, CustomerFormModal, type CustomerRec } from '../../../shared/affa/registry'
@@ -66,7 +67,7 @@ export default function R03Customers(props: Props) {
 
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel?.name ?? ''} sub={sel ? `${sel.cr} · customer since ${sel.since}` : ''}
         footer={sel && <>
-          <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Calling ${sel.contact}…`, 'info')}>Call</Button>
+          <Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: sel.id, name: sel.contact, phone: sel.phone, about: sel.name })}>Call</Button>
           <Button onClick={() => { setForm({ c: sel }); setSel(null) }}>Edit</Button>
           <Button onClick={() => ctx.navigate('CU01', { focus: `customer:${sel.id}` })}>Customer 360</Button>
           {sel.trade && st.trade

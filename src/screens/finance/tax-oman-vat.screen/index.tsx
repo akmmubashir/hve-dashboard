@@ -39,7 +39,7 @@ export default function F09Tax(props: Props) {
             <Fig label="Output VAT · Jan 2027 so far" v={3835} period="1–20 Jan 2027" basis="Invoiced" />
             <Fig label="Q1 2027 liability forecast" v={13200} period="Jan–Mar 2027" basis="Estimated" />
           </div>
-          <Button className="mt-5 w-full" icon={<ExternalLink className="h-4 w-4" />} onClick={() => ctx.toast('Opens the Oman Tax Authority portal in a new tab.', 'info')}>Tax Authority portal</Button>
+          <Button className="mt-5 w-full" icon={<ExternalLink className="h-4 w-4" />} onClick={() => window.open('https://tms.taxoman.gov.om', '_blank', 'noopener')}>Tax Authority portal</Button>
         </Card>
       </div>
 
@@ -76,7 +76,7 @@ export const argTypes = {
   filter: { control: 'select', options: ['open', 'vatin', 'rate', 'credit', 'resolved'] },
 }
 
-const BOXES = [
+export const BOXES = [
   { box: '1(a)', d: 'Standard-rated supplies (5%)', v: 214600, vat: 10730, side: 'out' },
   { box: '1(b)', d: 'Zero-rated supplies', v: 8400, vat: 0, side: 'out' },
   { box: '2(a)', d: 'Imports under reverse charge', v: 12000, vat: 600, side: 'out' },

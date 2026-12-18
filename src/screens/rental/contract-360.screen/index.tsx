@@ -5,11 +5,14 @@ import {
 } from 'lucide-react'
 import { ReplaceModal, ExtendModal, CancelModal, EarlyReturnModal, amendStore, type Amendment } from '../../../shared/affa/contractChanges'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, CardHeader, KpiCard, Button, Status, Pill, Avatar, Tabs, Thumb, StateGate, Breadcrumbs, Bar, Imported } from '../../../shared/affa/ui'
+import { Card, CardHeader, KpiCard, Button, Status, Pill, Avatar, Tabs, Thumb, StateGate, Breadcrumbs, Bar, Imported, Modal, Field, inputCls } from '../../../shared/affa/ui'
 import { useAffa, asker } from '../../../shared/affa/context'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { useStore } from '../../../shared/affa/store'
 import { omr, IMG } from '../../../shared/affa/data'
+import { dhExtStore } from '../../../shared/affa/rentalStores'
+import { useSettings } from '../../../shared/affa/settings'
+import { logAudit } from '../../../shared/affa/auditLog'
 
 type Props = Partial<typeof args>
 
@@ -200,16 +203,24 @@ export default function R19Contract360(props: Props) {
   )
 }
 
+/** 21 Jan is day 1; `days` is the whole hire. */
+const dhEnd = (days: number) => new Date(2027, 0, 20 + days).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+
 function DirectHireRecord() {
   const ctx = useAffa()
+  const st = useSettings()
+  const extra = useStore(dhExtStore).days, days = 3 + extra
+  const waiting = useApprovals().find(r => r.link?.startsWith('dhext:') && r.status === 'waiting')
+  const [extend, setExtend] = useState(false)
+  const value = Math.round((days * 120 + 165) * (st.vat ? 100 + st.vatRate : 100) * 10) / 1000
   return (
     <Shell role="rm" active="contracts" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R08', { focus: 'direct' }) }, { label: 'DH-0391' }]} />}
         title={<span className="flex flex-wrap items-center gap-3">DH-0391 · Al Batinah Contracting LLC <Status s="reserved" label="Confirmed · Reserved" /><Pill tone="blue">Direct · Daily</Pill></span>}
-        sub="Sohar Port Expansion · 21 Jan 07:00 – 23 Jan 17:00 · 1 line · created by Ahmed Al Balushi, 20 Jan 2027 · standard rate, no approval needed"
+        sub={`Sohar Port Expansion · 21 Jan 07:00 – ${dhEnd(days)} 17:00 · 1 line · created by Ahmed Al Balushi, 20 Jan 2027`}
         actions={<>
-          <Button icon={<CalendarPlus className="h-4 w-4" />} onClick={() => ctx.toast('Extension draft created — standard rate, no approval needed.', 'info')}>Extend</Button>
+          <Button icon={<CalendarPlus className="h-4 w-4" />} disabled={!!waiting} onClick={() => setExtend(true)}>{waiting ? `Extension with ${APPROVER_NAME[waiting.approver]}` : 'Extend'}</Button>
           <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R14', { focus: 'today' })}>Dispatch</Button>
         </>}
       />
@@ -218,10 +229,10 @@ function DirectHireRecord() {
         <span>Direct hires create the same contract record as formal contracts — billing, receipts and history use one flow.</span>
       </div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <KpiCard tint="rental" icon={<Receipt className="h-5 w-5" />} label="Invoiced" value="No invoices yet" basis="Billing starts after dispatch" onClick={() => ctx.toast('No invoices on DH-0391 yet.', 'info')} />
-        <KpiCard tint="finance" icon={<Banknote className="h-5 w-5" />} label="Collected" value="—" basis="No receipts recorded" onClick={() => ctx.toast('No receipts on DH-0391 yet.', 'info')} />
-        <KpiCard tint="primary" icon={<Wallet className="h-5 w-5" />} label="Estimated value" value={omr(551.25)} basis="Estimated · incl. 5% VAT" onClick={() => ctx.toast('Estimate: 3 days × OMR 120.000 + transport + mobilization + VAT.', 'info')} />
-        <KpiCard tint="workshop" icon={<Clock3 className="h-5 w-5" />} label="Timesheets" value="0" basis="First sheet due 21 Jan" onClick={() => ctx.toast('No timesheets yet — operator submits from the field app.', 'info')} />
+        <KpiCard tint="rental" icon={<Receipt className="h-5 w-5" />} label="Invoiced" value="No invoices yet" basis="Billing starts after dispatch" />
+        <KpiCard tint="finance" icon={<Banknote className="h-5 w-5" />} label="Collected" value="—" basis="No receipts recorded" />
+        <KpiCard tint="primary" icon={<Wallet className="h-5 w-5" />} label="Estimated value" value={omr(value)} basis={`${days} days × OMR 120.000 + transport + mobilization${st.vat ? ' + VAT' : ''}`} />
+        <KpiCard tint="workshop" icon={<Clock3 className="h-5 w-5" />} label="Timesheets" value="0" basis="First sheet due 21 Jan" />
       </div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <LineCard
@@ -233,13 +244,43 @@ function DirectHireRecord() {
         <Card>
           <CardHeader title="Activity" sub="Every entry shows who made it" />
           <ul className="space-y-3 text-[13px]">
-            {[['20 Jan 10:41', 'Ahmed Al Balushi', 'Confirmed direct hire at standard rate'], ['20 Jan 10:41', 'System', 'EX-019 reserved 21–23 Jan · EX-024 conflict avoided'], ['20 Jan 10:38', 'Ahmed Al Balushi', 'Contact Rashid Al Saadi added (email)']].map(r => (
+            {[...(extra ? [['20 Jan', 'Ahmed Al Balushi', `Extended by ${extra} day${extra === 1 ? '' : 's'} to ${dhEnd(days)}`]] : []), ['20 Jan 10:41', 'Ahmed Al Balushi', 'Confirmed direct hire at standard rate'], ['20 Jan 10:41', 'System', 'EX-019 reserved 21–23 Jan · EX-024 conflict avoided'], ['20 Jan 10:38', 'Ahmed Al Balushi', 'Contact Rashid Al Saadi added (email)']].map(r => (
               <li key={r[2]} className="flex flex-wrap gap-x-3"><span className="tabular w-28 text-muted">{r[0]}</span><span className="font-medium">{r[1]}</span><span className="text-muted">{r[2]}</span></li>
             ))}
           </ul>
         </Card>
       </div>
+      {extend && <ExtendDh days={days} onClose={() => setExtend(false)} />}
     </Shell>
+  )
+}
+
+function ExtendDh({ days, onClose }: { days: number; onClose: () => void }) {
+  const ctx = useAffa()
+  const st = useSettings()
+  const [more, setMore] = useState('1'), [tried, setTried] = useState(false)
+  const n = Number(more), bad = !Number.isInteger(n) || n < 1, total = days + (bad ? 0 : n), over = total > st.dhMaxDays
+  const save = () => {
+    setTried(true)
+    if (bad) return
+    onClose()
+    if (!over) {
+      dhExtStore.set({ days: total - 3 })
+      const me = asker(ctx.role)
+      logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Extended direct hire', rec: 'DH-0391', diff: `${dhEnd(days)} → ${dhEnd(total)}` })
+      ctx.toast(`DH-0391 now ends ${dhEnd(total)}. EX-019 stays reserved at the standard rate.`)
+      return
+    }
+    const r = raise({ ...asker(ctx.role), type: 'Direct hire over limit', title: `Extend DH-0391 to ${total} days`, approver: 'rm', amount: n * 120, amountLabel: omr(n * 120), route: `Direct hires above ${st.dhMaxDays} days need the Rental Manager (Policy settings).`, reason: `${n} more days asked by the customer`, evidence: 'DH-0391', to: 'R19', focus: 'DH-0391', link: `dhext:DH-0391:${total - 3}`, approved: `Approved. DH-0391 now ends ${dhEnd(total)}.`, rejected: `Rejected. DH-0391 still ends ${dhEnd(days)}.` })
+    ctx.toast(`${total} days is above the ${st.dhMaxDays}-day limit. ${r.id} went to ${APPROVER_NAME[r.approver]}.`, 'info')
+  }
+  return (
+    <Modal open onClose={onClose} title="Extend DH-0391" sub={`Ends ${dhEnd(days)} now · EX-019`} footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>{over ? 'Send for approval' : 'Extend hire'}</Button></>}>
+      <div className="space-y-4">
+        <Field label="Extra days" required error={tried && bad ? 'Enter a whole number of days, 1 or more.' : undefined}><input value={more} onChange={e => setMore(e.target.value)} inputMode="numeric" className={inputCls} /></Field>
+        {!bad && <p className="rounded-[12px] bg-page px-4 py-3 text-[13px]">New end date <b>{dhEnd(total)}</b> · {omr(n * 120)} more before VAT.{over && ` ${total} days is above the ${st.dhMaxDays}-day limit for direct hires.`}</p>}
+      </div>
+    </Modal>
   )
 }
 

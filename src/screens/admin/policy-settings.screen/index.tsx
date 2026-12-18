@@ -199,12 +199,14 @@ export default function AD05Policy(props: Props) {
                   <table className="w-full min-w-[560px] text-[13px]">
                     <thead><tr className="text-[12px] text-muted">{['Transaction', 'Up to', 'Approver', 'Above that'].map(h => <th key={h} className="py-2 text-start font-medium">{h}</th>)}</tr></thead>
                     <tbody>{[
-                      ['Invoice discount', 'OMR 250.000', 'Finance Manager', 'GM'],
-                      ['Rate below minimum', '10%', 'Rental Manager', 'GM'],
+                      ['Invoice discount', `OMR ${cur.discountLimit.toFixed(3)}`, 'Finance Manager', 'GM'],
+                      ['Rate below minimum', `${cur.rateLimit}%`, 'Rental Manager', 'GM'],
                       ['Emergency purchase', `OMR ${Number(cur.emergencyLimit).toFixed(3)}`, 'Workshop Manager', 'GM'],
                       ['Write-off', `OMR ${Number(cur.writeOffLimit).toFixed(3)}`, 'Finance Manager', 'GM'],
                       ['Expense claim', `OMR ${Number(cur.expenseLimit).toFixed(3)}`, 'Receipt check only', 'Finance Manager'],
-                      ['Hire-in', `Margin ${cur.marginFloor}% or more`, 'No approval', 'Rental Manager'],
+                      ['Purchase order', `OMR ${cur.poLimit.toFixed(3)}`, 'Purchase / Store', 'GM'],
+                      ['Hire-in cost', `OMR ${cur.hireInLimit.toFixed(3)}`, 'Rental Manager', 'GM'],
+                      ['Hire-in margin', `${cur.marginFloor}% or more`, 'No approval', 'Rental Manager'],
                       ['Scrap disposal', 'Any amount', 'Store Manager, then GM', '—'],
                     ].map(r => <tr key={r[0]} className="border-t border-line"><td className="py-2.5 font-medium">{r[0]}</td><td className="tabular">{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>)}</tbody>
                   </table>

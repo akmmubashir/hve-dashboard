@@ -9,6 +9,8 @@ import { EXEC_COLOR } from '../../../shared/affa/rentalData'
 import { FORMAL, quoteTotals, STAGE_LABEL } from '../../../shared/affa/formalKit'
 import { useEnquiries } from '../../../shared/affa/enquiries'
 import type { FormalStage } from '../../../shared/affa/context'
+import { askContact, useContacts } from '../../../shared/affa/actions'
+import { useCustomers } from '../../../shared/affa/registry'
 
 type Props = Partial<typeof args>
 type Stage = 'Enquiry' | 'Quoted' | 'Awaiting approval' | 'Won' | 'Lost'
@@ -20,11 +22,17 @@ export default function R05EnquiriesQuotes(props: Props) {
   const re = ctx.role === 're'
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
-  const [sel, setSel] = useState<Enq | null>(null)
+  const [selId, setSelId] = useState<string | null>(null)
+  const setSel = (e: Enq | null) => setSelId(e?.id ?? null)
   const created = useEnquiries()
   const formal = formalRow(ctx.flags.formalStage, ctx.flags.formalDiscount)
-  const rows = [...(formal ? [formal] : []), ...(created as Enq[]), ...ENQ].filter(e => !re || e.exec === 'Ahmed Al Balushi')
+  const contacts = useContacts(), customers = useCustomers()
+  const rows = [...(formal ? [formal] : []), ...(created as Enq[]), ...ENQ].filter(e => !re || e.exec === 'Ahmed Al Balushi').map(e => {
+    const c = contacts.filter(x => x.id === e.id)
+    return c.length ? { ...e, overdue: false, follow: `Contacted ${c[0].when}`, log: [...e.log, ...c.map(x => [x.when, `${x.how} by ${x.by}: ${x.note}`] as [string, string]).reverse()] } : e
+  })
   const shown = rows.filter(e => filter === 'all' || (filter === 'overdue' ? e.overdue : e.stage === filter)).filter(e => !q || (e.id + e.customer + e.need).toLowerCase().includes(q.toLowerCase()))
+  const sel = rows.find(e => e.id === selId) ?? null
   const count = (s: F) => rows.filter(e => (s === 'overdue' ? e.overdue : e.stage === s)).length
 
   return (
@@ -38,11 +46,12 @@ export default function R05EnquiriesQuotes(props: Props) {
         <Card pad={false}>
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-6 sm:pb-4">
             <CountChips<F> value={filter} onChange={setFilter} items={[
-              { value: 'all', label: 'All open', count: rows.length },
+              { value: 'all', label: 'All', count: rows.length },
               { value: 'Enquiry', label: 'New', count: count('Enquiry') },
               { value: 'Quoted', label: 'Quoted', count: count('Quoted') },
               { value: 'Awaiting approval', label: 'Awaiting approval', count: count('Awaiting approval'), tone: 'warn' },
               { value: 'Won', label: 'Won', count: count('Won') },
+              { value: 'Lost', label: 'Lost', count: count('Lost') },
               { value: 'overdue', label: 'Follow-up overdue', count: count('overdue'), tone: 'alert' },
             ]} />
             <SearchBox value={q} onChange={setQ} placeholder="Enquiry, customer, machine" className="w-full sm:ms-auto sm:w-56" />
@@ -74,7 +83,7 @@ export default function R05EnquiriesQuotes(props: Props) {
 
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.id} · ${sel.customer}` : ''} sub={sel?.need}
         footer={sel && <>
-          <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Follow-up logged on ${sel.id}.`, 'info')}>Log follow-up</Button>
+          <Button icon={<Phone className="h-4 w-4" />} onClick={() => { const c = customers.find(x => x.name === sel.customer); askContact({ id: sel.id, name: c?.contact ?? sel.customer, phone: c?.phone, about: `${sel.id} · ${sel.customer} · ${sel.need}` }) }}>Log follow-up</Button>
           {sel.stage === 'Enquiry' && <Button variant="primary" onClick={() => ctx.navigate('R13')}>Create quote</Button>}
           {sel.stage === 'Quoted' && <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R13')}>Open quote</Button>}
           {sel.stage === 'Won' && <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R08', { focus: 'formal' })}>Open contract</Button>}
@@ -84,7 +93,7 @@ export default function R05EnquiriesQuotes(props: Props) {
           {sel.clash && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.clash}</div>}
           <Facts rows={[['Stage', <Pill key="s" tone={STAGE_TONE[sel.stage]}>{sel.stage}</Pill>], ['Dates', sel.dates], ['Site', sel.site], ['Quote value', sel.value ? `${omr(sel.value)} excl. VAT 5%` : 'Not quoted'], ['Owner', sel.exec], ['Next follow-up', sel.follow]]} />
           <ol className="space-y-2 text-[13px]">
-            {sel.log.map(([t, e]) => <li key={t} className="flex gap-3"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint" /><span className="tabular w-24 shrink-0 text-muted">{t}</span><span>{e}</span></li>)}
+            {sel.log.map(([t, e], i) => <li key={t + i} className="flex gap-3"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint" /><span className="tabular w-24 shrink-0 text-muted">{t}</span><span>{e}</span></li>)}
           </ol>
         </div>}
       </Drawer>
@@ -115,6 +124,6 @@ const ENQ: Enq[] = [
 /** ENQ-0418 / Q-0181, the formal rental of flow 8, shown with its live stage. */
 function formalRow(stage: FormalStage, discount: number): Enq | null {
   if (stage === 'none') return null
-  const st: Stage = stage === 'draft' || stage === 'rejected' ? 'Enquiry' : stage === 'withRm' || stage === 'withGm' ? 'Awaiting approval' : stage === 'approved' || stage === 'sent' ? 'Quoted' : 'Won'
+  const st: Stage = stage === 'lost' ? 'Lost' : stage === 'draft' || stage === 'rejected' ? 'Enquiry' : stage === 'withRm' || stage === 'withGm' ? 'Awaiting approval' : stage === 'approved' || stage === 'sent' ? 'Quoted' : 'Won'
   return { id: FORMAL.quote, customer: FORMAL.customer, need: 'Backhoe + road roller, 3 months', site: FORMAL.site, dates: '01 Feb – 30 Apr', stage: st, follow: STAGE_LABEL[stage], exec: FORMAL.exec, value: quoteTotals(discount).sub, log: [] }
 }

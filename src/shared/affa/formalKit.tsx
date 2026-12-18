@@ -4,6 +4,7 @@ import React from 'react'
 import { Check } from 'lucide-react'
 import { type FormalStage, formalAtLeast } from './context'
 import { omr } from './data'
+import { settingsStore } from './settings'
 
 export const FORMAL = {
   enquiry: 'ENQ-0418',
@@ -32,8 +33,8 @@ export const LINES: QuoteLine[] = [
 /** Transport: low-bed both ways for each machine. */
 export const TRANSPORT = LINES.length * 2 * 60
 
-/** RM approves every formal quote; a discount above the RM’s 10% limit also needs the GM (AD03 “Rate below minimum”). */
-export const RM_LIMIT = 10
+/** RM approves every formal quote; a discount above the RM’s limit also needs the GM (AD03 “Rate below minimum”). */
+export const rmLimit = () => settingsStore.get().rateLimit
 
 export function quoteTotals(discount: number) {
   const rental = LINES.reduce((a, l) => a + l.rate * FORMAL.months, 0)
@@ -44,11 +45,11 @@ export function quoteTotals(discount: number) {
 }
 
 export function approvalRoute(discount: number) {
-  return discount > RM_LIMIT ? ['Rental Manager', 'GM'] : ['Rental Manager']
+  return discount > rmLimit() ? ['Rental Manager', 'GM'] : ['Rental Manager']
 }
 
 export const STAGE_LABEL: Record<FormalStage, string> = {
-  none: 'Not started', draft: 'Quote draft', rejected: 'Returned for changes', withRm: 'With Rental Manager', withGm: 'With GM',
+  none: 'Not started', lost: 'Lost', draft: 'Quote draft', rejected: 'Returned for changes', withRm: 'With Rental Manager', withGm: 'With GM',
   approved: 'Approved — not sent', sent: 'Sent to customer', accepted: 'Accepted by customer', contract: 'Contract created', allocated: 'Allocated — ready to dispatch',
 }
 

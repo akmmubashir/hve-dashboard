@@ -21,6 +21,7 @@ import { usePeople, ROLE_NAMES } from './people'
 import { ORDER_ROWS } from './rentalData'
 import { useParts } from './parts'
 import { AssistantButton } from './assistant'
+import { ContactHost } from './actions'
 import { COMPANY_TREE, accessFor, canUse, homeScope, loadScope, saveScope, scopeLabel, type Scope } from './scope'
 
 type NavItem = { key: string; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; to?: ScreenKey; badge?: number; focus?: string }
@@ -210,7 +211,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
     const t = (b.textContent ?? '').trim(), v = b.dataset.variant
     const reads = /^(open|view|see|export|print|download|cancel|close|back|clear|next|previous|all|run|trace)/i.test(t)
     const writes = (v === 'primary' || v === 'danger' || v === 'success') || /^(new|add|edit|approve|reject|post|record|match|reconcile|send|lock|reopen|request|create|import|write|change|amend|replace|extend|cancel line|early return|return|dispose|log|run depreciation|upload|call)/i.test(t)
-    if (writes && !(reads && !/^(run dep|cancel line)/i.test(t))) { e.preventDefault(); e.stopPropagation(); ctx.toast('Auditors have read-only access. Ask the Finance Manager to make this change.', 'warn') }
+    if (writes && !(reads && !/^(run dep|cancel (line|draft))/i.test(t))) { e.preventDefault(); e.stopPropagation(); ctx.toast('Auditors have read-only access. Ask the Finance Manager to make this change.', 'warn') }
   } : undefined
   const activeKey = items.find(i => i.to === here && i.focus && i.focus === ctx.focus)?.key
     ?? (items.some(i => i.key === active && (!i.focus || i.to !== here || !ctx.focus)) ? active : items.find(i => i.to === here && !i.focus)?.key ?? active)
@@ -279,6 +280,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
         </main>
       </div>
       <Toast />
+      <ContactHost />
     </div>
   )
 }

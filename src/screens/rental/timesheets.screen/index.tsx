@@ -5,6 +5,7 @@ import { Card, Button, Status, Pill, Avatar, StateGate } from '../../../shared/a
 import { CountChips, SearchBox, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
+import { downloadCsv } from '../../../shared/affa/actions'
 import { useSettings } from '../../../shared/affa/settings'
 import { createStore, useStore } from '../../../shared/affa/store'
 
@@ -39,7 +40,7 @@ export default function R12Timesheets(props: Props) {
       <PageHeader
         title="Timesheets"
         sub={re ? 'Check operator sheets against meter photos, then forward to the Rental Manager' : 'Approving locks a sheet and sends its billable hours to the Finance billing queue'}
-        actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => ctx.toast(`Exported ${shown.length} timesheets.`, 'info')}>Export</Button>}
+        actions={<Button icon={<Download className="h-4 w-4" />} disabled={!shown.length} onClick={() => { downloadCsv('timesheets 20 Jan 2027', [['Sheet', 'Operator', 'Machine', 'Customer', 'Order', 'Date', 'Hours', 'Meter', 'Evidence', 'Status'], ...shown.map(t => [t.id, t.op, t.asset, t.customer, t.order, t.date, t.hours, t.meter, t.evidence, t.label ?? t.status])]); ctx.toast(`${shown.length} timesheets downloaded.`) }}>Export</Button>}
       />
       <StateGate state={state} emptyTitle="No timesheets this week" emptyText="Operator submissions from the field app land here as soon as they sync.">
         <Card pad={false}>

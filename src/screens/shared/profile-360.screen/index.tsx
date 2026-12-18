@@ -6,7 +6,7 @@ import { Facts } from '../../../shared/affa/rentalKit'
 import { useAffa, asker, type ScreenKey } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { useCustomers, customerStore, useSuppliers, supplierStore, upsert, CustomerFormModal, SupplierFormModal, type CustomerRec, type Supplier } from '../../../shared/affa/registry'
-import { usePeople, peopleStore, canManage, UserFormModal, ROLE_NAMES, ROLE_LIMIT, type Person } from '../../../shared/affa/people'
+import { usePeople, peopleStore, canManage, UserFormModal, ROLE_NAMES, roleLimit, type Person } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
 import { useMJobs, STAGE_LABEL, STAGE_TONE, fmtH } from '../../../shared/affa/mechanicJob'
 import { ORDER_ROWS, OPERATORS } from '../../../shared/affa/rentalData'
@@ -60,7 +60,7 @@ export default function CU01Profile(props: Props) {
       },
       actions: <>
         {ctx.role !== 'aud' && <Button icon={<Pencil className="h-4 w-4" />} onClick={() => setEdit({ c })}>Edit</Button>}
-        {c.credit === 'hold' && (ctx.role === 'fm' || ctx.role === 'gm') && <Button variant="success" onClick={() => { upsert(customerStore, { ...c, credit: 'watch' }); logAudit({ who: me.byKey, name: me.by, kind: 'approval', action: 'Released credit hold', rec: c.id, diff: `${omr(c.overdue)} still overdue` }); ctx.toast(`Credit hold on ${c.name} released. It stays on watch.`) }}>Release hold</Button>}
+        {c.credit === 'hold' && (ctx.role === 'fm' || ctx.role === 'gm') && <Button variant="success" onClick={() => { upsert(customerStore, { ...c, credit: 'watch' as const }); logAudit({ who: me.byKey, name: me.by, kind: 'approval', action: 'Released credit hold', rec: c.id, diff: `${omr(c.overdue)} still overdue` }); ctx.toast(`Credit hold on ${c.name} released. It stays on watch.`) }}>Release hold</Button>}
         <Button variant="primary" disabled={c.credit === 'hold' && st.creditBreach === 'block'} icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R16', { focus: `customer:${c.id}` })}>New rental</Button>
       </>,
     }
@@ -91,7 +91,7 @@ export default function CU01Profile(props: Props) {
       },
       actions: ctx.role !== 'aud' && <>
         <Button icon={<Pencil className="h-4 w-4" />} onClick={() => setEdit({ s })}>Edit</Button>
-        {s.status !== 'new' && <Button variant={blocked ? 'secondary' : 'danger'} icon={blocked ? <RotateCcw className="h-4 w-4" /> : <Ban className="h-4 w-4" />} onClick={() => { upsert(supplierStore, { ...s, status: blocked ? 'approved' : 'blocked' }); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: blocked ? 'Unblocked supplier' : 'Blocked supplier', rec: s.id, diff: s.name }); ctx.toast(blocked ? `${s.name} can receive orders again.` : `${s.name} blocked. No new orders can be sent.`, blocked ? 'success' : 'warn') }}>{blocked ? 'Unblock' : 'Block'}</Button>}
+        {s.status !== 'new' && <Button variant={blocked ? 'secondary' : 'danger'} icon={blocked ? <RotateCcw className="h-4 w-4" /> : <Ban className="h-4 w-4" />} onClick={() => { upsert(supplierStore, { ...s, status: blocked ? ('approved' as const) : ('blocked' as const) }); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: blocked ? 'Unblocked supplier' : 'Blocked supplier', rec: s.id, diff: s.name }); ctx.toast(blocked ? `${s.name} can receive orders again.` : `${s.name} blocked. No new orders can be sent.`, blocked ? 'success' : 'warn') }}>{blocked ? 'Unblock' : 'Block'}</Button>}
         <Button variant="primary" disabled={blocked || s.status === 'new'} onClick={() => ctx.navigate(s.kind === 'Equipment hire' ? 'R10' : 'P04')}>{s.kind === 'Equipment hire' ? 'Hire in' : 'Ask for a quote'}</Button>
       </>,
     }
@@ -112,7 +112,7 @@ export default function CU01Profile(props: Props) {
       ] : p.role === 'mech' ? [
         ['Open jobs', mine.filter(j => !['closed', 'declined'].includes(j.stage)).length || p.open, 'Assigned now', () => ctx.navigate('W05'), 'workshop'], ['Hours on jobs', mine.length ? fmtH(mine.reduce((a, j) => a + j.minutes, 0)) : '—', 'This month', undefined, 'rental'],
         ['Repeat faults', mine.filter(j => j.qcNote).length, 'Failed operator test', undefined, 'primary'], ['Skills', (p.trades ?? []).length, (p.trades ?? []).join(', ') || 'None recorded', undefined, 'fleet'],
-      ] : [['Approval limit', ROLE_LIMIT[p.role], 'From the role', undefined, 'primary'], ['Open items', p.open, 'Waiting on this person', undefined, 'workshop'], ['Last sign-in', p.last, p.branch === '—' ? 'All branches' : p.branch, undefined, 'fleet']],
+      ] : [['Approval limit', roleLimit(p.role), 'From the role', undefined, 'primary'], ['Open items', p.open, 'Waiting on this person', undefined, 'workshop'], ['Last sign-in', p.last, p.branch === '—' ? 'All branches' : p.branch, undefined, 'fleet']],
       tabs: {
         Overview: <Card><Facts rows={[['Email', p.email || '—'], ['Phone', p.phone || '—'], ['Works in', `${p.company}${p.branch !== '—' ? ` · ${p.branch}` : ''}`], ['Employment', p.employment === 'agency' ? 'Agency' : 'AFFA staff'], ['Salary', money ? 'Kept in the payroll service' : <Masked key="s" label="Salary" />], ['Signs in with', p.role === 'op' || p.role === 'mech' ? (st.fieldSignIn === 'pin' ? 'Phone and PIN' : 'Email and password') : 'Email and password']]} /></Card>,
         ...(p.role === 'op' ? { Certificates: <List empty="No certificates recorded." rows={(p.certs ?? op?.skills ?? []).map(c => ({ k: c, t: c, s: `Certified operator · licence ${p.licence ?? op?.licence ?? '—'}` }))} /> } : {}),

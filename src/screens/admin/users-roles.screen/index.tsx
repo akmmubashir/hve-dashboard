@@ -7,6 +7,7 @@ import { Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { usePeople, peopleStore, UserFormModal, DeactivateModal, FIELD_ROLES, ROLE_NAMES, type Person } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
+import { roleLimit } from '../../../shared/affa/rules'
 
 type Props = Partial<typeof args>
 
@@ -61,7 +62,7 @@ export default function AD02Users(props: Props) {
                     <td className="px-5">{u.title}</td>
                     <td className="px-5 text-[13px] text-muted">{u.company === 'All companies' ? 'All companies' : `${u.company.replace(' LLC', '')} · ${u.branch}`}</td>
                     <td className="px-5 text-[13px]">{FIELD_ROLES.includes(u.role) ? <span className="flex items-center gap-1.5"><Smartphone className="h-3.5 w-3.5 text-muted" />Field App</span> : <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 text-muted" />Web</span>}</td>
-                    <td className="tabular px-5 text-end">{u.limit}</td>
+                    <td className="tabular px-5 text-end">{roleLimit(u.role)}</td>
                     <td className="px-5 text-end">{u.open ? <CountLink n={u.open} onClick={() => ctx.navigate(u.role === 'mech' ? 'W03' : 'G04')} /> : <span className="text-muted">0</span>}</td>
                     <td className="tabular px-5 text-[13px] text-muted">{u.last}</td>
                     <td className="px-5"><StatusPill p={u} /></td>
@@ -88,7 +89,7 @@ export default function AD02Users(props: Props) {
           {sel.disabledReason && <p className="rounded-[12px] bg-page px-3 py-2 text-[13px] text-muted">{sel.disabledReason}</p>}
           <Facts rows={[
             ['Role', ROLE_NAMES[sel.role]], ['Company', sel.company], ['Branch', sel.branch], ['Mobile', sel.phone || '—'], ['Email', sel.email || '—'],
-            ['Approval limit', sel.limit],
+            ['Approval limit', roleLimit(sel.role)],
             ...(sel.role === 'op' ? [['Licence', `${sel.licence} · expires ${sel.licenceExpiry}`], ['Certified on', sel.certs?.join(', ')], ['Employment', sel.employment === 'agency' ? 'Agency / hired' : 'AFFA staff']] as [string, string][] : []),
             ...(sel.role === 'mech' ? [['Trades', sel.trades?.join(', ')], ['Grade', sel.grade]] as [string, string][] : []),
           ]} />

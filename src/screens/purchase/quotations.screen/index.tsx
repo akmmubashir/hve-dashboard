@@ -4,7 +4,11 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Pill, StateGate, Button, Segmented, Breadcrumbs, Field, inputCls } from '../../../shared/affa/ui'
 import { FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
-import { useSaved } from '../../../shared/affa/store'
+import { useStore } from '../../../shared/affa/store'
+import { awardStore, awardQuote } from '../../../shared/affa/purchase'
+import { useSettings } from '../../../shared/affa/settings'
+import { useSuppliers } from '../../../shared/affa/registry'
+import { askContact } from '../../../shared/affa/actions'
 import { omr } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -17,8 +21,9 @@ export default function P04Quotations(props: Props) {
   const [sel, setSel] = useState('RFQ-0061')
   const [pick, setPick] = useState<Record<string, string>>({})
   const [why, setWhy] = useState('')
-  const [awarded, setAwarded] = useSaved<string[]>('awardedRfq', [])
-  const rows = RFQS.map(r => (awarded.includes(r.id) ? { ...r, s: 'awarded' as const, po: 'PO-0220' } : r))
+  const awards = useStore(awardStore), suppliers = useSuppliers()
+  const { poLimit } = useSettings()
+  const rows = RFQS.map(r => (awards[r.id] ? { ...r, s: 'awarded' as const, po: awards[r.id].po, winner: awards[r.id].sup } : r))
   const shown = rows.filter(r => filter === 'all' || r.s === filter)
   const n = (s: F) => rows.filter(r => r.s === s).length
   const d = rows.find(r => r.id === sel) ?? rows[0]
@@ -70,13 +75,13 @@ export default function P04Quotations(props: Props) {
             {d.s === 'awarded' ? (
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-finance-tint px-4 py-3 text-[13px] text-finance-ink"><span>Awarded to <b>{d.winner ?? chosen}</b> — {d.po}.</span><Button size="sm" onClick={() => ctx.navigate('P06', { focus: d.po })}>Open {d.po}</Button></div>
             ) : d.s === 'awaiting' ? (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-[12px] text-muted">Compare once all suppliers quote, or the deadline passes.</p><Button icon={<Send className="h-4 w-4" />} onClick={() => ctx.toast(`Reminder sent to ${d.pendingFrom.join(', ')}.`, 'info')}>Remind suppliers</Button></div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-[12px] text-muted">Compare once all suppliers quote, or the deadline passes.</p><Button icon={<Send className="h-4 w-4" />} onClick={() => askContact({ id: d.id, name: d.pendingFrom[0], phone: suppliers.find(s => s.name === d.pendingFrom[0])?.phone, about: `${d.part} · quote due ${d.due}` })}>Chase {d.pendingFrom[0]}</Button></div>
             ) : (
               <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-                <Field label="Why this supplier" required hint={chosen && !d.quotes.find(q => q.s === chosen)?.best ? 'Not the best-fit quote — the rationale is kept on the PO.' : 'Emergency purchase above OMR 200.000 needs branch approval.'}>
+                <Field label="Why this supplier" required hint={chosen && !d.quotes.find(q => q.s === chosen)?.best ? 'Not the best-fit quote — the rationale is kept on the PO.' : `Orders above ${omr(poLimit)} go to the GM first.`}>
                   <input value={why} onChange={e => setWhy(e.target.value)} placeholder="e.g. genuine part, same-day delivery, blocks CT-2027-0142" className={inputCls} />
                 </Field>
-                <Button variant="primary" disabled={!chosen || !why.trim()} onClick={() => { setAwarded(a => [...a, d.id]); ctx.toast(`PO-0220 drafted with ${chosen} — sent to branch approval.`) }}>Award & create PO</Button>
+                <Button variant="primary" disabled={!chosen || !why.trim()} onClick={() => { const q = d.quotes.find(x => x.s === chosen)!; ctx.toast(awardQuote({ rfq: d.id, req: d.req, part: d.part, qty: d.qty, unit: q.price, sup: q.s, lead: q.lead, job: d.job, why: why.trim() }, ctx.role)); setWhy('') }}>Award & create PO</Button>
               </div>
             )}
           </Card>

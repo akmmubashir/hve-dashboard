@@ -5,6 +5,7 @@ import { Button, Field, inputCls, Modal, Pill, Segmented } from './ui'
 import { type Role } from './context'
 import { createStore, useStore, nextNo } from './store'
 import { useSettings } from './settings'
+import { roleLimit } from './rules'
 
 export type PersonRole = Role
 export type Person = {
@@ -24,9 +25,7 @@ export const ROLE_NAMES: Record<PersonRole, string> = {
   fm: 'Finance Manager', admin: 'Administrator', op: 'Operator', mech: 'Mechanic', aud: 'Auditor (read-only)',
 }
 /** Approval limits come from the role (Admin → Approval rules), never typed per user here. */
-export const ROLE_LIMIT: Record<PersonRole, string> = {
-  gm: 'OMR 50,000.000', rm: 'Rate −10%', re: '—', wm: 'OMR 200.000', ps: 'OMR 200.000', fm: 'OMR 250.000', admin: '—', op: '—', mech: '—', aud: '—',
-}
+export { roleLimit }
 export const FIELD_ROLES: PersonRole[] = ['op', 'mech']
 export const CERTS = ['Excavator', 'Backhoe', 'Mobile crane', 'Road roller', 'Forklift', 'Tar machine']
 export const TRADES = ['Hydraulics', 'Engines', 'Electrical', 'Cranes', 'Undercarriage', 'Welding', 'Tyres']
@@ -35,7 +34,7 @@ const BRANCHES: Record<string, string[]> = {
   'AFFA Logistics & Cranes LLC': ['Salalah'],
 }
 
-const P = (p: Omit<Person, 'limit' | 'title'> & { title?: string }): Person => ({ title: ROLE_NAMES[p.role], limit: ROLE_LIMIT[p.role], ...p })
+const P = (p: Omit<Person, 'limit' | 'title'> & { title?: string }): Person => ({ title: ROLE_NAMES[p.role], limit: roleLimit(p.role), ...p })
 const HE = 'AFFA Heavy Equipment LLC'
 const INITIAL: Person[] = [
   P({ id: 'U-001', key: 'nasser', name: 'Nasser Al Said', role: 'gm', company: 'All companies', branch: '—', email: 'nasser@affa.om', phone: '+968 9900 1001', status: 'active', last: 'Today 08:31', open: 7 }),
@@ -103,7 +102,7 @@ export function UserFormModal({ initial, fixedRole, onClose, onSaved }: { initia
     if (bad) return
     const base: Person = {
       ...(initial ?? { id: nextId(), key: '', last: 'Never', open: 0, status: st.secondAdmin ? 'draft' : 'invited' }),
-      name: name.trim(), role, title: role === 'mech' ? (grade === 'Senior' ? 'Senior mechanic' : grade) : ROLE_NAMES[role], limit: ROLE_LIMIT[role],
+      name: name.trim(), role, title: role === 'mech' ? (grade === 'Senior' ? 'Senior mechanic' : grade) : ROLE_NAMES[role], limit: roleLimit(role),
       company, branch, phone: phone.trim(), email: email.trim(),
       licence: role === 'op' ? licence.trim() : undefined, licenceExpiry: role === 'op' ? expiry.trim() : undefined, certs: role === 'op' ? certs : undefined, employment: role === 'op' ? employment : undefined,
       trades: role === 'mech' ? trades : undefined, grade: role === 'mech' ? grade : undefined,
@@ -162,7 +161,7 @@ export function UserFormModal({ initial, fixedRole, onClose, onSaved }: { initia
 
         <div className="grid grid-cols-2 gap-2 rounded-[12px] bg-page p-3 text-[13px]">
           <div><p className="text-[12px] text-muted">Signs in with</p><p className="font-medium">{field ? (st.fieldSignIn === 'pin' ? 'Field App · phone + PIN' : 'Field App · email') : 'Web · email + password'}</p></div>
-          <div><p className="text-[12px] text-muted">Approval limit (from role)</p><p className="font-medium">{ROLE_LIMIT[role]}</p></div>
+          <div><p className="text-[12px] text-muted">Approval limit (from role)</p><p className="font-medium">{roleLimit(role)}</p></div>
         </div>
         <p className="flex gap-2 text-[12px] text-muted"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{field ? 'Field staff only see their own jobs, timesheets and issues. Costs and rates are hidden for their role.' : 'Screens and menus follow the role; nobody can approve their own request.'}</p>
       </div>
