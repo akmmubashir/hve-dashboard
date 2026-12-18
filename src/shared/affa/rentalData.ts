@@ -27,6 +27,8 @@ export type Customer = {
   limit: number; used: number; overdue: number; since: string; exec: string
   /** Another rental firm that re-hires AFFA machines to its own end users. */
   trade?: boolean
+  /** Where the customer works: governorate, wilayat, and the sites machines have gone to. */
+  gov?: string; wilayat?: string; sites?: { name: string; gov: string; wilayat: string }[]
 }
 
 export const CUSTOMERS: Customer[] = [

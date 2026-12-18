@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ThemeToggle } from './theme'
+import { InstallButton } from './pwa'
 import { ArrowLeft, CloudOff, Cloud, Languages, CircleCheck, Minus, Plus } from 'lucide-react'
 import { Avatar } from './ui'
 import { IMG } from './data'
@@ -56,14 +57,14 @@ export function MobileShell({ title, sub, back, onBack, children, footer }: { ti
   const ar = m.lang === 'ar'
   const [menu, setMenu] = React.useState(false)
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="mx-auto flex h-screen w-full max-w-[520px] flex-col bg-page text-ink">
+    <div dir={ar ? 'rtl' : 'ltr'} className="mx-auto flex h-dvh w-full max-w-[520px] flex-col bg-page text-ink">
       <header className="shrink-0 bg-card px-4 pb-3 pt-4 shadow-[0_1px_0_var(--color-line)]">
         <div className="flex items-center gap-3">
           {back || onBack ? (
             <button onClick={onBack ?? m.back} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-page"><ArrowLeft className="h-5 w-5 rtl:rotate-180" /></button>
           ) : <div className="relative">
             <button onClick={() => setMenu(!menu)} aria-label="Account" className="block rounded-full"><Avatar who={m.me?.key || undefined} name={m.me?.name ?? 'Sunil Thomas'} size={44} /></button>
-            {menu && <div className="absolute start-0 top-12 z-30 w-56 rounded-[14px] border border-line bg-card p-2 shadow-xl"><p className="px-3 py-2 text-[14px]"><b>{m.me?.name}</b><span className="block text-muted">{m.me?.phone}</span></p><button onClick={m.signOut} className="flex min-h-12 w-full items-center rounded-[10px] px-3 text-[15px] font-semibold text-alert hover:bg-page">Sign out</button></div>}
+            {menu && <div className="absolute start-0 top-12 z-30 w-56 rounded-[14px] border border-line bg-card p-2 shadow-xl"><p className="px-3 py-2 text-[14px]"><b>{m.me?.name}</b><span className="block text-muted">{m.me?.phone}</span></p><InstallButton className="flex min-h-12 w-full items-center gap-2 rounded-[10px] px-3 text-[15px] font-semibold text-primary hover:bg-page" /><button onClick={m.signOut} className="flex min-h-12 w-full items-center rounded-[10px] px-3 text-[15px] font-semibold text-alert hover:bg-page">Sign out</button></div>}
           </div>}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[20px] font-bold leading-6">{title}</h1>

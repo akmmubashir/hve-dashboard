@@ -77,3 +77,21 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - Colours come from one set of tokens, so every screen switches together. A contrast check over every sidebar page of all 10 roles found no unreadable text in night mode (one amber avatar letter at 2.9:1).
 - Dashboard headline figures no longer get cut off ("OMR 85,400...."); they shrink to fit the card.
 - Re-run after the change: type check and build clean, 68 of 68 flows pass (one run showed 67, a timing slip; the repeat passed).
+
+## Look and feel like the reference design, shadcn/ui, speed
+
+- Buttons, cards, labels, progress bars and pop-up windows are now built on shadcn/ui (Radix) components in `src/components/ui`, so every screen picks up the new rounded, soft-shadow look. Pop-ups now trap the keyboard and close with Esc.
+- The General Manager, Finance and Rental dashboards open with a big green card (one number, one curve, tap a month) and a white "one figure, one button" card, like the reference.
+- Active menu item is a solid green pill. Cards are rounder with softer shadows, in both day and night mode.
+- Speed: every screen loads on demand and is fetched quietly in the background after the first page. First-load script fell from 847 kB to about 80 kB (plus cached library files). Fonts no longer block the first paint.
+- Re-run: type check and build clean, 68 of 68 flows pass.
+
+## Installable app, search lists, mechanic flow, every screen size
+
+- **Installable (PWA):** manifest and icons for the office app and the phone app, an install button in the account menu, a service worker that saves the app so it opens with no signal, and a "You are offline" bar. Checked on a production build: after one visit the app reloads and moves between pages with the network off. First visit still needs a connection, and the service worker only runs in the built app, not in the dev server.
+- **Search lists everywhere:** all 57 drop-down lists are now tap-to-open lists, with a search box when there are 6 or more choices (customers, machines, parts, mechanics, accounts). Customers have a Governorate and Wilayat list (all 11 governorates) and a list of work sites. Booking a direct hire or a quote picks the customer from a searchable list, then a site from that customer's sites, or adds a new site with governorate and wilayat.
+- **Mechanic flow:** new setting "Who gives a fault to a mechanic" (Policy settings → Workshop). Manual: the Workshop Manager chooses. Automatic: the system gives it to the mechanic with the least open work and the manager only confirms or changes it. Jobs not yet started can be given to someone else. Operators get a start-of-day check (7 items, problems go to the Workshop) on the office screen and the phone. Failed operator tests still go back to the mechanic for rework.
+- **Every screen size:** checked all pages of all 10 roles at 320, 360, 768, 1024 and 1440 px wide: no sideways scrolling anywhere. Phone top bar now has a search button instead of a squeezed box.
+- **Dashboards:** Workshop and Purchase now open with the same big card as the GM, Finance and Rental dashboards.
+- **Results:** 73 of 73 flows pass (5 new), the button-by-button crawl found no crashes, type check and build clean.
+- **Not done:** real phone and iPad testing, install on iOS (Add to Home Screen should work but is untested), push notifications, and storing data on a server.

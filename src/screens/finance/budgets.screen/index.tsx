@@ -6,6 +6,7 @@ import { budgetStore } from '../../../shared/affa/financeStores'
 import { raise, useApprovals } from '../../../shared/affa/approvals'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, CountTabs, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 
@@ -87,7 +88,7 @@ function TransferModal({ to, from, onClose, onSend }: { to: Line; from: Line[]; 
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="success" onClick={() => { setTried(true); if (!bad && why.trim()) onSend(src, n, why.trim()) }}>Send to GM</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Take it from" required><select value={src} onChange={e => setSrc(e.target.value)} className={inputCls}>{from.map(l => <option key={l.name} value={l.name}>{l.name} · {omr(l.budget - l.actual)} left</option>)}</select></Field>
+          <Field label="Take it from" required><Select value={src} onChange={e => setSrc(e.target.value)} className={inputCls}>{from.map(l => <option key={l.name} value={l.name}>{l.name} · {omr(l.budget - l.actual)} left</option>)}</Select></Field>
           <Field label="Amount (OMR)" required error={tried ? bad : undefined}><input value={amt} onChange={e => setAmt(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
         </div>
         <Field label="Reason" required error={tried && !why.trim() ? 'Say why the line is over.' : undefined}><textarea value={why} onChange={e => setWhy(e.target.value)} className={`${inputCls} h-20 py-2`} /></Field>

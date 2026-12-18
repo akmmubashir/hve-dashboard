@@ -11,6 +11,9 @@ import { useStore } from '../../../shared/affa/store'
 import { lostStore } from '../../../shared/affa/rentalStores'
 import { logAudit } from '../../../shared/affa/auditLog'
 import { FORMAL, LINES, TRANSPORT, rmLimit, quoteTotals, approvalRoute, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
+import { Select } from '../../../components/ui/select'
+import { SitePicker } from '../../../shared/affa/sites'
+import { useCustomers } from '../../../shared/affa/registry'
 
 type Props = Partial<typeof args>
 
@@ -18,6 +21,9 @@ type Props = Partial<typeof args>
 export default function R13FormalQuote(props: Props) {
   const { state } = { ...args, ...props }
   const ctx = useAffa()
+  const custList = useCustomers()
+  const [fqCust, setFqCust] = useState(() => custList.find(c => c.name === FORMAL.customer)?.id ?? custList[0]?.id ?? '')
+  const [fqSite, setFqSite] = useState('')
   const stage = ctx.flags.formalStage
   const discount = ctx.flags.formalDiscount
   const setStage = (s: typeof stage) => ctx.setFlag('formalStage', s)
@@ -82,11 +88,11 @@ export default function R13FormalQuote(props: Props) {
                 <Field label="Customer" required>
                   <div className="relative">
                     <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                    <input defaultValue={FORMAL.customer} disabled={!editable} className={`${inputCls} ps-9 pe-28`} />
+                    <Select value={fqCust} disabled={!editable} aria-label="Customer" searchable onChange={e => { setFqCust(e.target.value); setFqSite('') }} className={`${inputCls} ps-9 pe-28`}>{custList.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
                     <span className="absolute end-2 top-1/2 -translate-y-1/2"><Pill tone="green" icon={<ShieldCheck className="h-3 w-3" />}>Credit OK</Pill></span>
                   </div>
                 </Field>
-                <Field label="Site" required><input defaultValue={FORMAL.site} disabled={!editable} className={inputCls} /></Field>
+                <SitePicker customerId={fqCust} value={fqSite || FORMAL.site} disabled={!editable} onChange={v => setFqSite(v)} />
                 <Field label="Contact name" required><input defaultValue={FORMAL.contact} disabled={!editable} className={inputCls} /></Field>
                 <Field label="Contact email" required><input defaultValue={FORMAL.email} disabled={!editable} className={inputCls} /></Field>
                 <Field label="From" required><div className="relative"><CalendarDays className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" /><input defaultValue={`${FORMAL.from} · 07:00`} disabled={!editable} className={`${inputCls} ps-9`} /></div></Field>
@@ -125,9 +131,9 @@ export default function R13FormalQuote(props: Props) {
                   </div>
                 </Field>
                 <Field label="Terms shown on quote">
-                  <select disabled={!editable} defaultValue="Monthly in advance · 30 days" className={inputCls}>
+                  <Select disabled={!editable} defaultValue="Monthly in advance · 30 days" className={inputCls}>
                     {['Monthly in advance · 30 days', 'Monthly in arrears · 30 days', 'Fortnightly · 15 days'].map(o => <option key={o}>{o}</option>)}
-                  </select>
+                  </Select>
                 </Field>
               </div>
               <ul className="mt-4 space-y-1 text-[12px] text-muted">
@@ -227,7 +233,7 @@ function DeclinedModal({ onClose, onSave }: { onClose: () => void; onSave: (reas
   return (
     <Modal open onClose={onClose} title="Customer declined" sub={`${FORMAL.quote} · ${FORMAL.customer}`} footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={() => { setTried(true); if (reason && (reason !== 'Other' || note.trim())) onSave(reason, note.trim()) }}>Mark as lost</Button></>}>
       <div className="space-y-4">
-        <Field label="Reason" required error={tried && !reason ? 'Pick the reason the customer gave.' : undefined}><select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}><option value="">Choose a reason</option>{REASONS.map(r => <option key={r}>{r}</option>)}</select></Field>
+        <Field label="Reason" required error={tried && !reason ? 'Pick the reason the customer gave.' : undefined}><Select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}><option value="">Choose a reason</option>{REASONS.map(r => <option key={r}>{r}</option>)}</Select></Field>
         <Field label="Note" required={reason === 'Other'} error={tried && reason === 'Other' && !note.trim() ? 'Say what the reason was.' : undefined}><textarea value={note} onChange={e => setNote(e.target.value)} className={`${inputCls} h-20 py-2`} /></Field>
       </div>
     </Modal>

@@ -5,6 +5,7 @@ import { useAffa, ROLE_LABEL, type Role } from '../../../shared/affa/context'
 import { Avatar } from '../../../shared/affa/ui'
 import { ThemeToggle } from '../../../shared/affa/theme'
 import { COMPANY_TREE, homeScope, saveScope, type Scope } from '../../../shared/affa/scope'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args> & { onSignIn?: (role: Role) => void }
 
@@ -41,8 +42,8 @@ export default function Login(props: Props) {
   }
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-screen w-full bg-page text-ink">
-      <div className="mx-auto grid min-h-screen w-full max-w-[1280px] lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+    <div dir={ar ? 'rtl' : 'ltr'} className="min-h-dvh w-full bg-page text-ink">
+      <div className="mx-auto grid min-h-dvh w-full max-w-[1280px] lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         {/* Sign-in form */}
         <section className="flex flex-col border-line bg-card px-6 py-8 sm:px-10 lg:border-e">
           <div className="flex items-center justify-between gap-3">
@@ -89,9 +90,9 @@ export default function Login(props: Props) {
                 <span className="mb-1.5 block text-[12px] font-medium text-muted">{ar ? 'الشركة' : 'Company'}</span>
                 <span className="relative block">
                   <Building2 className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                  <select value={company} onChange={e => setCompany(e.target.value)} className={`${inputBase} appearance-none ps-9`}>
+                  <Select value={company} onChange={e => setCompany(e.target.value)} className={`${inputBase} appearance-none ps-9`}>
                     {COMPANY_TREE.map(c => <option key={c.company} value={c.company}>{c.company} — {c.branches.join(', ')}</option>)}
-                  </select>
+                  </Select>
                 </span>
                 <span className="mt-1 block text-[12px] text-muted">{ar ? 'يمكنك التبديل لاحقاً من الشريط العلوي.' : 'You can switch later from the top bar, within your access.'}</span>
               </label>

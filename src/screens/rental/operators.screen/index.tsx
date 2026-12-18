@@ -10,6 +10,7 @@ import { askContact } from '../../../shared/affa/actions'
 import { OPERATORS, OP_COLOR, type Operator } from '../../../shared/affa/rentalData'
 import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
 import { useSettings, APPROVER } from '../../../shared/affa/settings'
+import { Select } from '../../../components/ui/select'
 
 type Change = { c: Record<string, Partial<Operator>>; req?: string }
 /** Operator changes, oldest first. One that needs approval applies only once it is approved. */
@@ -144,7 +145,7 @@ function ChangeOperator({ from, ops, onClose, onDone }: { from: Operator; ops: O
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Reason" required>
-            <select value={reason} onChange={e => setReason(e.target.value as (typeof REASONS)[number])} className={inputCls}>{REASONS.map(r => <option key={r}>{r}</option>)}</select>
+            <Select value={reason} onChange={e => setReason(e.target.value as (typeof REASONS)[number])} className={inputCls}>{REASONS.map(r => <option key={r}>{r}</option>)}</Select>
           </Field>
           <div>
             <p className="mb-1.5 text-[12px] font-medium text-muted">For</p>

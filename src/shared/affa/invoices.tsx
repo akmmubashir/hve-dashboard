@@ -10,6 +10,7 @@ import { postJournal, postingBlocked } from './books'
 import { raise, useApprovals } from './approvals'
 import { logAudit } from './auditLog'
 import { Attach } from './registry'
+import { Select } from '../../components/ui/select'
 
 /** g: draft | approval | posted | overdue | paid | credit | cancelled. `against`: the invoice a credit note reduces. */
 export type Inv = { id: string; c: string; contract: string; date: string; due: string; amt: number; s: string; g: string; note: string; lines: [string, number][]; against?: string; req?: string }
@@ -105,7 +106,7 @@ export function CreditNoteModal({ inv, list, onClose }: { inv: Inv; list: Inv[];
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Amount ex VAT (OMR)" required error={tried ? errs.amt : undefined}><input value={amt} onChange={e => setAmt(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
-          <Field label="Reason" required error={tried ? errs.reason : undefined}><select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}><option value="">Choose…</option>{REASONS.map(r => <option key={r}>{r}</option>)}</select></Field>
+          <Field label="Reason" required error={tried ? errs.reason : undefined}><Select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}><option value="">Choose…</option>{REASONS.map(r => <option key={r}>{r}</option>)}</Select></Field>
         </div>
         <Field label="Evidence" required error={tried ? errs.file : undefined}><Attach on={file} onClick={() => setFile(f => !f)} label="Attach report or customer email" done="Evidence attached" /></Field>
         {n > 0 && <p className="tabular flex gap-2 rounded-[12px] bg-page px-3 py-2.5 text-[13px]"><Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" />{omr(n)} + VAT {omr(vatOf(n))} = {omr(r3(n + vatOf(n)))} less to collect.{over ? ` Above your ${omr(lim)} limit, so the GM decides.` : ''}</p>}

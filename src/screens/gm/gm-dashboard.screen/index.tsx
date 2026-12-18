@@ -7,6 +7,7 @@ import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, Thumb, Bar, Avatar, Modal } from '../../../shared/affa/ui'
 import { AreaChart, Donut, MiniCalendar } from '../../../shared/affa/charts'
 import { useAffa } from '../../../shared/affa/context'
+import { HeroCard, FigureCard } from '../../../shared/affa/hero'
 import { omr, omrK, IMG } from '../../../shared/affa/data'
 import { settingsStore } from '../../../shared/affa/settings'
 
@@ -29,10 +30,12 @@ export default function G06GMDashboard(props: Props) {
       <StateGate state={state}>
         <div className="grid gap-6 min-[1360px]:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-              <KpiCard tint="rental" icon={<TrendingUp className="h-5 w-5" />} label="Revenue recognized" value={omr(85400)} basis="Jan 2027 · Recognized" delta={6.1} spark={[68, 71, 70, 74, 76, 73, 78, 80, 79, 82, 80.5, 85.4]} onClick={() => ctx.navigate('F01', { focus: 'revenue' })} />
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+              <HeroCard title="Group revenue" sub="Last 12 months · OMR thousands · tap a month" value={omr(85400)} note="This month so far · 6.1% above last month" labels={["Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan"]} data={[68, 71, 70, 74, 76, 73, 78, 80, 79, 82, 80.5, 85.4]} format={v => v.toFixed(1) + 'K'} onOpen={() => ctx.navigate('F01', { focus: 'revenue' })} />
+              <FigureCard title="Profit this month" value={omr(23250)} note="After all costs, 27.2% of revenue" action="See the details" onAction={() => ctx.navigate('F01', { focus: 'profit' })} />
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-3">
               <KpiCard tint="workshop" icon={<Wallet className="h-5 w-5" />} label="Costs" value={omr(62150)} basis="Jan 2027 · Recognized" delta={3.2} deltaGood="down" spark={[55, 56, 57, 58, 59, 58, 60, 61, 60, 61, 60.2, 62.15]} onClick={() => ctx.navigate('F01', { focus: 'costs' })} />
-              <KpiCard tint="finance" icon={<PiggyBank className="h-5 w-5" />} label="Operating profit" value={omr(23250)} basis="27.2% margin · Recognized" delta={14.0} spark={[13, 15, 13, 16, 17, 15, 18, 19, 19, 21, 20.3, 23.25]} onClick={() => ctx.navigate('F01', { focus: 'profit' })} />
               <KpiCard tint="fleet" icon={<Landmark className="h-5 w-5" />} label="Cash & bank" value={omr(41900)} basis="Balance at 20 Jan 2027 · 4 accounts" delta={-2.4} spark={[44, 43, 45, 46, 44, 43, 42.9, 42.5, 43.1, 42.8, 42.9, 41.9]} onClick={() => ctx.navigate('F01', { focus: 'cash' })} />
               <KpiCard tint="alert" icon={<AlarmClock className="h-5 w-5" />} label="Receivables overdue" value={omr(18300)} basis="Invoiced, past due · 11 customers" delta={9.8} deltaGood="down" spark={[12, 13, 13.5, 14, 15, 15.2, 16, 15.8, 16.4, 17, 16.7, 18.3]} onClick={() => ctx.navigate('F01', { focus: 'overdue' })} />
             </div>

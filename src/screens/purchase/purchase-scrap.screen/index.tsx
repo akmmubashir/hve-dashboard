@@ -1,3 +1,4 @@
+import { HeroCard, FigureCard } from '../../../shared/affa/hero'
 import React, { useState } from 'react'
 import { FileSearch, ShoppingCart, PackageOpen, PackageMinus, BadgeCheck, Flame, Star, Recycle, Weight, SearchCheck, Tag, HandCoins, TriangleAlert, Check, Award } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
@@ -37,6 +38,10 @@ export default function P01Purchase(props: Props) {
       <StateGate state={state}>
         {view === 'purchase' ? (
           <>
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+              <HeroCard title="Spend on purchase orders" sub="Last 8 weeks · OMR thousands · tap a week" value="OMR 9.6K" note="This week so far" labels={['W48', 'W49', 'W50', 'W51', 'W52', 'W1', 'W2', 'W3']} data={[6.2, 7.1, 5.4, 8.8, 7.9, 6.5, 8.1, 9.6]} format={v => v.toFixed(1) + 'K'} onOpen={() => ctx.navigate('P06')} />
+              <FigureCard title="Open requisitions" value={req ? '4' : '3'} note={req ? '2 are urgent today' : '1 is urgent today'} action="Open requisitions" onAction={() => ctx.navigate('P02')} tone="workshop" />
+            </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-5">
               <KpiCard tint="workshop" icon={<FileSearch className="h-5 w-5" />} label="Open requisitions" value={req ? '4' : '3'} basis={req ? '2 urgent today' : '1 urgent today'} onClick={() => ctx.navigate('P02', { tab: 'blocking' })} />
               <KpiCard tint="workshop" icon={<ShoppingCart className="h-5 w-5" />} label="Open purchase orders" value={openPos.length} basis={`${omr(openPos.reduce((a, p) => a + p.value, 0))} committed · Estimated`} onClick={() => ctx.navigate('P06', { tab: 'open' })} />

@@ -1,75 +1,75 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
-import G06GMDashboard from '../screens/gm/gm-dashboard.screen'
-import R01RentalDashboard from '../screens/rental/rental-dashboard.screen'
-import R04MyWork from '../screens/rental/my-work.screen'
-import R16DirectHire from '../screens/rental/new-rental-direct-hire.screen'
-import R19Contract360 from '../screens/rental/contract-360.screen'
-import R24DualClosure from '../screens/rental/dual-closure.screen'
-import R02Team from '../screens/rental/rental-team.screen'
-import R05Enquiries from '../screens/rental/enquiries-quotes.screen'
-import R08Orders from '../screens/rental/orders-contracts.screen'
-import R10Calendar from '../screens/rental/allocation-calendar.screen'
-import R11Operators from '../screens/rental/operators.screen'
-import R12Timesheets from '../screens/rental/timesheets.screen'
-import R20Returns from '../screens/rental/returns.screen'
-import R22Billing from '../screens/rental/billing-exceptions.screen'
-import R03Customers from '../screens/rental/customers.screen'
-import R14Dispatch from '../screens/rental/dispatch.screen'
-import R15Meter from '../screens/rental/meter-readings.screen'
-import R13FormalQuote from '../screens/rental/formal-quote.screen'
-import R18ContractBuilder from '../screens/rental/contract-builder.screen'
-import W01Workshop from '../screens/workshop/workshop-job-board.screen'
-import W03JobBoard from '../screens/workshop/job-board.screen'
-import W14JobCard from '../screens/workshop/job-card-quality-check.screen'
-import P01Purchase from '../screens/purchase/purchase-scrap.screen'
-import F01Finance from '../screens/finance/finance-dashboard.screen'
-import F10Amendment from '../screens/finance/invoice-amendment.screen'
-import V01Vehicle from '../screens/gm/vehicle-360.screen'
-import AD05Policy from '../screens/admin/policy-settings.screen'
-import W05Mechanics from '../screens/workshop/mechanics.screen'
-import W08History from '../screens/workshop/vehicle-history.screen'
-import W10PM from '../screens/workshop/preventive-maintenance.screen'
-import P02Requisitions from '../screens/purchase/requisitions.screen'
-import P04Quotations from '../screens/purchase/quotations.screen'
-import P06PurchaseOrders from '../screens/purchase/purchase-orders.screen'
-import P08GoodsReceived from '../screens/purchase/goods-received.screen'
-import ST01Stock from '../screens/purchase/stock-spare-parts.screen'
-import ST05Transfers from '../screens/purchase/transfers.screen'
-import S02Scrap from '../screens/purchase/scrap-inventory.screen'
-import F02Billing from '../screens/finance/billing-queue.screen'
-import F03Invoices from '../screens/finance/invoices.screen'
-import F04Receivables from '../screens/finance/receivables.screen'
-import F05Payables from '../screens/finance/payables.screen'
-import F06CashBank from '../screens/finance/cash-bank.screen'
-import F07Ledger from '../screens/finance/ledger.screen'
-import F08Assets from '../screens/finance/fixed-assets.screen'
-import F09Tax from '../screens/finance/tax-oman-vat.screen'
-import F11Budgets from '../screens/finance/budgets.screen'
-import F12Reports from '../screens/finance/reports.screen'
-import F13Close from '../screens/finance/period-close.screen'
-import G02Companies from '../screens/gm/companies-branches.screen'
-import G03Fleet from '../screens/gm/fleet.screen'
-import G04Approvals from '../screens/gm/approvals.screen'
-import G05Risks from '../screens/gm/risks.screen'
-import AD02Users from '../screens/admin/users-roles.screen'
-import AD03Rules from '../screens/admin/approval-rules.screen'
-import AD04Master from '../screens/admin/master-data-rates.screen'
-import AD06Audit from '../screens/admin/audit.screen'
-import AD07Migration from '../screens/admin/migration-status.screen'
-import OP01OperatorHome from '../screens/field/operator-home.screen'
-import MC01MechanicHome from '../screens/field/mechanic-home.screen'
-import MC02MechanicWork from '../screens/field/mechanic-work.screen'
-import CU01Profile360 from '../screens/shared/profile-360.screen'
-import G07Profitability from '../screens/gm/profitability.screen'
-import W09FleetHealth from '../screens/workshop/fleet-health.screen'
-import P09Suppliers from '../screens/purchase/suppliers.screen'
-import ST06StockCount from '../screens/purchase/stock-count.screen'
-import F14Payroll from '../screens/finance/payroll.screen'
-import F15Expenses from '../screens/finance/expense-claims.screen'
-import Login from '../screens/auth/login.screen'
-import Profile from '../screens/auth/profile.screen'
+const G06GMDashboard = lazy(() => import('../screens/gm/gm-dashboard.screen'))
+const R01RentalDashboard = lazy(() => import('../screens/rental/rental-dashboard.screen'))
+const R04MyWork = lazy(() => import('../screens/rental/my-work.screen'))
+const R16DirectHire = lazy(() => import('../screens/rental/new-rental-direct-hire.screen'))
+const R19Contract360 = lazy(() => import('../screens/rental/contract-360.screen'))
+const R24DualClosure = lazy(() => import('../screens/rental/dual-closure.screen'))
+const R02Team = lazy(() => import('../screens/rental/rental-team.screen'))
+const R05Enquiries = lazy(() => import('../screens/rental/enquiries-quotes.screen'))
+const R08Orders = lazy(() => import('../screens/rental/orders-contracts.screen'))
+const R10Calendar = lazy(() => import('../screens/rental/allocation-calendar.screen'))
+const R11Operators = lazy(() => import('../screens/rental/operators.screen'))
+const R12Timesheets = lazy(() => import('../screens/rental/timesheets.screen'))
+const R20Returns = lazy(() => import('../screens/rental/returns.screen'))
+const R22Billing = lazy(() => import('../screens/rental/billing-exceptions.screen'))
+const R03Customers = lazy(() => import('../screens/rental/customers.screen'))
+const R14Dispatch = lazy(() => import('../screens/rental/dispatch.screen'))
+const R15Meter = lazy(() => import('../screens/rental/meter-readings.screen'))
+const R13FormalQuote = lazy(() => import('../screens/rental/formal-quote.screen'))
+const R18ContractBuilder = lazy(() => import('../screens/rental/contract-builder.screen'))
+const W01Workshop = lazy(() => import('../screens/workshop/workshop-job-board.screen'))
+const W03JobBoard = lazy(() => import('../screens/workshop/job-board.screen'))
+const W14JobCard = lazy(() => import('../screens/workshop/job-card-quality-check.screen'))
+const P01Purchase = lazy(() => import('../screens/purchase/purchase-scrap.screen'))
+const F01Finance = lazy(() => import('../screens/finance/finance-dashboard.screen'))
+const F10Amendment = lazy(() => import('../screens/finance/invoice-amendment.screen'))
+const V01Vehicle = lazy(() => import('../screens/gm/vehicle-360.screen'))
+const AD05Policy = lazy(() => import('../screens/admin/policy-settings.screen'))
+const W05Mechanics = lazy(() => import('../screens/workshop/mechanics.screen'))
+const W08History = lazy(() => import('../screens/workshop/vehicle-history.screen'))
+const W10PM = lazy(() => import('../screens/workshop/preventive-maintenance.screen'))
+const P02Requisitions = lazy(() => import('../screens/purchase/requisitions.screen'))
+const P04Quotations = lazy(() => import('../screens/purchase/quotations.screen'))
+const P06PurchaseOrders = lazy(() => import('../screens/purchase/purchase-orders.screen'))
+const P08GoodsReceived = lazy(() => import('../screens/purchase/goods-received.screen'))
+const ST01Stock = lazy(() => import('../screens/purchase/stock-spare-parts.screen'))
+const ST05Transfers = lazy(() => import('../screens/purchase/transfers.screen'))
+const S02Scrap = lazy(() => import('../screens/purchase/scrap-inventory.screen'))
+const F02Billing = lazy(() => import('../screens/finance/billing-queue.screen'))
+const F03Invoices = lazy(() => import('../screens/finance/invoices.screen'))
+const F04Receivables = lazy(() => import('../screens/finance/receivables.screen'))
+const F05Payables = lazy(() => import('../screens/finance/payables.screen'))
+const F06CashBank = lazy(() => import('../screens/finance/cash-bank.screen'))
+const F07Ledger = lazy(() => import('../screens/finance/ledger.screen'))
+const F08Assets = lazy(() => import('../screens/finance/fixed-assets.screen'))
+const F09Tax = lazy(() => import('../screens/finance/tax-oman-vat.screen'))
+const F11Budgets = lazy(() => import('../screens/finance/budgets.screen'))
+const F12Reports = lazy(() => import('../screens/finance/reports.screen'))
+const F13Close = lazy(() => import('../screens/finance/period-close.screen'))
+const G02Companies = lazy(() => import('../screens/gm/companies-branches.screen'))
+const G03Fleet = lazy(() => import('../screens/gm/fleet.screen'))
+const G04Approvals = lazy(() => import('../screens/gm/approvals.screen'))
+const G05Risks = lazy(() => import('../screens/gm/risks.screen'))
+const AD02Users = lazy(() => import('../screens/admin/users-roles.screen'))
+const AD03Rules = lazy(() => import('../screens/admin/approval-rules.screen'))
+const AD04Master = lazy(() => import('../screens/admin/master-data-rates.screen'))
+const AD06Audit = lazy(() => import('../screens/admin/audit.screen'))
+const AD07Migration = lazy(() => import('../screens/admin/migration-status.screen'))
+const OP01OperatorHome = lazy(() => import('../screens/field/operator-home.screen'))
+const MC01MechanicHome = lazy(() => import('../screens/field/mechanic-home.screen'))
+const MC02MechanicWork = lazy(() => import('../screens/field/mechanic-work.screen'))
+const CU01Profile360 = lazy(() => import('../screens/shared/profile-360.screen'))
+const G07Profitability = lazy(() => import('../screens/gm/profitability.screen'))
+const W09FleetHealth = lazy(() => import('../screens/workshop/fleet-health.screen'))
+const P09Suppliers = lazy(() => import('../screens/purchase/suppliers.screen'))
+const ST06StockCount = lazy(() => import('../screens/purchase/stock-count.screen'))
+const F14Payroll = lazy(() => import('../screens/finance/payroll.screen'))
+const F15Expenses = lazy(() => import('../screens/finance/expense-claims.screen'))
+const Login = lazy(() => import('../screens/auth/login.screen'))
+const Profile = lazy(() => import('../screens/auth/profile.screen'))
 
 import { readFieldEvents, onFieldEvent, type FieldEvent } from '../shared/affa/fieldBridge'
 import {
@@ -81,6 +81,83 @@ import { useSettings } from '../shared/affa/settings'
 import { loadSaved, save } from '../shared/affa/store'
 import { useMJobs } from '../shared/affa/mechanicJob'
 import { homeScope, loadScope, type Scope } from '../shared/affa/scope'
+
+/** Screens load on demand; once the first page is up, the rest are fetched quietly in the background. */
+const ALL_SCREENS = [
+  () => import('../screens/gm/gm-dashboard.screen'),
+  () => import('../screens/rental/rental-dashboard.screen'),
+  () => import('../screens/rental/my-work.screen'),
+  () => import('../screens/rental/new-rental-direct-hire.screen'),
+  () => import('../screens/rental/contract-360.screen'),
+  () => import('../screens/rental/dual-closure.screen'),
+  () => import('../screens/rental/rental-team.screen'),
+  () => import('../screens/rental/enquiries-quotes.screen'),
+  () => import('../screens/rental/orders-contracts.screen'),
+  () => import('../screens/rental/allocation-calendar.screen'),
+  () => import('../screens/rental/operators.screen'),
+  () => import('../screens/rental/timesheets.screen'),
+  () => import('../screens/rental/returns.screen'),
+  () => import('../screens/rental/billing-exceptions.screen'),
+  () => import('../screens/rental/customers.screen'),
+  () => import('../screens/rental/dispatch.screen'),
+  () => import('../screens/rental/meter-readings.screen'),
+  () => import('../screens/rental/formal-quote.screen'),
+  () => import('../screens/rental/contract-builder.screen'),
+  () => import('../screens/workshop/workshop-job-board.screen'),
+  () => import('../screens/workshop/job-board.screen'),
+  () => import('../screens/workshop/job-card-quality-check.screen'),
+  () => import('../screens/purchase/purchase-scrap.screen'),
+  () => import('../screens/finance/finance-dashboard.screen'),
+  () => import('../screens/finance/invoice-amendment.screen'),
+  () => import('../screens/gm/vehicle-360.screen'),
+  () => import('../screens/admin/policy-settings.screen'),
+  () => import('../screens/workshop/mechanics.screen'),
+  () => import('../screens/workshop/vehicle-history.screen'),
+  () => import('../screens/workshop/preventive-maintenance.screen'),
+  () => import('../screens/purchase/requisitions.screen'),
+  () => import('../screens/purchase/quotations.screen'),
+  () => import('../screens/purchase/purchase-orders.screen'),
+  () => import('../screens/purchase/goods-received.screen'),
+  () => import('../screens/purchase/stock-spare-parts.screen'),
+  () => import('../screens/purchase/transfers.screen'),
+  () => import('../screens/purchase/scrap-inventory.screen'),
+  () => import('../screens/finance/billing-queue.screen'),
+  () => import('../screens/finance/invoices.screen'),
+  () => import('../screens/finance/receivables.screen'),
+  () => import('../screens/finance/payables.screen'),
+  () => import('../screens/finance/cash-bank.screen'),
+  () => import('../screens/finance/ledger.screen'),
+  () => import('../screens/finance/fixed-assets.screen'),
+  () => import('../screens/finance/tax-oman-vat.screen'),
+  () => import('../screens/finance/budgets.screen'),
+  () => import('../screens/finance/reports.screen'),
+  () => import('../screens/finance/period-close.screen'),
+  () => import('../screens/gm/companies-branches.screen'),
+  () => import('../screens/gm/fleet.screen'),
+  () => import('../screens/gm/approvals.screen'),
+  () => import('../screens/gm/risks.screen'),
+  () => import('../screens/admin/users-roles.screen'),
+  () => import('../screens/admin/approval-rules.screen'),
+  () => import('../screens/admin/master-data-rates.screen'),
+  () => import('../screens/admin/audit.screen'),
+  () => import('../screens/admin/migration-status.screen'),
+  () => import('../screens/field/operator-home.screen'),
+  () => import('../screens/field/mechanic-home.screen'),
+  () => import('../screens/field/mechanic-work.screen'),
+  () => import('../screens/shared/profile-360.screen'),
+  () => import('../screens/gm/profitability.screen'),
+  () => import('../screens/workshop/fleet-health.screen'),
+  () => import('../screens/purchase/suppliers.screen'),
+  () => import('../screens/purchase/stock-count.screen'),
+  () => import('../screens/finance/payroll.screen'),
+  () => import('../screens/finance/expense-claims.screen'),
+  () => import('../screens/auth/login.screen'),
+  () => import('../screens/auth/profile.screen'),
+]
+function prefetchScreens() {
+  const run = () => ALL_SCREENS.forEach((l, i) => setTimeout(() => { l().catch(() => {}) }, i * 40))
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 3000 }); else setTimeout(run, 1500)
+}
 
 /** The size every screen draws at, unless one exports its own. */
 export const viewport = 'web'
@@ -99,7 +176,12 @@ const OWNER: Record<ScreenKey, Role> = {
 const ROLE_KEY = 'affa:role'
 const savedRole = (): Role | null => { try { const r = sessionStorage.getItem(ROLE_KEY); return r && r in ROLE_HOME ? (r as Role) : null } catch { return null } }
 
+function PageLoading() {
+  return <div className="grid h-dvh place-items-center bg-page"><div className="flex flex-col items-center gap-3"><span className="h-10 w-10 animate-spin rounded-full border-[3px] border-primary-line border-t-primary" /><span className="text-[13px] text-muted">Loading…</span></div></div>
+}
+
 export default function AffaErp() {
+  useEffect(() => { prefetchScreens() }, [])
   const location = useLocation()
   const goTo = useNavigate()
 
@@ -232,6 +314,7 @@ export default function AffaErp() {
 
   return (
     <Provider value={value}>
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path={SCREEN_ROUTES.LOGIN} element={role ? <Navigate to={home} replace /> : <Login onSignIn={signIn} />} />
         <Route path={SCREEN_ROUTES.PROFILE} element={role ? <Profile /> : <Navigate to={SCREEN_ROUTES.LOGIN} replace />} />
@@ -242,6 +325,7 @@ export default function AffaErp() {
         ))}
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>
+      </Suspense>
     </Provider>
   )
 }

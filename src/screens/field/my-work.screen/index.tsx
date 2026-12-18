@@ -1,5 +1,6 @@
 import React from 'react'
 import { Clock3, TriangleAlert, Gauge, MapPin, ChevronRight, ClipboardCheck, Inbox, CalendarClock } from 'lucide-react'
+import { DailyCheck } from '../../../shared/affa/dailyCheck'
 import { MobileShell, BigButton, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
 import { useMJobs } from '../../../shared/affa/mechanicJob'
 
@@ -27,6 +28,8 @@ export default function M01MyWork(props: Props) {
           <p className="mt-2 text-[14px] text-muted">{a.customer} · {a.order}</p>
         </div>
       </MCard>
+
+      <div className="mt-4"><DailyCheck mobile asset={a.asset} onReport={() => m.go('M04')} onSent={b => m.toast(b ? 'Check sent. The Workshop is told.' : 'Check sent. All fine.')} /></div>
 
       <div className="mt-4 space-y-3">
         <BigButton icon={<Clock3 className="h-6 w-6" />} onClick={() => m.go('M02')}>{ar ? 'إرسال الساعات' : 'Submit hours'}</BigButton>

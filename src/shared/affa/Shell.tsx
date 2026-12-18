@@ -22,6 +22,7 @@ import { ORDER_ROWS } from './rentalData'
 import { useParts } from './parts'
 import { AssistantButton } from './assistant'
 import { ThemeToggle } from './theme'
+import { InstallButton } from './pwa'
 import { ContactHost } from './actions'
 import { COMPANY_TREE, accessFor, canUse, homeScope, loadScope, saveScope, scopeLabel, type Scope } from './scope'
 
@@ -238,12 +239,12 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
               onClick={() => go(it)}
               title={collapsed ? it.en : undefined}
               aria-current={on ? 'page' : undefined}
-              className={`relative flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium transition-colors ${on ? 'bg-primary-tint font-semibold text-primary before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:bg-primary' : 'text-muted hover:bg-page hover:text-ink'}`}
+              className={`relative flex h-11 w-full items-center gap-3 rounded-[14px] px-3 text-[14px] font-medium transition-colors ${on ? 'bg-primary font-semibold text-white shadow-md shadow-primary/30' : 'text-muted hover:bg-page hover:text-ink'}`}
             >
               <it.Icon className="h-[18px] w-[18px] shrink-0" />
               {!collapsed && <span className="truncate">{ar ? it.ar : it.en}</span>}
               {!collapsed && it.badge !== undefined && (
-                <span className={`ms-auto rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${on ? 'bg-primary text-white' : 'bg-page text-ink'}`}>{it.badge}</span>
+                <span className={`ms-auto rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${on ? 'bg-white text-[#047857]' : 'bg-page text-ink'}`}>{it.badge}</span>
               )}
             </button>
           )
@@ -264,7 +265,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
   )
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="flex h-screen w-full overflow-hidden bg-page text-ink">
+    <div dir={ar ? 'rtl' : 'ltr'} className="flex h-dvh w-full overflow-hidden bg-page text-ink">
       <div className="hidden h-full shrink-0 lg:block">{sidebar}</div>
       <AnimatePresence>
         {mobileNav && (
@@ -293,6 +294,8 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
   const ar = ctx.lang === 'ar'
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<null | 'search' | 'ctx' | 'me' | 'bell'>(null)
+  const [mSearch, setMSearch] = useState(false)
+  const sref = useRef<HTMLInputElement>(null)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null) }
@@ -323,12 +326,15 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
       <button onClick={onMenu} aria-label="Open menu" className="rounded-lg p-2 text-muted hover:bg-page lg:hidden"><Menu className="h-5 w-5" /></button>
       <button onClick={onCollapse} aria-label="Collapse sidebar" className="hidden rounded-lg p-2 text-muted hover:bg-page lg:block"><PanelLeftClose className="h-5 w-5 rtl:rotate-180" /></button>
 
-      <div className={`relative min-w-0 flex-1 md:max-w-[440px] ${field ? 'invisible' : ''}`}>
+      {!field && <button onClick={() => { setMSearch(true); setTimeout(() => sref.current?.focus(), 30) }} aria-label="Search" className="grid h-10 w-10 place-items-center rounded-[12px] text-muted hover:bg-page md:hidden"><Search className="h-5 w-5" /></button>}
+      <div className={`min-w-0 flex-1 md:max-w-[440px] ${mSearch ? 'absolute inset-x-3 top-3 z-20 flex items-center gap-2 rounded-[14px] bg-card md:static' : 'hidden md:block'} ${field ? 'invisible' : ''} relative`}>
         <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
         <input
+          ref={sref}
           value={q}
           onChange={e => setQ(e.target.value)}
           onFocus={() => setOpen('search')}
+          onBlur={() => setTimeout(() => setMSearch(false), 200)}
           placeholder={ar ? 'ابحث عن مركبة، عقد، عميل، فاتورة، مهمة…' : 'Search vehicle, contract, customer, invoice, job…'}
           className="h-10 w-full rounded-[12px] border border-border bg-page ps-9 pe-3 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10"
         />
@@ -409,6 +415,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
               </button>
             ))}
             <p className="mt-1 border-t border-line px-2.5 pt-2 text-[11px] leading-4 text-muted">Previewing a role never grants its approval limits to you.</p>
+            <InstallButton className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-primary hover:bg-page" />
             <button onClick={() => { if (window.confirm('Reset all sample data? Everything you added or changed in this browser is removed.')) resetDemo() }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-muted hover:bg-page hover:text-ink"><RotateCcw className="h-4 w-4" />Reset demo data</button>
             <button onClick={() => { setOpen(null); ctx.signOut?.() }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-muted hover:bg-page hover:text-ink"><LogOut className="h-4 w-4" />Sign out</button>
           </Dropdown>

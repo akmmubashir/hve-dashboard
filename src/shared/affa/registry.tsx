@@ -6,6 +6,10 @@ import { Button, Field, inputCls, Modal, Segmented } from './ui'
 import { createStore, useStore, nextNo } from './store'
 import { CUSTOMERS, type Customer } from './rentalData'
 import { IMG } from './data'
+import { govOf, type Site } from './places'
+import { PlaceFields } from './placeFields'
+import { MapPin, X as XIcon, Plus } from 'lucide-react'
+import { Select } from '../../components/ui/select'
 
 export const upsert = <T extends { id: string }>(store: { set: (f: (x: T[]) => T[]) => void }, rec: T) =>
   store.set(x => (x.some(y => y.id === rec.id) ? x.map(y => (y.id === rec.id ? rec : y)) : [rec, ...x]))
@@ -118,12 +122,12 @@ export function VehicleFormModal({ initial, onClose, onSaved }: { initial?: Vehi
       <div className="space-y-4">
         <Segmented size="sm" value={own} onChange={setOwn} options={[{ value: 'Owned', label: 'AFFA owned' }, { value: 'Hired-in', label: 'Hired in from supplier' }]} />
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Class" required><select value={cls} disabled={!!initial} onChange={e => { setCls(e.target.value); setEvery(String(CLASSES[e.target.value].interval)) }} className={inputCls}>{Object.keys(CLASSES).map(c => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Class" required><Select value={cls} disabled={!!initial} onChange={e => { setCls(e.target.value); setEvery(String(CLASSES[e.target.value].interval)) }} className={inputCls}>{Object.keys(CLASSES).map(c => <option key={c}>{c}</option>)}</Select></Field>
           <div className="sm:col-span-2"><Field label="Make and model" required error={E('name')}><input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Excavator CAT 323" className={inputCls} /></Field></div>
           <Field label="Serial / VIN" required error={E('serial')}><input value={serial} onChange={e => setSerial(e.target.value)} className={inputCls} /></Field>
           <Field label="Registration plate"><input value={plate} onChange={e => setPlate(e.target.value)} placeholder="If road registered" className={inputCls} /></Field>
           <Field label="Model year" required error={E('year')}><input value={year} onChange={e => setYear(e.target.value)} inputMode="numeric" className={inputCls} /></Field>
-          <Field label="Branch" required><select value={branch} onChange={e => setBranch(e.target.value)} className={inputCls}>{BRANCH.map(b => <option key={b}>{b}</option>)}</select></Field>
+          <Field label="Branch" required><Select value={branch} onChange={e => setBranch(e.target.value)} className={inputCls}>{BRANCH.map(b => <option key={b}>{b}</option>)}</Select></Field>
           {own === 'Owned'
             ? <Field label="Purchase value (OMR)" required error={E('value')}><input value={value} onChange={e => setValue(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
             : <Field label="Owner / supplier" required error={E('owner')}><input value={owner} onChange={e => setOwner(e.target.value)} list="supplier-names" className={inputCls} /><datalist id="supplier-names">{supplierStore.get().map(s => <option key={s.id} value={s.name} />)}</datalist></Field>}
@@ -148,14 +152,19 @@ const REPS: Record<string, CustomerRec['reps']> = {
   'C-1007': [{ name: 'Sami Al Wahaibi', email: 'sami@duqmmarine.om' }],
 }
 const slug = (n: string) => n.toLowerCase().split(' ').slice(0, 2).join('').replace(/[^a-z]/g, '')
-export const customerStore = createStore<CustomerRec[]>(CUSTOMERS.map(c => ({ ...c, vat: `OM110${c.cr.replace(/\D/g, '')}`, email: `accounts@${slug(c.name)}.om`, terms: '30 days', reps: REPS[c.id] ?? [] })), 'customers')
+export const customerStore = createStore<CustomerRec[]>(CUSTOMERS.map(c => ({ ...c, vat: `OM110${c.cr.replace(/\D/g, '')}`, email: `accounts@${slug(c.name)}.om`, terms: '30 days', reps: REPS[c.id] ?? [], wilayat: c.city, gov: govOf(c.city), sites: [] })), 'customers')
 export const useCustomers = () => useStore(customerStore)
 
 export function CustomerFormModal({ initial, exec = 'Ahmed Al Balushi', onClose, onSaved }: { initial?: CustomerRec; exec?: string; onClose: () => void; onSaved: (c: CustomerRec, msg: string, limitAsked: number) => void }) {
   const [name, setName] = useState(initial?.name ?? '')
   const [cr, setCr] = useState(initial?.cr.replace('CR ', '') ?? '')
   const [vat, setVat] = useState(initial?.vat ?? '')
-  const [city, setCity] = useState(initial?.city ?? 'Sohar')
+  const [gov, setGov] = useState(initial?.gov ?? govOf(initial?.city ?? 'Sohar') ?? '')
+  const [wil, setWil] = useState(initial?.wilayat ?? initial?.city ?? 'Sohar')
+  const city = wil
+  const [sites, setSites] = useState<Site[]>(initial?.sites ?? [])
+  const [ns, setNs] = useState<Site>({ name: '', gov: '', wilayat: '' })
+  const addSite = () => { if (!ns.name.trim() || !ns.wilayat) return; setSites([...sites, { ...ns, name: ns.name.trim() }]); setNs({ name: '', gov: ns.gov, wilayat: '' }) }
   const [contact, setContact] = useState(initial?.contact ?? '')
   const [phone, setPhone] = useState(initial?.phone ?? '')
   const [email, setEmail] = useState(initial?.email ?? '')
@@ -184,7 +193,7 @@ export function CustomerFormModal({ initial, exec = 'Ahmed Al Balushi', onClose,
     if (Object.values(errs).some(Boolean)) return
     const c = {
       ...(initial ?? { id: nextNo('C', 1071), active: 0, credit: 'ok' as const, used: 0, overdue: 0, since: '2027', exec }),
-      name: name.trim(), cr: `CR ${cr.trim()}`, vat: vat.trim().toUpperCase(), city: city.trim() || 'Sohar', contact: contact.trim(), phone: phone.trim(), email: email.trim(), terms,
+      name: name.trim(), cr: `CR ${cr.trim()}`, vat: vat.trim().toUpperCase(), city: city || 'Sohar', gov, wilayat: wil, sites, contact: contact.trim(), phone: phone.trim(), email: email.trim(), terms,
       limit: up ? initial?.limit ?? 0 : asked, limitAsked: up ? asked : undefined, trade: trade || undefined,
       reps: rep.name.trim() ? [{ name: rep.name.trim(), email: rep.email.trim() }, ...(initial?.reps?.slice(1) ?? [])] : initial?.reps ?? [],
     } as CustomerRec
@@ -204,8 +213,8 @@ export function CustomerFormModal({ initial, exec = 'Ahmed Al Balushi', onClose,
           <Field label="Contact person" required error={E('contact')}><input value={contact} onChange={e => setContact(e.target.value)} className={inputCls} /></Field>
           <Field label="Phone" required error={E('phone')}><input value={phone} onChange={e => setPhone(e.target.value)} placeholder="+968 …" className={inputCls} /></Field>
           <Field label="Billing email" required error={E('email')}><input value={email} onChange={e => setEmail(e.target.value)} className={inputCls} /></Field>
-          <Field label="City"><input value={city} onChange={e => setCity(e.target.value)} className={inputCls} /></Field>
-          <Field label="Payment terms"><select value={terms} onChange={e => setTerms(e.target.value)} className={inputCls}>{['Advance payment', 'On delivery', '15 days', '30 days', '60 days'].map(t => <option key={t}>{t}</option>)}</select></Field>
+          <PlaceFields gov={gov} wilayat={wil} onChange={(g, w) => { setGov(g); setWil(w) }} />
+          <Field label="Payment terms"><Select value={terms} onChange={e => setTerms(e.target.value)} className={inputCls}>{['Advance payment', 'On delivery', '15 days', '30 days', '60 days'].map(t => <option key={t}>{t}</option>)}</Select></Field>
           <Field label="Credit limit (OMR)" hint={up ? 'A higher limit goes to the Finance Manager' : undefined}><input value={limit} onChange={e => setLimit(e.target.value)} inputMode="numeric" className={inputCls} /></Field>
         </div>
         <div className="rounded-[14px] border border-line p-4">
@@ -215,6 +224,16 @@ export function CustomerFormModal({ initial, exec = 'Ahmed Al Balushi', onClose,
             <Field label="Name" error={E('rep')}><input value={rep.name} onChange={e => setRep({ ...rep, name: e.target.value })} className={inputCls} /></Field>
             <Field label="Email"><input value={rep.email} onChange={e => setRep({ ...rep, email: e.target.value })} className={inputCls} /></Field>
           </div>
+        </div>
+        <div className="rounded-[14px] border border-line p-4">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold"><MapPin className="h-4 w-4 text-primary" />Work sites</p>
+          <p className="mb-3 text-[12px] text-muted">Where machines go. When you book, you pick one of these from a list instead of typing.</p>
+          {sites.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{sites.map((s, i) => <span key={s.name} className="inline-flex items-center gap-1.5 rounded-full bg-primary-tint px-3 py-1.5 text-[12px] font-medium text-primary-strong">{s.name} · {s.wilayat}<button type="button" aria-label={`Remove ${s.name}`} onClick={() => setSites(sites.filter((_, k) => k !== i))}><XIcon className="h-3.5 w-3.5" /></button></span>)}</div>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2"><Field label="Site name"><input value={ns.name} onChange={e => setNs({ ...ns, name: e.target.value })} placeholder="e.g. Sohar Port Expansion" className={inputCls} /></Field></div>
+            <PlaceFields gov={ns.gov} wilayat={ns.wilayat} onChange={(g, w) => setNs({ ...ns, gov: g, wilayat: w })} />
+          </div>
+          <Button size="sm" className="mt-3" icon={<Plus className="h-4 w-4" />} onClick={addSite}>Add site</Button>
         </div>
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={trade} onChange={e => setTrade(e.target.checked)} className="h-4 w-4" />Rental firm that re-hires our machines (trade rate card)</label>
       </div>
@@ -268,13 +287,13 @@ export function SupplierFormModal({ initial, onClose, onSaved }: { initial?: Sup
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Supplier name" required error={E('name')}><input value={f.name} onChange={set('name')} className={inputCls} /></Field>
-          <Field label="Supplies"><select value={f.kind} onChange={set('kind')} className={inputCls}>{['Parts', 'Equipment hire', 'Outside repair', 'Manpower', 'Services'].map(k => <option key={k}>{k}</option>)}</select></Field>
+          <Field label="Supplies"><Select value={f.kind} onChange={set('kind')} className={inputCls}>{['Parts', 'Equipment hire', 'Outside repair', 'Manpower', 'Services'].map(k => <option key={k}>{k}</option>)}</Select></Field>
           <Field label="CR number" required error={E('cr')}><input value={f.cr} onChange={set('cr')} inputMode="numeric" className={inputCls} /></Field>
           <Field label="City"><input value={f.city} onChange={set('city')} className={inputCls} /></Field>
           <Field label="Contact" required error={E('contact')}><input value={f.contact} onChange={set('contact')} className={inputCls} /></Field>
           <Field label="Phone" required error={E('phone')}><input value={f.phone} onChange={set('phone')} className={inputCls} /></Field>
           <Field label="Order email" required error={E('email')}><input value={f.email} onChange={set('email')} className={inputCls} /></Field>
-          <Field label="Payment terms"><select value={f.terms} onChange={set('terms')} className={inputCls}>{['Cash', '15 days', '30 days', '60 days'].map(t => <option key={t}>{t}</option>)}</select></Field>
+          <Field label="Payment terms"><Select value={f.terms} onChange={set('terms')} className={inputCls}>{['Cash', '15 days', '30 days', '60 days'].map(t => <option key={t}>{t}</option>)}</Select></Field>
           {f.kind === 'Parts' && <Field label="Usual warranty"><input value={f.warranty} onChange={set('warranty')} className={inputCls} /></Field>}
         </div>
         <Attach on={docs} onClick={() => setDocs(true)} label={`Attach CR copy, VAT certificate${f.kind === 'Equipment hire' ? ' and insurance' : ''}`} done={`CR copy, VAT certificate${f.kind === 'Equipment hire' ? ', insurance' : ''} attached`} />

@@ -4,6 +4,7 @@ import {
   Check, MessageSquareWarning, Forward, Lock, Camera, PenLine, Filter, ArrowUpDown, Search, Sparkles, Phone,
 } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
+import { HeroCard, FigureCard } from '../../../shared/affa/hero'
 import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, Avatar, Modal, Bar, Kebab, Segmented, inputCls } from '../../../shared/affa/ui'
 import { AreaChart } from '../../../shared/affa/charts'
 import { canOpen, useAffa } from '../../../shared/affa/context'
@@ -40,6 +41,10 @@ export default function R01RentalDashboard(props: Props) {
           </div>
         )}
 
+        <div className="mb-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+          <HeroCard title="Machines on rent" sub="Last 8 weeks · tap a week" value="112" note="Owned 103 · Hired-in 9" labels={['W48', 'W49', 'W50', 'W51', 'W52', 'W1', 'W2', 'W3']} data={[98, 101, 99, 104, 106, 108, 109, 112]} onOpen={() => ctx.navigate('V01')} />
+          <FigureCard title="Waiting for you" value={f.timesheetApproved ? '27' : '28'} note="Timesheets to approve, oldest 4 days" action="Review timesheets" onAction={() => ctx.navigate('R12')} tone="workshop" />
+        </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
           <KpiCard tint="rental" icon={<Truck className="h-5 w-5" />} label="On rent" value="112" basis="Owned 103 · Hired-in 9" delta={2.7} deltaSuffix="vs last wk" onClick={() => ctx.navigate('V01')} />
           <KpiCard tint="finance" icon={<CircleCheck className="h-5 w-5" />} label="Available" value={f.qcPassed ? '21' : '20'} basis={f.qcPassed ? 'Incl. EX-024 released 15:40' : 'Cleared for dispatch'} delta={-4.8} deltaGood="down" deltaSuffix="vs last wk" onClick={() => ctx.navigate('V01')} />

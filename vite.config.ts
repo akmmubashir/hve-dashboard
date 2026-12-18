@@ -14,6 +14,17 @@ export default defineConfig({
         main: resolve(root, 'index.html'),
         field: resolve(root, 'field/index.html'),
       },
+      output: {
+        // Libraries change rarely, so they get their own files and stay cached between releases.
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return undefined
+          if (/framer-motion|motion-dom|motion-utils/.test(id)) return 'motion'
+          if (/react-router|@remix-run/.test(id)) return 'router'
+          if (/lucide-react/.test(id)) return 'icons'
+          if (/react-dom|\/react\/|scheduler/.test(id)) return 'react'
+          return undefined
+        },
+      },
     },
   },
 })

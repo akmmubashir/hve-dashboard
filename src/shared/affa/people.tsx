@@ -6,6 +6,7 @@ import { type Role } from './context'
 import { createStore, useStore, nextNo } from './store'
 import { useSettings } from './settings'
 import { roleLimit } from './rules'
+import { Select } from '../../components/ui/select'
 
 export type PersonRole = Role
 export type Person = {
@@ -120,16 +121,16 @@ export function UserFormModal({ initial, fixedRole, onClose, onSaved }: { initia
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name" required error={tried ? errs.name || undefined : undefined}><input value={name} onChange={e => setName(e.target.value)} className={inputCls} placeholder="e.g. Khalid Al Hosni" /></Field>
           <Field label="Role" required>
-            <select value={role} disabled={!!fixedRole} onChange={e => setRole(e.target.value as PersonRole)} className={inputCls}>
+            <Select value={role} disabled={!!fixedRole} onChange={e => setRole(e.target.value as PersonRole)} className={inputCls}>
               {(Object.keys(ROLE_NAMES) as PersonRole[]).map(r => <option key={r} value={r}>{ROLE_NAMES[r]}{r === 'mech' && !st.ownWorkshop ? ' (off in settings)' : ''}</option>)}
-            </select>
+            </Select>
           </Field>
         </div>
         {mechOff && <p className="flex gap-2 rounded-[12px] bg-workshop-tint px-3 py-2.5 text-[12px] text-workshop-ink"><Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />The Mechanic role is off: Policy settings → Workshop is set to <b>&nbsp;Outside repair only</b>. Turn on “Own workshop” to add mechanics.</p>}
         {roleChanged && <p className="flex gap-2 rounded-[12px] bg-workshop-tint px-3 py-2.5 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{initial!.name} has {initial!.open} open item(s) as {ROLE_NAMES[initial!.role]}. Reassign them before the change takes effect.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Company" required><select value={company} onChange={e => { setCompany(e.target.value); setBranch(BRANCHES[e.target.value][0]) }} className={inputCls}>{Object.keys(BRANCHES).map(c => <option key={c}>{c}</option>)}</select></Field>
-          <Field label="Branch" required><select value={branch} onChange={e => setBranch(e.target.value)} className={inputCls}>{BRANCHES[company].map(b => <option key={b}>{b}</option>)}</select></Field>
+          <Field label="Company" required><Select value={company} onChange={e => { setCompany(e.target.value); setBranch(BRANCHES[e.target.value][0]) }} className={inputCls}>{Object.keys(BRANCHES).map(c => <option key={c}>{c}</option>)}</Select></Field>
+          <Field label="Branch" required><Select value={branch} onChange={e => setBranch(e.target.value)} className={inputCls}>{BRANCHES[company].map(b => <option key={b}>{b}</option>)}</Select></Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Mobile number" required={field} error={tried ? errs.phone || undefined : undefined}><input value={phone} onChange={e => setPhone(e.target.value)} className={inputCls} placeholder="+968 9xxx xxxx" /></Field>
@@ -188,10 +189,10 @@ export function DeactivateModal({ person, onClose, onDone }: { person: Person; o
     <Modal open onClose={onClose} title={`Deactivate ${person.name}`} sub="Users are never deleted — audit history needs to know who did what" width={560}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="danger" disabled={!!person.open && !to} onClick={save}>Deactivate</Button></>}>
       <div className="space-y-4">
-        <Field label="Reason" required><select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}>{['Resigned', 'Contract ended', 'Long leave', 'Moved to another company', 'Security'].map(r => <option key={r}>{r}</option>)}</select></Field>
+        <Field label="Reason" required><Select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}>{['Resigned', 'Contract ended', 'Long leave', 'Moved to another company', 'Security'].map(r => <option key={r}>{r}</option>)}</Select></Field>
         {person.open > 0 ? (
           <Field label={`Hand over ${person.open} open item(s) to`} required>
-            <select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{peers.map(p => <option key={p.id} value={p.id}>{p.name} · {p.branch}</option>)}</select>
+            <Select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{peers.map(p => <option key={p.id} value={p.id}>{p.name} · {p.branch}</option>)}</Select>
           </Field>
         ) : <p className="text-[13px] text-muted">No open jobs, approvals or machines — nothing to hand over.</p>}
         <Pill tone="slate">Can be reactivated later by an administrator</Pill>

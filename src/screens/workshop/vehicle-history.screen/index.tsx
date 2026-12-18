@@ -5,6 +5,7 @@ import { Card, KpiCard, Pill, StateGate, Segmented, Breadcrumbs, Thumb, Avatar }
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, ASSETS, type AssetId } from '../../../shared/affa/data'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'breakdown' | 'pm' | 'repeat'
@@ -33,10 +34,10 @@ export default function W08History(props: Props) {
         <Card pad={false} className="mt-6">
           <div className="flex flex-wrap items-center gap-3 p-5">
             <Segmented size="sm" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'breakdown', label: 'Breakdowns' }, { value: 'pm', label: 'Preventive' }, { value: 'repeat', label: 'Repeat faults' }]} />
-            <select value={asset} onChange={e => setAsset(e.target.value)} className="ms-auto h-9 rounded-[10px] border border-border bg-card px-3 text-[13px]">
+            <Select value={asset} onChange={e => setAsset(e.target.value)} className="ms-auto h-9 rounded-[10px] border border-border bg-card px-3 text-[13px]">
               <option value="all">All vehicles</option>
               {(Object.keys(ASSETS) as AssetId[]).map(a => <option key={a} value={a}>{a} · {ASSETS[a].name}</option>)}
-            </select>
+            </Select>
           </div>
           {(filter !== 'all' || asset !== 'all') && <div className="px-5"><FilterNote label={[filter !== 'all' && { breakdown: 'Breakdowns', pm: 'Preventive', repeat: 'Repeat faults' }[filter], asset !== 'all' && asset].filter(Boolean).join(' · ')} count={shown.length} onClear={() => { setFilter('all'); setAsset('all') }} /></div>}
           <div className="overflow-x-auto">

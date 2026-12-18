@@ -8,6 +8,7 @@ import { useStore } from '../../../shared/affa/store'
 import { useSettings } from '../../../shared/affa/settings'
 import { raise, useApprovals, gmDoneStore } from '../../../shared/affa/approvals'
 import { RULES, limitText, showLimit, ruleSchedule, useRuleVersions, TODAY, type Rule } from '../../../shared/affa/rules'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 
@@ -91,7 +92,7 @@ function EditRule({ rule, now, onClose, onSend }: { rule: Rule; now: number; onC
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={`New ${rule.first} limit (${rule.unit === 'pct' ? '%' : 'OMR'})`} required error={tried ? bad : undefined}><input value={value} onChange={e => setValue(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
-          <Field label="Starts on" required><select value={date} onChange={e => setDate(e.target.value)} className={inputCls}><option>{TODAY}</option><option>01 Feb 2027</option><option>01 Mar 2027</option></select></Field>
+          <Field label="Starts on" required><Select value={date} onChange={e => setDate(e.target.value)} className={inputCls}><option>{TODAY}</option><option>01 Feb 2027</option><option>01 Mar 2027</option></Select></Field>
         </div>
         <Field label="Reason" required error={tried && !reason.trim() ? 'Say why. It stays in the history.' : undefined}><textarea value={reason} onChange={e => setReason(e.target.value)} className={`${inputCls} h-20 py-2`} /></Field>
         <p className="flex gap-2 rounded-[12px] bg-primary-tint px-3 py-2.5 text-[13px] text-primary-strong"><Info className="mt-0.5 h-4 w-4 shrink-0" />Requests already open keep the limit they were sent under.</p>

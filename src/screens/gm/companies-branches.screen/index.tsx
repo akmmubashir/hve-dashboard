@@ -9,6 +9,7 @@ import { usePeople } from '../../../shared/affa/people'
 import { logAudit } from '../../../shared/affa/auditLog'
 import { useAffa, asker, type ScreenKey, type NavOpts } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 
@@ -177,10 +178,10 @@ function BranchModal({ codes, onClose, onSave }: { codes: string[]; onClose: () 
   return (
     <Modal open onClose={onClose} title="Add branch" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Add branch</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Field label="Company" required><select value={co} onChange={x => setCo(x.target.value)} className={inputCls}>{COMPANIES.map(c => <option key={c.name}>{c.name}</option>)}</select></Field></div>
+        <div className="sm:col-span-2"><Field label="Company" required><Select value={co} onChange={x => setCo(x.target.value)} className={inputCls}>{COMPANIES.map(c => <option key={c.name}>{c.name}</option>)}</Select></Field></div>
         <Field label="Branch name" required error={tried ? e.name : undefined}><input value={name} onChange={x => setName(x.target.value)} className={inputCls} /></Field>
         <Field label="Code" required error={tried ? e.code : undefined}><input value={code} onChange={x => setCode(x.target.value.toUpperCase())} placeholder="HE-NZW" className={inputCls} /></Field>
-        <Field label="Branch manager" required error={tried ? e.manager : undefined}><select value={manager} onChange={x => setManager(x.target.value)} className={inputCls}><option value="">Choose…</option>{managers.map(p => <option key={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="Branch manager" required error={tried ? e.manager : undefined}><Select value={manager} onChange={x => setManager(x.target.value)} className={inputCls}><option value="">Choose…</option>{managers.map(p => <option key={p.id}>{p.name}</option>)}</Select></Field>
         <Field label="Opens on" required error={tried ? e.live : undefined}><input type="date" min="2027-01-20" value={live} onChange={x => setLive(x.target.value)} className={inputCls} /></Field>
       </div>
     </Modal>

@@ -10,6 +10,7 @@ import { raise, useApprovals, APPROVER_NAME, type Req } from '../../../shared/af
 import { useSettings } from '../../../shared/affa/settings'
 import { Attach } from '../../../shared/affa/registry'
 import { logAudit } from '../../../shared/affa/auditLog'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 type Claim = { id: string; by: string; date: string; what: string; cat: string; amount: number; job?: string; receipt: boolean; s: 'check' | 'sent' | 'ready' | 'paid' | 'returned'; req?: string; note?: string }
@@ -98,10 +99,10 @@ function ClaimModal({ limit, onClose, onSave }: { limit: number; onClose: () => 
       <div className="space-y-4">
         <Field label="What was it for" required error={tried && !what.trim() ? 'Enter what you paid for.' : undefined}><input value={what} onChange={e => setWhat(e.target.value)} className={inputCls} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Type" required><select value={cat} onChange={e => setCat(e.target.value)} className={inputCls}>{CATS.map(c => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Type" required><Select value={cat} onChange={e => setCat(e.target.value)} className={inputCls}>{CATS.map(c => <option key={c}>{c}</option>)}</Select></Field>
           <Field label="Amount (OMR)" required error={tried && !okAmt ? 'Enter an amount above zero.' : undefined} hint={okAmt && n > limit ? 'Above the limit: it needs approval first.' : undefined}><input value={amt} onChange={e => setAmt(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
         </div>
-        <Field label="Job or contract"><select value={job} onChange={e => setJob(e.target.value)} className={inputCls}><option value="">None</option>{['JOB-0092', 'JOB-0088', 'CT-2027-0142', 'CT-2027-0139'].map(j => <option key={j}>{j}</option>)}</select></Field>
+        <Field label="Job or contract"><Select value={job} onChange={e => setJob(e.target.value)} className={inputCls}><option value="">None</option>{['JOB-0092', 'JOB-0088', 'CT-2027-0142', 'CT-2027-0139'].map(j => <option key={j}>{j}</option>)}</Select></Field>
         <Attach on={receipt} onClick={() => setReceipt(!receipt)} label="Attach the receipt" done="Receipt attached" />
         {tried && !receipt && <p className="flex gap-1.5 text-[12px] text-alert"><Receipt className="h-3.5 w-3.5" />A receipt is required.</p>}
       </div>

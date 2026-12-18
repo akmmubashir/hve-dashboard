@@ -9,6 +9,7 @@ import { useParts } from '../../../shared/affa/parts'
 import { createStore, useStore, nextNo } from '../../../shared/affa/store'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { logAudit } from '../../../shared/affa/auditLog'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 type Count = { id: string; date: string; by: string; lines: number; diffs: number; value: number; req?: string }
@@ -72,7 +73,7 @@ export default function ST06StockCount(props: Props) {
                   <td className="px-4 ps-6"><p className="font-medium">{p.name}</p><p className="text-[12px] text-muted">{p.no}</p></td><td className="px-4 text-muted">{p.bin}</td>
                   <td className="px-4">{checked ? <span className="tabular">{val[p.no]}</span> : <input value={val[p.no] ?? ''} onChange={e => setVal({ ...val, [p.no]: e.target.value })} inputMode="numeric" aria-label={`Counted ${p.no}`} className={`${inputCls} !w-24`} />}</td>
                   {checked && <><td className="tabular px-4 text-end text-muted">{p.qty}</td><td className={`tabular px-4 text-end font-semibold ${d < 0 ? 'text-alert' : d > 0 ? 'text-finance-ink' : 'text-faint'}`}>{d > 0 ? `+${d}` : d || '—'}</td>
-                    <td className="px-4 pe-6">{d !== 0 && <select value={why[p.no] ?? ''} onChange={e => setWhy({ ...why, [p.no]: e.target.value })} aria-label={`Reason ${p.no}`} className={`${inputCls} !w-52`}><option value="">Choose…</option>{REASONS.map(r => <option key={r}>{r}</option>)}</select>}</td></>}
+                    <td className="px-4 pe-6">{d !== 0 && <Select value={why[p.no] ?? ''} onChange={e => setWhy({ ...why, [p.no]: e.target.value })} aria-label={`Reason ${p.no}`} className={`${inputCls} !w-52`}><option value="">Choose…</option>{REASONS.map(r => <option key={r}>{r}</option>)}</Select>}</td></>}
                 </tr>
               )
             })}</tbody>

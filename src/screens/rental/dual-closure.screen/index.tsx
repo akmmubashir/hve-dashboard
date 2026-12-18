@@ -5,6 +5,7 @@ import { Card, Button, Pill, Status, StateGate, Breadcrumbs, Modal, Field, input
 import { useAffa, asker } from '../../../shared/affa/context'
 import { raise, useApprovals, linked, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { omr, IMG } from '../../../shared/affa/data'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 
@@ -156,7 +157,7 @@ function DamageCharge({ deposit, onClose, onSave }: { deposit: number; onClose: 
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={n <= 0} onClick={() => onSave({ amount: n, from })}>{over ? 'Send to Finance Manager' : 'Add charge'}</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="What"><select className={inputCls}>{['Lost part — bucket tooth', 'Damage — misuse', 'Missing attachment', 'Cleaning'].map(r => <option key={r}>{r}</option>)}</select></Field>
+          <Field label="What"><Select className={inputCls}>{['Lost part — bucket tooth', 'Damage — misuse', 'Missing attachment', 'Cleaning'].map(r => <option key={r}>{r}</option>)}</Select></Field>
           <Field label="Amount (OMR)" hint={`Standard price list: ${omr(standard)} fitted`}><input value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} /></Field>
         </div>
         <div>

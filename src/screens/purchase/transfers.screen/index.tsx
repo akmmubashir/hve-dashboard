@@ -11,6 +11,7 @@ import { raise, useApprovals } from '../../../shared/affa/approvals'
 import { logAudit } from '../../../shared/affa/auditLog'
 import { Attach } from '../../../shared/affa/registry'
 import { transferStore, patchTransfer, freeAt, moveStock, STORES, type Transfer } from '../../../shared/affa/purchase'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'requested' | 'transit' | 'discrepancy' | 'received'
@@ -100,9 +101,9 @@ function NewTransfer({ onClose }: { onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title="New transfer" sub="Ask another store for a part before buying it" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Ask for transfer</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Field label="Part" required><select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{parts.map(x => <option key={x.no} value={x.no}>{x.name} · {x.no}</option>)}</select></Field></div>
-        <Field label="From" required hint={`${free} free there`}><select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{NAMES.map(s => <option key={s}>{s}</option>)}</select></Field>
-        <Field label="To" required error={tried ? errs.to : undefined}><select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{NAMES.map(s => <option key={s}>{s}</option>)}</select></Field>
+        <div className="sm:col-span-2"><Field label="Part" required><Select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{parts.map(x => <option key={x.no} value={x.no}>{x.name} · {x.no}</option>)}</Select></Field></div>
+        <Field label="From" required hint={`${free} free there`}><Select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{NAMES.map(s => <option key={s}>{s}</option>)}</Select></Field>
+        <Field label="To" required error={tried ? errs.to : undefined}><Select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{NAMES.map(s => <option key={s}>{s}</option>)}</Select></Field>
         <Field label="Quantity" required error={tried ? errs.qty : undefined}><input value={qty} onChange={e => setQty(e.target.value)} inputMode="numeric" className={inputCls} /></Field>
         <Field label="Reason" required error={tried ? errs.why : undefined}><input value={why} onChange={e => setWhy(e.target.value)} placeholder="e.g. Low stock" className={inputCls} /></Field>
       </div>

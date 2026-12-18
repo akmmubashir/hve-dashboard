@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { TrendingUp, Wallet, PiggyBank, Landmark, Clock3, FilePen, Scale, HandCoins, CircleCheck, Circle, Lock, Sparkles, Phone, ArrowRight, Hourglass } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
+import { HeroCard, FigureCard } from '../../../shared/affa/hero'
 import { Card, CardHeader, KpiCard, Pill, Status, StateGate, Button, Avatar } from '../../../shared/affa/ui'
 import { StackBar } from '../../../shared/affa/charts'
 import { useAffa } from '../../../shared/affa/context'
@@ -46,10 +47,12 @@ export default function F01Finance(props: Props) {
       <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branches', value: 'Muscat, Sohar, Duqm' }, { label: 'Period', value: locked ? 'Jan 2027 (locked)' : 'Jan 2027 (open)' }, { label: 'Compare', value: 'Dec 2026' }, { label: 'Refreshed', value: '20 Jan 09:30 GST' }]} />
 
       <StateGate state={state} emptyTitle="No company selected" emptyText="Finance books are kept per company. Pick a company in the context bar to see its figures.">
+        <div className="mb-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+          <HeroCard title="Revenue" sub="Last 12 months · OMR thousands · tap a month" value={omr(76700)} note="This month so far · 5.8% above last month" labels={["Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan"]} data={[61, 63, 62, 66, 68, 65, 70, 72, 71, 73, 72.5, 76.7]} format={v => v.toFixed(1) + 'K'} onOpen={() => ctx.navigate('F12')} />
+          <FigureCard title="Profit this month" value={omr(21050)} note="After all costs, 27.4% of revenue" action="Open reports" onAction={() => ctx.navigate('F12')} />
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-          <KpiCard tint="finance" icon={<TrendingUp className="h-5 w-5" />} label="Revenue" value={omr(76700)} basis="Jan 2027 MTD · Recognized" delta={5.8} onClick={() => ctx.navigate('F12')} />
           <KpiCard tint="workshop" icon={<Wallet className="h-5 w-5" />} label="Expenses" value={omr(55650)} basis="Jan 2027 MTD · Recognized" delta={3.1} deltaGood="down" onClick={() => ctx.navigate('F12')} />
-          <KpiCard tint="finance" icon={<PiggyBank className="h-5 w-5" />} label="Profit" value={omr(21050)} basis="Jan 2027 · 27.4% margin · Recognized" delta={12.6} onClick={() => ctx.navigate('G07')} />
           <KpiCard tint="fleet" icon={<Landmark className="h-5 w-5" />} label="Cash & bank" value={omr(33400)} basis={`Balance 20 Jan · ${6 - matched.length} unreconciled`} onClick={() => ctx.navigate('F06')} />
           <KpiCard tint="primary" icon={<Clock3 className="h-5 w-5" />} label="Unbilled usage" value={`${openH} h`} basis={`${omr(openV)} · Estimated`} onClick={() => ctx.navigate('F02')} />
           <KpiCard tint="alert" icon={<FilePen className="h-5 w-5" />} label="Pending amendments" value={f.amendmentApproved ? '0' : '1'} basis={!amend ? 'INV-2027-0298 posted' : f.amendmentApproved ? 'INV-2027-0298 approved · ready to post' : f.amendmentSubmitted ? '−OMR 300.000 · with GM' : '−OMR 300.000 · Draft'} onClick={() => ctx.navigate('F10')} />

@@ -6,6 +6,7 @@ import { CircleCheck, Info, TriangleAlert, Upload, Ban } from 'lucide-react'
 import { Button, Field, inputCls, Modal, Pill, Segmented } from './ui'
 import { omr } from './data'
 import { useSettings } from './settings'
+import { Select } from '../../components/ui/select'
 
 const CUSTOMER_RATE = 4800
 type Supplier = { id: string; name: string; rate: number; transport: number; days: string; record: string; insured: boolean; tone: 'green' | 'amber' | 'grey' }
@@ -93,7 +94,7 @@ export function TradeHireModal({ customer, onClose, onDone }: { customer: string
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Create trade contract</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Machine"><select value={m} onChange={e => setM(e.target.value)} className={inputCls}>{TRADE_MACHINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</select></Field>
+          <Field label="Machine"><Select value={m} onChange={e => setM(e.target.value)} className={inputCls}>{TRADE_MACHINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</Select></Field>
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Operator</p><Segmented size="sm" value={op} onChange={setOp} options={[{ value: 'none', label: 'Equipment only' }, { value: 'affa', label: 'AFFA operator' }]} /></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

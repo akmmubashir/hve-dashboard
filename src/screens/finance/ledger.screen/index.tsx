@@ -9,6 +9,7 @@ import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approva
 import { logAudit } from '../../../shared/affa/auditLog'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, CountTabs, DataTable, Drawer, KV, FilterNote, SectionTitle, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 
@@ -147,7 +148,7 @@ function JournalModal({ onClose, onSave }: { onClose: () => void; onSave: (d: { 
         <div className="space-y-2">
           <div className="grid grid-cols-[1fr_110px_110px_32px] gap-2 text-[12px] font-medium text-muted"><span>Account</span><span className="text-end">Debit</span><span className="text-end">Credit</span><span /></div>
           {lines.map((l, i) => <div key={i} className="grid grid-cols-[1fr_110px_110px_32px] items-center gap-2">
-            <select aria-label={`Account ${i + 1}`} value={l.a} onChange={e => set(i, { a: e.target.value })} className={inputCls}><option value="">Choose…</option>{ACCOUNTS.map(a => <option key={a}>{a}</option>)}</select>
+            <Select aria-label={`Account ${i + 1}`} value={l.a} onChange={e => set(i, { a: e.target.value })} className={inputCls}><option value="">Choose…</option>{ACCOUNTS.map(a => <option key={a}>{a}</option>)}</Select>
             <input aria-label={`Debit ${i + 1}`} inputMode="decimal" value={l.dr} onChange={e => set(i, { dr: e.target.value, cr: '' })} className={`${inputCls} text-end`} /><input aria-label={`Credit ${i + 1}`} inputMode="decimal" value={l.cr} onChange={e => set(i, { cr: e.target.value, dr: '' })} className={`${inputCls} text-end`} />
             {lines.length > 2 ? <button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(x => x.filter((_, k) => k !== i))} className="grid h-8 w-8 place-items-center rounded-[8px] text-muted hover:bg-page"><Trash2 className="h-4 w-4" /></button> : <span />}
           </div>)}

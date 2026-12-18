@@ -6,15 +6,17 @@ import {
   RefreshCw, ShieldOff, Inbox, Database, EyeOff, MoreVertical,
 } from 'lucide-react'
 import { PEOPLE, initials } from './data'
+import { cn } from '../../lib/utils'
+import { Button as ShButton } from '../../components/ui/button'
+import { Card as ShCard } from '../../components/ui/card'
+import { Badge } from '../../components/ui/badge'
+import { Progress } from '../../components/ui/progress'
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../../components/ui/dialog'
 
 /* ---------- Card ---------- */
 
 export function Card({ children, className = '', pad = true, ...rest }: { children: React.ReactNode; className?: string; pad?: boolean } & React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div {...rest} className={`rounded-[16px] border border-line bg-card shadow-[var(--shadow-soft)] ${pad ? 'p-5 sm:p-6' : ''} ${className}`}>
-      {children}
-    </div>
-  )
+  return <ShCard {...rest} className={cn(pad && 'p-5 sm:p-6', className)}>{children}</ShCard>
 }
 
 export function CardHeader({ title, sub, action, onViewAll, icon }: { title: React.ReactNode; sub?: React.ReactNode; action?: React.ReactNode; onViewAll?: () => void; icon?: React.ReactNode }) {
@@ -43,25 +45,8 @@ export function CardHeader({ title, sub, action, onViewAll, icon }: { title: Rea
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success'; size?: 'sm' | 'md' | 'lg'; icon?: React.ReactNode }
 
-export function Button({ variant = 'secondary', size = 'md', icon, className = '', children, ...rest }: BtnProps) {
-  const v = {
-    primary: 'bg-primary text-white hover:bg-primary-strong border border-primary',
-    secondary: 'bg-card text-ink border border-border hover:bg-page',
-    ghost: 'bg-transparent text-ink border border-transparent hover:bg-page',
-    danger: 'bg-card text-alert border border-alert-line hover:bg-alert-tint',
-    success: 'bg-finance text-white border border-finance hover:bg-finance-ink',
-  }[variant]
-  const s = { sm: 'h-8 px-3 text-[12px]', md: 'h-10 px-4 text-[14px]', lg: 'h-12 px-5 text-[15px]' }[size]
-  return (
-    <button
-      data-variant={variant}
-      {...rest}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${v} ${s} ${className}`}
-    >
-      {icon}
-      {children}
-    </button>
-  )
+export function Button({ variant = 'secondary', size = 'md', icon, children, ...rest }: BtnProps) {
+  return <ShButton variant={variant} size={size} {...rest}>{icon}{children}</ShButton>
 }
 
 /* ---------- Pills ---------- */
@@ -79,12 +64,7 @@ const TONES = {
 export type Tone = keyof typeof TONES
 
 export function Pill({ tone = 'grey', icon, children, className = '' }: { tone?: Tone; icon?: React.ReactNode; children: React.ReactNode; className?: string }) {
-  return (
-    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-medium leading-none ring-1 ring-inset ${TONES[tone]} ${className}`}>
-      {icon}
-      {children}
-    </span>
-  )
+  return <Badge tone={tone} className={cn('shrink-0 whitespace-nowrap leading-none', className)}>{icon}{children}</Badge>
 }
 
 const STATUS: Record<string, { tone: Tone; label: string; Icon: React.ComponentType<{ className?: string }> }> = {
@@ -148,7 +128,7 @@ export function KpiCard({ tint = 'primary', icon, label, value, basis, delta, de
     <button
       disabled={!onClick}
       onClick={onClick}
-      className={`group flex min-w-0 flex-col [container-type:inline-size] rounded-[16px] border border-line ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
+      className={`group flex min-w-0 flex-col [container-type:inline-size] rounded-[22px] border border-line/60 ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className={`grid h-10 w-10 place-items-center rounded-full ${t.chip} shadow-sm`}>{icon}</span>
@@ -341,33 +321,16 @@ export function Imported() {
 
 export function Modal({ open, onClose, title, sub, children, footer, width = 560 }: { open: boolean; onClose: () => void; title: string; sub?: string; children: React.ReactNode; footer?: React.ReactNode; width?: number }) {
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-50 grid place-items-center bg-[#111827]/40 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose}>
-          <motion.div
-            role="dialog"
-            aria-modal
-            onClick={e => e.stopPropagation()}
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="max-h-[90vh] w-full overflow-y-auto rounded-[20px] bg-card shadow-2xl"
-            style={{ maxWidth: width }}
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-line p-6">
-              <div>
-                <h2 className="text-[18px] font-semibold">{title}</h2>
-                {sub && <p className="mt-1 text-[14px] text-muted">{sub}</p>}
-              </div>
-              <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-page"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="p-6">{children}</div>
-            {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line p-4">{footer}</div>}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Dialog open={open} onOpenChange={o => { if (!o) onClose() }}>
+      <DialogContent style={{ maxWidth: width }} aria-describedby={undefined}>
+        <div className="border-b border-line p-6 pe-14">
+          <DialogTitle className="text-[18px] font-semibold">{title}</DialogTitle>
+          {sub && <DialogDescription className="mt-1 text-[14px] text-muted">{sub}</DialogDescription>}
+        </div>
+        <div className="p-6">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line p-4">{footer}</div>}
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -376,11 +339,7 @@ export function Kebab() {
 }
 
 export function Bar({ value, max = 100, color = '#047857', h = 6 }: { value: number; max?: number; color?: string; h?: number }) {
-  return (
-    <div className="w-full overflow-hidden rounded-full bg-page" style={{ height: h }}>
-      <div className="h-full rounded-full" style={{ width: `${Math.min(100, (value / max) * 100)}%`, background: color }} />
-    </div>
-  )
+  return <Progress value={Math.max(0, Math.min(100, (value / (max || 1)) * 100))} color={color} style={{ height: h }} />
 }
 
 export function Field({ label, required, hint, error, children }: { label: string; required?: boolean; hint?: React.ReactNode; error?: string; children: React.ReactNode }) {

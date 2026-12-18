@@ -7,6 +7,7 @@ import { useAffa, formalAtLeast } from './context'
 import { omr, IMG } from './data'
 import { createStore } from './store'
 import { useSettings } from './settings'
+import { Select } from '../../components/ui/select'
 
 export type Amendment = { v: string; title: string; eff: string; by: string; status: string; before: string; after: string }
 
@@ -77,7 +78,7 @@ export function ReplaceModal({ onClose, onSubmit }: { onClose: () => void; onSub
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Send for approval</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Line"><select value={line} onChange={e => { setLine(e.target.value); setPick('') }} className={inputCls}>{CONTRACT_LINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</select></Field>
+          <Field label="Line"><Select value={line} onChange={e => { setLine(e.target.value); setPick('') }} className={inputCls}>{CONTRACT_LINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</Select></Field>
           <Field label="Effective"><input defaultValue="22 Jan 2027" className={inputCls} /></Field>
         </div>
         <div>
@@ -169,9 +170,9 @@ export function CancelModal({ onClose, onSubmit }: { onClose: () => void; onSubm
       footer={<><Button onClick={onClose}>Keep line</Button><Button variant="danger" onClick={submit}>Send for approval</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Line"><select value={line} onChange={e => setLine(e.target.value)} className={inputCls}>{CONTRACT_LINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</select></Field>
+          <Field label="Line"><Select value={line} onChange={e => setLine(e.target.value)} className={inputCls}>{CONTRACT_LINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</Select></Field>
           <Field label="Last day on site"><input defaultValue="21 Jan 2027" className={inputCls} /></Field>
-          <Field label="Reason"><select className={inputCls}>{['Customer no longer needs it', 'Site stopped', 'Moving to another machine', 'Other'].map(r => <option key={r}>{r}</option>)}</select></Field>
+          <Field label="Reason"><Select className={inputCls}>{['Customer no longer needs it', 'Site stopped', 'Moving to another machine', 'Other'].map(r => <option key={r}>{r}</option>)}</Select></Field>
         </div>
         <div className="rounded-[12px] bg-page p-3 text-[13px]">
           <p className="mb-2 text-[12px] font-medium text-muted">Charges · Policy settings: delivered = return transport + 1 day</p>
@@ -209,7 +210,7 @@ export function EarlyReturnModal({ onClose, onSubmit }: { onClose: () => void; o
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Send for approval</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Line"><select value={line} onChange={e => setLine(e.target.value)} className={inputCls}>{CONTRACT_LINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</select></Field>
+          <Field label="Line"><Select value={line} onChange={e => setLine(e.target.value)} className={inputCls}>{CONTRACT_LINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</Select></Field>
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Returned</p><Segmented size="sm" value={day} onChange={setDay} options={[{ value: '22', label: '22 Jan · 11:00' }, { value: '25', label: '25 Jan · 16:00' }]} /></div>
         </div>
         <div>

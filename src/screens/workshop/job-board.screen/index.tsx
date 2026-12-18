@@ -8,6 +8,7 @@ import { NewJobCardModal, VENDORS } from '../../../shared/affa/workshopFlows'
 import { JobOpener } from '../../../shared/affa/jobSheet'
 import { usePeople } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 
@@ -64,19 +65,19 @@ export default function W03JobBoard(props: Props) {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Segmented size="sm" value={show} onChange={setShow} options={[{ value: 'all', label: 'All jobs' }, { value: 'blocked', label: `Blocked · ${blocked}` }]} />
 {ownWorkshop && (
-          <select value={mech} onChange={e => setMech(e.target.value)} aria-label="Mechanic" className="h-8 rounded-[10px] border border-border bg-card px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
+          <Select value={mech} onChange={e => setMech(e.target.value)} aria-label="Mechanic" className="h-8 rounded-[10px] border border-border bg-card px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
             <option value="all">All mechanics</option>
             {mechs.map(p => <option key={p.id} value={p.key || p.name}>{p.name}</option>)}
             <option value="external">External</option>
             <option value="unassigned">Unassigned</option>
-          </select>
+          </Select>
           )}
-          <select value={prio} onChange={e => setPrio(e.target.value)} aria-label="Priority" className="h-8 rounded-[10px] border border-border bg-card px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
+          <Select value={prio} onChange={e => setPrio(e.target.value)} aria-label="Priority" className="h-8 rounded-[10px] border border-border bg-card px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
             <option value="all">Any priority</option>
             <option value="P1">P1</option>
             <option value="P2">P2</option>
             <option value="P3">P3</option>
-          </select>
+          </Select>
           <Segmented size="sm" value={where} onChange={setWhere} options={[{ value: 'any', label: 'Anywhere' }, { value: 'site', label: 'On-site' }, { value: 'shop', label: 'Workshop' }]} />
           {filtered && (
             <button onClick={clear} className="inline-flex h-8 items-center gap-1 rounded-[10px] px-2.5 text-[12px] font-medium text-workshop-ink hover:bg-workshop-tint">

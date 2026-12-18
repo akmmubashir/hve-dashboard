@@ -58,6 +58,8 @@ export type Settings = {
   ownWorkshop: boolean
   /** Mechanic part requests go straight to the store, or the Workshop Manager approves first. */
   partsApproval: 'store' | 'wm'
+  /** A reported fault is given to a mechanic by the Workshop Manager, or automatically to the mechanic with the least open work (the Workshop Manager then only confirms). */
+  jobAssign: 'manual' | 'auto'
   /** Extra work found during a repair needs Workshop Manager approval above this OMR amount. */
   extraWorkLimit: number
   opQc: boolean
@@ -91,7 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cancelRule: 'terms', cancelAfter: 'advance', downtime: true, fuelOut: false, confirmBreakdown: false, invoiceLayout: 'one', fuel: 'affa',
   multiCurrency: false, vat: true, vatRate: 5, writeOff: true, writeOffLimit: 500, creditBreach: 'block', payroll: 'accounting', expenseLimit: 50,
   discountLimit: 250, rateLimit: 10, poLimit: 1000, hireInLimit: 1000, gmLimit: 50000,
-  ownWorkshop: true, partsApproval: 'store', extraWorkLimit: 50, opQc: true, lowStock: 5, emergencyLimit: 200,
+  ownWorkshop: true, partsApproval: 'store', jobAssign: 'manual', extraWorkLimit: 50, opQc: true, lowStock: 5, emergencyLimit: 200,
   reviewRepairs: 8, reviewDownDays: 30, reviewLoss: true,
   userCreators: 'managers', secondAdmin: false, fieldSignIn: 'pin', auditorRole: true,
   assistant: 'actions', assistantVoice: false,

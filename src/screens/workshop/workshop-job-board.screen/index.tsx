@@ -1,3 +1,4 @@
+import { HeroCard, FigureCard } from '../../../shared/affa/hero'
 import React, { useState } from 'react'
 import { Wrench, ClipboardList, Users, PackageX, CalendarX, Recycle, Ban, MapPin, Warehouse, UserRoundCog, Flame, Repeat, Filter, TriangleAlert, Plus } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
@@ -36,6 +37,10 @@ export default function W01Workshop(props: Props) {
       <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branch', value: 'Sohar + on-site' }, { label: 'Period', value: 'Today · 20 Jan 2027' }]} />
 
       <StateGate state={state}>
+        <div className="mb-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+          <HeroCard title="Machines in the workshop" sub="Last 8 weeks · tap a week" value="18" note="Includes 5 on-site repairs" labels={['W48', 'W49', 'W50', 'W51', 'W52', 'W1', 'W2', 'W3']} data={[14, 16, 15, 19, 17, 20, 19, 18]} onOpen={() => ctx.navigate('W03')} />
+          <FigureCard title="Waiting for you" value="5 of 9" note="Jobs blocked: parts, operator tests, or not inspected" action="Open the job board" onAction={() => ctx.navigate('W03')} tone="workshop" />
+        </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
           <KpiCard tint="workshop" icon={<Wrench className="h-5 w-5" />} label="In workshop" value={qc ? '17' : '18'} basis="Incl. 5 on-site repairs" onClick={() => setFilter('all')} />
           <KpiCard tint="workshop" icon={<ClipboardList className="h-5 w-5" />} label="Active job cards" value={`${all.length}`} basis={`P1: ${prio('P1')} · P2: ${prio('P2')} · P3: ${prio('P3')}`} onClick={() => setFilter('all')} />

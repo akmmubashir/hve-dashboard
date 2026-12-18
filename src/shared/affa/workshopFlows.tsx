@@ -10,6 +10,7 @@ import { usePeople } from './people'
 import { useVehicles } from './registry'
 import { raise } from './approvals'
 import { asker } from './context'
+import { Select } from '../../components/ui/select'
 
 export const VENDORS = ['Sohar Auto Works', 'Al Duqm Mech. Services', 'Gulf Hydraulics', 'Batinah Crane Services']
 
@@ -39,8 +40,8 @@ export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDo
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Open job card</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Machine" required><select value={asset} onChange={e => setAsset(e.target.value)} className={inputCls}>{ASSETS.map(a => <option key={a}>{a}</option>)}</select></Field>
-          <Field label="Came from"><select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{['Call from site', 'Return inspection', 'Service due', 'Workshop check'].map(o => <option key={o}>{o}</option>)}</select></Field>
+          <Field label="Machine" required><Select value={asset} onChange={e => setAsset(e.target.value)} className={inputCls}>{ASSETS.map(a => <option key={a}>{a}</option>)}</Select></Field>
+          <Field label="Came from"><Select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{['Call from site', 'Return inspection', 'Service due', 'Workshop check'].map(o => <option key={o}>{o}</option>)}</Select></Field>
         </div>
         <Field label="Problem" required error={err && !problem.trim() ? 'Describe what is wrong.' : undefined}>
           <textarea value={problem} onChange={e => setProblem(e.target.value)} rows={3} placeholder="e.g. slew brake slipping under load" className={`${inputCls} h-auto py-2`} />
@@ -49,7 +50,7 @@ export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDo
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Priority</p><Segmented size="sm" value={prio} onChange={setPrio} options={[{ value: 'P1', label: 'P1 · today' }, { value: 'P2', label: 'P2' }, { value: 'P3', label: 'P3' }]} /></div>
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Where</p><Segmented size="sm" value={where} onChange={setWhere} options={[{ value: 'shop', label: 'Workshop' }, { value: 'site', label: 'On site' }]} /></div>
         </div>
-        <Field label={ownWorkshop ? 'Assign to' : 'Send to outside workshop'} hint={ownWorkshop ? undefined : 'Outside repair only (Policy settings) — you record their status, they do the work'}><select value={who} onChange={e => setWho(e.target.value)} className={inputCls}>{(ownWorkshop ? [...mechs.map(p => [p.key || p.name, p.name]), ['external', 'Outside mechanic']] : VENDORS.map(v => [v, v])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        <Field label={ownWorkshop ? 'Assign to' : 'Send to outside workshop'} hint={ownWorkshop ? undefined : 'Outside repair only (Policy settings) — you record their status, they do the work'}><Select value={who} onChange={e => setWho(e.target.value)} className={inputCls}>{(ownWorkshop ? [...mechs.map(p => [p.key || p.name, p.name]), ['external', 'Outside mechanic']] : VENDORS.map(v => [v, v])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
         {onRent && <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{asset.split(' ')[0]} is on rent. The Rental Manager is told; repair priority and any replacement machine are their call, not the system’s.</p>}
       </div>
     </Modal>

@@ -5,11 +5,13 @@ import { PEOPLE } from './data'
 import { createStore, useStore, nextNo } from './store'
 import { useMJobs, mjobStore, type MJob } from './mechanicJob'
 import { vehicleStore } from './registry'
+import { peopleStore } from './people'
+import { settingsStore } from './settings'
 
 /** Every open job card, in one saved list. The dashboard (W01), the job board (W03), the mechanic's screens and the field app all read it. */
-export type Job = { id: string; asset: string; name: string; who?: string; ext?: string; age: number; prio: 'P1' | 'P2' | 'P3'; site: boolean; blocker?: string; isNew?: boolean }
+export type Job = { id: string; asset: string; name: string; who?: string; ext?: string; age: number; prio: 'P1' | 'P2' | 'P3'; site: boolean; blocker?: string; isNew?: boolean; auto?: boolean }
 export type ColKey = 'insp' | 'asg' | 'rep' | 'parts' | 'qc' | 'ready'
-export type BoardJob = Job & { col: ColKey; note?: string; from?: string }
+export type BoardJob = Job & { col: ColKey; note?: string; from?: string; /** Given to a mechanic by the system; the Workshop Manager has not confirmed yet. */ auto?: boolean }
 export type Column = { key: ColKey; title: string; jobs: BoardJob[] }
 export const COLS: [ColKey, string][] = [['insp', 'Inspection'], ['asg', 'Assigned'], ['rep', 'In repair'], ['parts', 'Waiting parts'], ['qc', 'Quality check (operator)'], ['ready', 'Ready to release']]
 
@@ -23,6 +25,8 @@ const SEED: BoardJob[] = [
   { id: 'JOB-0084', asset: 'JCB-027', name: 'Gearbox service', who: 'faisal', age: 3, prio: 'P2', site: false, blocker: 'Waiting operator test', col: 'qc', from: 'Service plan' },
 ]
 export const boardStore = createStore<BoardJob[]>(SEED, 'board')
+/** Jobs the system gave to a mechanic, waiting for the Workshop Manager to confirm. */
+export const autoStore = createStore<string[]>([], 'autoAssigned')
 /** Job cards that finished and left the board. */
 export const releasedStore = createStore<string[]>([], 'released')
 
@@ -35,8 +39,8 @@ function fromMechanic(j: MJob): BoardJob {
   return { id: j.id, asset: j.asset, name: j.stage === 'closed' ? `Tested and passed · ${j.operator}` : j.work, who: j.stage === 'declined' ? undefined : 'anil', age: AGE[j.id] ?? 0, prio: j.p, site: j.site.startsWith('On-site'), blocker, col, note: j.inspection, from: j.reportedBy.split(' · ')[0] }
 }
 export function useBoard(): { cols: Column[]; all: BoardJob[]; blocked: number } {
-  const board = useStore(boardStore), mj = useMJobs(), released = useStore(releasedStore)
-  const all = [...board, ...mj.map(fromMechanic)].filter(j => !released.includes(j.id))
+  const board = useStore(boardStore), mj = useMJobs(), released = useStore(releasedStore), auto = useStore(autoStore)
+  const all = [...board, ...mj.map(fromMechanic)].filter(j => !released.includes(j.id)).map(j => (auto.includes(j.id) ? { ...j, auto: true } : j))
   return { all, blocked: all.filter(j => j.blocker).length, cols: COLS.map(([key, title]) => ({ key, title, jobs: all.filter(j => j.col === key) })) }
 }
 
@@ -60,12 +64,22 @@ export function assignJob(j: BoardJob, who: string) {
   }
   mjobStore.set(x => [...x.filter(m => m.id !== j.id), rec])
 }
+/** The active mechanic with the least open work. Ties go to the one who has been waiting longest for a job. */
+export function pickMechanic(skip?: string): string | undefined {
+  const mechs = peopleStore.get().filter(p => p.role === 'mech' && p.status === 'active' && (p.key || p.name) !== skip)
+  const open = (k: string) => boardStore.get().filter(b => b.who === k && b.col !== 'ready').length + (k === 'anil' ? mjobStore.get().filter(m => m.stage !== 'closed').length : 0)
+  return mechs.map(p => p.key || p.name).sort((a, b) => open(a) - open(b))[0]
+}
+export const confirmAuto = (id: string) => autoStore.set(x => x.filter(y => y !== id))
+
 /** Open a job card. A machine standing in the yard moves to the workshop; a rented one stays on its contract. */
 export function addJob(j: Omit<BoardJob, 'id' | 'age' | 'col'>, opts: { unsafe?: boolean } = {}): BoardJob {
   const rec: BoardJob = { ...j, id: nextNo('JOB', 102), age: 0, col: j.ext ? 'rep' : 'insp' }
   boardStore.set(x => [rec, ...x])
   vehicleStore.set(x => x.map(v => (v.id === j.asset && (v.status === 'available' || opts.unsafe) ? { ...v, status: opts.unsafe ? 'breakdown' : 'workshop', where: `${v.where.split(' · ')[0]} · ${rec.id}` } : v)))
-  if (j.who) assignJob(rec, j.who)
+  const auto = !j.who && !j.ext && settingsStore.get().ownWorkshop && settingsStore.get().jobAssign === 'auto' ? pickMechanic() : undefined
+  if (auto) { assignJob(rec, auto); autoStore.set(x => [...x, rec.id]) }
+  else if (j.who) assignJob(rec, j.who)
   return rec
 }
 export function releaseJob(j: BoardJob) {
@@ -92,6 +106,7 @@ export function JobCard({ j, onOpen }: { j: Job; onOpen: () => void }) {
         {j.site ? <Pill tone="blue" icon={<MapPin className="h-3 w-3" />}>On-site</Pill> : <Pill tone="slate" icon={<Warehouse className="h-3 w-3" />}>Workshop</Pill>}
         {j.ext && <Pill tone="violet" icon={<UserRoundCog className="h-3 w-3" />}>External</Pill>}
         {j.isNew && <Pill tone="amber">New · mobile</Pill>}
+        {j.auto && <Pill tone="green">Auto-assigned · confirm</Pill>}
       </div>
       <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2.5 text-[12px] text-muted">
         {who ? <span className="flex items-center gap-1.5"><Avatar who={j.who && PEOPLE[j.who] ? j.who : undefined} name={who} size={22} />{who}</span> : j.ext ? <span className="truncate">{j.ext}</span> : <span>Unassigned</span>}

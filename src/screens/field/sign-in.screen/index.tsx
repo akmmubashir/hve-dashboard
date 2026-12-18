@@ -34,7 +34,7 @@ export default function M00SignIn(props: Props) {
   const t = (en: string, a: string) => (ar ? a : en)
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="mx-auto flex min-h-screen w-full max-w-[520px] flex-col bg-page px-5 py-6 text-ink">
+    <div dir={ar ? 'rtl' : 'ltr'} className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col bg-page px-5 py-6 text-ink">
       <div className="flex items-center justify-between"><p className="text-[18px] font-bold">AFFA Field App</p><span className="flex items-center gap-2"><ThemeToggle label={false} className="!h-11 !rounded-full" /><button onClick={() => m.setLang(ar ? 'en' : 'ar')} className="flex h-11 items-center gap-1 rounded-full border border-line bg-card px-3 text-[13px] font-semibold" aria-label="Switch language"><Languages className="h-4 w-4" />{ar ? 'EN' : 'عربي'}</button></span></div>
       <h1 className="mt-8 text-[26px] font-bold">{t('Sign in', 'تسجيل الدخول')}</h1>
       <label className="mt-5 block"><span className="mb-1.5 block text-[15px] font-medium">{byPin ? t('Phone number', 'رقم الهاتف') : t('Email', 'البريد الإلكتروني')}</span>

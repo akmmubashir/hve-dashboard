@@ -9,6 +9,7 @@ import { useStore } from '../../../shared/affa/store'
 import { returnStore } from '../../../shared/affa/rentalStores'
 import { asker } from '../../../shared/affa/context'
 import { logAudit } from '../../../shared/affa/auditLog'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 type F = 'today' | 'week' | 'inspection' | 'damage' | 'closed'
@@ -89,7 +90,7 @@ function CollectModal({ due, onClose }: { due: Ret[]; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title="Record a return" sub="What you see when you collect the machine" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Save return</Button></>}>
       <div className="space-y-4">
-        <Field label="Machine" required><select value={asset} onChange={e => setAsset(e.target.value as AssetId)} className={inputCls}>{due.map(r => <option key={r.asset} value={r.asset}>{r.asset} · {r.customer}</option>)}</select></Field>
+        <Field label="Machine" required><Select value={asset} onChange={e => setAsset(e.target.value as AssetId)} className={inputCls}>{due.map(r => <option key={r.asset} value={r.asset}>{r.asset} · {r.customer}</option>)}</Select></Field>
         <Field label="Meter reading (h)" required hint={`Last reading ${last.toLocaleString()} h`} error={tried ? bad : undefined}><input value={meter} onChange={e => setMeter(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
         <Field label="Photos" required error={tried && photos.length < VIEWS.length ? `Take all four: ${VIEWS.filter(v => !photos.includes(v)).join(', ')} missing.` : undefined}>
           <div className="grid grid-cols-4 gap-2">{VIEWS.map(v => <button key={v} type="button" aria-pressed={photos.includes(v)} onClick={() => setPhotos(p => (p.includes(v) ? p.filter(x => x !== v) : [...p, v]))} className={`rounded-[10px] border border-dashed px-2 py-3 text-[12px] font-medium ${photos.includes(v) ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}><Camera className="mx-auto mb-1 h-4 w-4" />{v}</button>)}</div>

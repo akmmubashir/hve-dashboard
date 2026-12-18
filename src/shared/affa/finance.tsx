@@ -5,6 +5,7 @@ import { Shell, PageHeader } from './Shell'
 import { Breadcrumbs, Card, Pill, StateGate, Button, type Tone } from './ui'
 import { useAffa } from './context'
 import { omr } from './data'
+import { Select } from '../../components/ui/select'
 
 /* ---------- Companies: finance books are per company ---------- */
 
@@ -70,10 +71,10 @@ export function FinFrame({ active, crumb, title, sub, actions, state, period = '
         <label className={`inline-flex h-9 items-center gap-2 rounded-full border bg-card ps-3 pe-1 text-[12px] ${gated ? 'border-alert ring-4 ring-alert/10' : 'border-line'}`}>
           <Building2 className={`h-3.5 w-3.5 ${gated ? 'text-alert' : 'text-finance'}`} />
           <span className="text-muted">Company</span>
-          <select value={company} onChange={e => setCompany(e.target.value)} className="h-7 max-w-[230px] rounded-full bg-transparent pe-1 text-[12px] font-semibold outline-none">
+          <Select value={company} onChange={e => setCompany(e.target.value)} className="h-7 max-w-[230px] rounded-full bg-transparent pe-1 text-[12px] font-semibold outline-none">
             {!company && <option value="">Select a company…</option>}
             {options.map(c => <option key={c} value={c}>{c}</option>)}
-          </select>
+          </Select>
         </label>
         <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[12px]">
           <CalendarDays className="h-3.5 w-3.5 text-muted" /><span className="text-muted">Period</span><span className="font-semibold">{period}</span>

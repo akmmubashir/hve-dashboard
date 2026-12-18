@@ -8,6 +8,7 @@ import { IMG } from '../../../shared/affa/data'
 import { sendFieldEvent } from '../../../shared/affa/fieldBridge'
 import { useSettings } from '../../../shared/affa/settings'
 import { nextNo } from '../../../shared/affa/store'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 const PAUSE = ['Waiting for parts', 'Waiting for approval', 'Need another mechanic', 'Moved to an urgent job', 'End of shift', 'Unsafe to continue']
@@ -98,7 +99,7 @@ function PartSheet({ j, onClose, onSend }: { j: MJob; onClose: () => void; onSen
   const p = parts.find(x => x.no === no)!, free = p.qty - p.res, ok = free >= qty
   return (
     <Sheet title="Request a part" onClose={onClose}>
-      <label className="block text-[15px] font-medium">Part<select value={no} onChange={e => setNo(e.target.value)} className={`${field} mt-1`}>{parts.map(x => <option key={x.no} value={x.no}>{x.name} · {x.no}</option>)}</select></label>
+      <label className="block text-[15px] font-medium">Part<Select value={no} onChange={e => setNo(e.target.value)} className={`${field} mt-1`}>{parts.map(x => <option key={x.no} value={x.no}>{x.name} · {x.no}</option>)}</Select></label>
       <div className="mt-3 grid grid-cols-2 gap-3"><label className="block text-[15px] font-medium">Quantity<input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, Math.round(Number(e.target.value)) || 1))} className={`${field} mt-1`} /></label><label className="block text-[15px] font-medium">Serial on old part<input value={serial} onChange={e => setSerial(e.target.value)} className={`${field} mt-1`} /></label></div>
       <p className={`mt-3 rounded-[12px] p-3 text-[15px] ${ok ? 'bg-finance-tint text-finance-ink' : 'bg-workshop-tint text-workshop-ink'}`}>{ok ? `In stock · ${p.bin}` : 'Not enough in stock. Purchase will order it.'}</p>
       <BigButton className="mt-4" onClick={() => onSend({ id: nextNo('RQ', 143), part: p.name, partNo: p.no, model: j.model.split(' · ')[0], serial: serial.trim() || '—', qty, need: 'today', status: partsApproval === 'wm' ? 'withWm' : ok ? 'toStore' : 'ordered' })}>Send request</BigButton>

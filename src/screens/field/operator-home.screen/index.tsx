@@ -6,6 +6,7 @@ import { THead } from '../../../shared/affa/lists'
 import { useMJobs } from '../../../shared/affa/mechanicJob'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
+import { DailyCheck } from '../../../shared/affa/dailyCheck'
 import { readFieldEvents } from '../../../shared/affa/fieldBridge'
 
 type Props = Partial<typeof args>
@@ -56,6 +57,8 @@ export default function OperatorHome(props: Props) {
                 </div>
               </div>
             </Card>
+
+            <DailyCheck asset="JCB-031" onReport={() => phone('M04 Report issue')} onSent={b => ctx.toast(b ? 'Check sent. The Workshop is told about ' + b + ' problem(s).' : 'Check sent. All fine.')} />
 
             {/* Tests after repair */}
             {tests.map(t => (

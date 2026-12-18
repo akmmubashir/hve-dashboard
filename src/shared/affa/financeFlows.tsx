@@ -6,6 +6,7 @@ import { Button, Field, inputCls, Modal, Segmented } from './ui'
 import { omr } from './data'
 import { COMPANIES } from './finance'
 import { useSettings } from './settings'
+import { Select } from '../../components/ui/select'
 
 /** Write-off. The Finance Manager's own limit is in Policy settings → Finance; above it the GM approves. */
 
@@ -37,9 +38,9 @@ export function WriteOffModal({ customer, items, onClose, onDone }: { customer: 
           ))}
         </div>
         <Field label="Reason" required>
-          <select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}>
+          <Select value={reason} onChange={e => setReason(e.target.value)} className={inputCls}>
             {['Customer liquidated / insolvent', 'Uneconomic to collect', 'Settled dispute — agreed reduction', 'Legal advice: unrecoverable'].map(r => <option key={r}>{r}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label="Evidence" required>
           <button onClick={() => { setEvidence(true); setErr('') }} className={`flex w-full items-center gap-2 rounded-[10px] border border-dashed px-3 py-3 text-[13px] ${evidence ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}>
@@ -101,7 +102,7 @@ export function CashEntryModal({ initial = 'receipt', onClose, onDone }: { initi
         {kind === 'receipt' && <>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Customer"><input defaultValue="Duqm Marine Works" className={inputCls} /></Field>
-            <Field label="Into"><select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</select></Field>
+            <Field label="Into"><Select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</Select></Field>
           </div>
           <div>
             <p className="mb-1.5 text-[12px] font-medium text-muted">Currency received {!multi && <span className="text-faint">· other currencies are off in Policy settings</span>}</p>
@@ -122,9 +123,9 @@ export function CashEntryModal({ initial = 'receipt', onClose, onDone }: { initi
         {(kind === 'payment' || kind === 'expense' || kind === 'transfer') && (
           <div className="grid gap-4 sm:grid-cols-2">
             {kind === 'payment' && <Field label="Supplier"><input defaultValue="Al Maha Tyres" className={inputCls} /></Field>}
-            {kind === 'expense' && <Field label="What for"><select className={inputCls}>{['Fuel top-up (AFFA cost)', 'Small parts — local shop', 'Site transport', 'Staff meals'].map(o => <option key={o}>{o}</option>)}</select></Field>}
-            <Field label={kind === 'transfer' ? 'From' : 'Paid from'}><select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</select></Field>
-            {kind === 'transfer' && <Field label="To"><select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</select></Field>}
+            {kind === 'expense' && <Field label="What for"><Select className={inputCls}>{['Fuel top-up (AFFA cost)', 'Small parts — local shop', 'Site transport', 'Staff meals'].map(o => <option key={o}>{o}</option>)}</Select></Field>}
+            <Field label={kind === 'transfer' ? 'From' : 'Paid from'}><Select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</Select></Field>
+            {kind === 'transfer' && <Field label="To"><Select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</Select></Field>}
             <Field label="Amount (OMR)"><input value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} /></Field>
             {kind === 'expense' && (
               <Field label="Receipt" required>
@@ -158,9 +159,9 @@ export function IntercompanyModal({ onClose, onDone }: { onClose: () => void; on
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="success" disabled={n <= 0} onClick={() => onDone(`IC-2027-0014 drafted: ${omr(n)} ${fromCo} → ${toCo}. Two matching journals wait for a second approver; they cancel out in the consolidated view.`)}>Create both journals</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Type"><select value={type} onChange={e => setType(e.target.value as keyof typeof IC_TYPES)} className={inputCls}>{Object.entries(IC_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
+          <Field label="Type"><Select value={type} onChange={e => setType(e.target.value as keyof typeof IC_TYPES)} className={inputCls}>{Object.entries(IC_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></Field>
           <Field label="Amount (OMR)"><input value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} /></Field>
-          <Field label="Charging company"><select value={fromCo} onChange={e => setFromCo(e.target.value)} className={inputCls}>{COMPANIES.map(c => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Charging company"><Select value={fromCo} onChange={e => setFromCo(e.target.value)} className={inputCls}>{COMPANIES.map(c => <option key={c}>{c}</option>)}</Select></Field>
           <Field label="Other company"><input value={toCo} disabled className={inputCls} /></Field>
         </div>
         {type === 'hire' && <p className="text-[12px] text-muted">Example: CR-012 crane lent to AFFA Logistics & Cranes for the Salalah job, 1–20 Jan.</p>}

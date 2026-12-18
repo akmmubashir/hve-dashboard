@@ -7,6 +7,7 @@ import { omr } from '../../../shared/affa/data'
 import { useInvoices, isPosted, credited, postInvoice, patchInv, CreditNoteModal } from '../../../shared/affa/invoices'
 import { postingBlocked } from '../../../shared/affa/books'
 import { useSettings } from '../../../shared/affa/settings'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 
@@ -62,10 +63,10 @@ export default function F10Amendment(props: Props) {
               <CardHeader title="Reason & evidence" sub="Required before it can be submitted" />
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Reason" required error={!reason ? 'Choose a reason.' : undefined}>
-                  <select value={reason} onChange={e => setReason(e.target.value)} disabled={submitted || posted} className={inputCls}>
+                  <Select value={reason} onChange={e => setReason(e.target.value)} disabled={submitted || posted} className={inputCls}>
                     <option value="">Select…</option>
                     {['Breakdown compensation', 'Commercial goodwill', 'Rate correction', 'Quantity correction'].map(r => <option key={r}>{r}</option>)}
-                  </select>
+                  </Select>
                 </Field>
                 <Field label="Attachment" required error={!attached ? 'Attach evidence.' : undefined}>
                   <button onClick={() => setAttached(a => !a)} disabled={submitted || posted} className={`${inputCls} flex items-center gap-2 text-start`}>

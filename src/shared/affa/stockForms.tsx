@@ -9,6 +9,7 @@ import { partsStore, useParts, type Part } from './parts'
 import { useSettings } from './settings'
 import { raise, APPROVER_NAME } from './approvals'
 import { Attach } from './registry'
+import { Select } from '../../components/ui/select'
 
 /** A purchase requisition as listed in P02. `req` is the approval request of an emergency purchase. */
 export type PReq = { id: string; part: string; no: string; job: string; who: string; qty: string; urg: string; block: boolean; s: string; sl?: string; est: number; reason: string; po?: string; isNew?: boolean; req?: string }
@@ -70,7 +71,7 @@ export function RestockModal({ part, onClose, onDone }: { part?: string; onClose
     <Modal open onClose={onClose} title="Restock requisition" sub="For the store, not for one job" width={520}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Raise requisition</Button></>}>
       <div className="space-y-4">
-        <Field label="Part" required><select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{parts.map(x => <option key={x.no} value={x.no}>{x.no} · {x.name} · {x.qty} on hand</option>)}</select></Field>
+        <Field label="Part" required><Select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{parts.map(x => <option key={x.no} value={x.no}>{x.no} · {x.name} · {x.qty} on hand</option>)}</Select></Field>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Quantity" required error={tried && !(n > 0) ? 'Enter how many.' : undefined}><input value={qty} onChange={e => setQty(e.target.value)} inputMode="numeric" className={inputCls} /></Field>
           <Field label="Estimated value"><p className="tabular flex h-10 items-center text-[14px] font-medium">{omr((n || 0) * p.cost)}</p></Field>
@@ -109,7 +110,7 @@ export function EmergencyModal({ onClose, onDone }: { onClose: () => void; onDon
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Send to {toGm ? 'GM' : 'Workshop Manager'}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Part" required error={need(part.trim(), 'What do you need?')}><input value={part} onChange={e => setPart(e.target.value)} className={inputCls} /></Field>
-        <Field label="Blocked job" required><select value={job} onChange={e => setJob(e.target.value)} className={inputCls}>{['JOB-0087 · EX-031', 'JOB-0092 · EX-024', 'JOB-0086 · CR-012'].map(x => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Blocked job" required><Select value={job} onChange={e => setJob(e.target.value)} className={inputCls}>{['JOB-0087 · EX-031', 'JOB-0092 · EX-024', 'JOB-0086 · CR-012'].map(x => <option key={x}>{x}</option>)}</Select></Field>
         <Field label="Shop" required error={need(shop.trim(), 'Who sells it?')}><input value={shop} onChange={e => setShop(e.target.value)} className={inputCls} /></Field>
         <Field label="Amount (OMR)" required error={need(n > 0, 'Enter the price.')}><input value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
         <div className="sm:col-span-2"><Field label="Why it can’t wait" required error={need(why.trim(), 'The approver needs a reason.')}><input value={why} onChange={e => setWhy(e.target.value)} className={inputCls} /></Field></div>

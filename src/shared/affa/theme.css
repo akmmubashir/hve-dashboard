@@ -22,25 +22,25 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
   --color-primary-tint: #0F2A1E;
   --color-primary-line: #1F4D38;
 
-  --color-rental-tint: #0F2038;
+  --color-rental-tint: #0F1B2D;
   --color-rental-ink: #93C5FD;
   --color-rental-line: #1E3A5F;
   --color-workshop-ink: #FCD34D;
-  --color-workshop-tint: #2B1E0B;
+  --color-workshop-tint: #1F190E;
   --color-workshop-line: #5B3A12;
   --color-finance-ink: #86EFAC;
   --color-finance-tint: #0F2A1B;
   --color-finance-line: #1F5036;
-  --color-fleet-tint: #1F1838;
+  --color-fleet-tint: #19152B;
   --color-fleet-ink: #C4B5FD;
   --color-fleet-line: #3B2F66;
-  --color-alert-tint: #2E1414;
+  --color-alert-tint: #231416;
   --color-alert-ink: #FCA5A5;
   --color-alert-line: #5B2323;
   --color-slate-tint: #1B2530;
   --color-slate-line: #334155;
   --color-solid: #2A3A32;
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .3);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px -12px rgba(0, 0, 0, .55);
 }
 /* Coloured text needs lighter shades on a dark background. */
 :root[data-theme='dark'] .text-primary,
@@ -53,3 +53,16 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 :root[data-theme='dark'] .text-slate { color: #94A3B8; }
 :root[data-theme='dark'] .bg-card { background-color: var(--color-card); }
 :root[data-theme='dark'] img { opacity: .92; }
+
+/* Dialog motion (shadcn Dialog). */
+@keyframes dlg-in { from { opacity: 0; transform: translate(-50%, -48%) scale(.97) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+@keyframes dlg-fade { from { opacity: 0 } to { opacity: 1 } }
+.dlg-content[data-state='open'] { animation: dlg-in .2s cubic-bezier(.23, 1, .32, 1); }
+.dlg-overlay[data-state='open'] { animation: dlg-fade .2s ease; }
+@media (prefers-reduced-motion: reduce) { .dlg-content, .dlg-overlay { animation: none !important; } }
+
+/* Installed app (PWA): keep content clear of notches and home bars. */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); overscroll-behavior-y: none; }
+@media (display-mode: standalone) { body { user-select: none; } input, textarea, [contenteditable] { user-select: text; } }
+html { -webkit-tap-highlight-color: transparent; }
+button, [role='button'], a, label { touch-action: manipulation; }

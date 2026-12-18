@@ -12,6 +12,7 @@ import { logAudit } from '../../../shared/affa/auditLog'
 import { HireInModal } from '../../../shared/affa/thirdPartyHire'
 import { useSettings } from '../../../shared/affa/settings'
 import { raise, APPROVER_NAME } from '../../../shared/affa/approvals'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'conflict' | 'idle' | 'workshop'
@@ -148,7 +149,7 @@ function ReassignModal({ b, rows, units, name, canHire, onHire, onClose, onSave 
   return (
     <Modal open onClose={onClose} title={`Reassign ${b.id}`} sub={`${b.who} · on ${from.asset} now`} footer={<><Button onClick={onClose}>Cancel</Button>{free.length ? <Button variant="primary" onClick={() => { setTried(true); if (why.trim()) onSave(to, why.trim()) }}>Move booking</Button> : canHire && <Button variant="primary" onClick={onHire}>Hire in from supplier</Button>}</>}>
       {free.length ? <div className="space-y-4">
-        <Field label="Move to" required hint="Same type and free for the whole booking. Check that the size fits."><select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{free.map(id => <option key={id} value={id}>{id} · {name(id)}{units.find(u => u.id === id) ? ` · ${units.find(u => u.id === id)!.branch}` : ''}</option>)}</select></Field>
+        <Field label="Move to" required hint="Same type and free for the whole booking. Check that the size fits."><Select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{free.map(id => <option key={id} value={id}>{id} · {name(id)}{units.find(u => u.id === id) ? ` · ${units.find(u => u.id === id)!.branch}` : ''}</option>)}</Select></Field>
         <Field label="Reason" required error={tried && !why.trim() ? 'Say why the machine changes.' : undefined}><input value={why} onChange={e => setWhy(e.target.value)} className={inputCls} /></Field>
       </div> : <p className="text-[14px]">No other machine of this type is free on these days.{canHire ? ' You can hire one in from a supplier.' : ' Move the dates or wait for a return.'}</p>}
     </Modal>

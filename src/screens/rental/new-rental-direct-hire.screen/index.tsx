@@ -12,6 +12,8 @@ import { useCustomers, customerStore, upsert, CustomerFormModal } from '../../..
 import { omr, IMG } from '../../../shared/affa/data'
 import { useStore } from '../../../shared/affa/store'
 import { draftStore } from '../../../shared/affa/rentalStores'
+import { Select } from '../../../components/ui/select'
+import { SitePicker } from '../../../shared/affa/sites'
 
 type Props = Partial<typeof args>
 
@@ -33,6 +35,7 @@ export default function R16DirectHire(props: Props) {
   const customers = useCustomers()
   const [custId, setCustId] = useState(ctx.focus?.startsWith('customer:') ? ctx.focus.slice(9) : 'C-1021')
   const cust = customers.find(c => c.id === custId) ?? customers[0]
+  const [site, setSite] = useState('Sohar Port Expansion')
   const [newCust, setNewCust] = useState(false)
   const [days, setDays] = useState('3')
   const [dep, setDep] = useState(String(st.depositAmount))
@@ -115,15 +118,11 @@ export default function R16DirectHire(props: Props) {
                   <Field label="Customer" required>
                     <div className="relative">
                       <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                      <select value={cust.id} onChange={e => { setCustId(e.target.value); const c = customers.find(x => x.id === e.target.value)!; setEmail(c.reps?.[0]?.email ?? c.email ?? '') }} aria-label="Customer" className={`${inputCls} ps-9`}>{customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                      <Select value={cust.id} searchable onChange={e => { setCustId(e.target.value); const c = customers.find(x => x.id === e.target.value)!; setEmail(c.reps?.[0]?.email ?? c.email ?? '') }} aria-label="Customer" className={`${inputCls} ps-9`}>{customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
                     </div>
                     <p className="mt-1.5 text-[12px]">{cust.credit === 'hold' ? <span className={held ? 'font-medium text-alert' : 'text-muted'}>On credit hold · {omr(cust.overdue)} overdue.{held ? (st.creditBreach === 'block' ? ' Finance must release it before a new rental.' : ' Check with Finance first.') : ''}</span> : cust.limit === 0 ? <span className="text-workshop-ink">No credit limit yet · advance payment needed</span> : <span className="inline-flex items-center gap-1 text-finance-ink"><ShieldCheck className="h-3.5 w-3.5" />Credit OK · {omr(Math.max(0, cust.limit - cust.used))} free</span>}</p>
                   </Field>
-                  <Field label="Site" required>
-                    <select defaultValue="Sohar Port Expansion" className={inputCls}>
-                      {['Sohar Port Expansion', 'Duqm SEZ Phase 3', 'Muscat Expressway Interchange 7', 'Salalah Airport Apron'].map(s => <option key={s}>{s}</option>)}
-                    </select>
-                  </Field>
+                  <SitePicker customerId={cust.id} value={site} onChange={setSite} />
                   <Field label="Contact name" required><input key={cust.id} defaultValue={cust.reps?.[0]?.name ?? cust.contact} className={inputCls} /></Field>
                   <Field label="Contact email" required error={errors.includes('email') && !email ? 'Email is required for the company representative.' : undefined}>
                     <input value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.om" className={`${inputCls} ${errors.includes('email') && !email ? 'border-alert ring-4 ring-alert/10' : ''}`} />

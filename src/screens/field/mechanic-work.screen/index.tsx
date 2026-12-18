@@ -8,6 +8,7 @@ import { askContact } from '../../../shared/affa/actions'
 import { peopleStore } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
 import { useMJobs, updateJob, failTest, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
+import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
 const STEPS = ['Assigned', 'Accepted', 'Working', 'Done', 'Operator QC', 'Closed']
@@ -187,7 +188,7 @@ function DeclineModal({ onClose, onDone }: { onClose: () => void; onDone: (r: st
   return (
     <Modal open onClose={onClose} title="Return this job" sub="Rajesh gets it back with your reason" width={460}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={() => onDone(r)}>Return job</Button></>}>
-      <Field label="Reason" required><select value={r} onChange={e => setR(e.target.value)} className={inputCls}>{['Not my skill area', 'Already on an urgent job', 'On leave / off shift', 'Need a special tool'].map(x => <option key={x}>{x}</option>)}</select></Field>
+      <Field label="Reason" required><Select value={r} onChange={e => setR(e.target.value)} className={inputCls}>{['Not my skill area', 'Already on an urgent job', 'On leave / off shift', 'Need a special tool'].map(x => <option key={x}>{x}</option>)}</Select></Field>
     </Modal>
   )
 }
@@ -226,7 +227,7 @@ function PartModal({ job, wmApproves, onClose, onDone }: { job: MJob; wmApproves
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Send request</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-[1fr_100px]">
-          <Field label="Part number" required><select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{Object.entries(CATALOGUE).map(([k, v]) => <option key={k} value={k}>{k} · {v.name}</option>)}</select></Field>
+          <Field label="Part number" required><Select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{Object.entries(CATALOGUE).map(([k, v]) => <option key={k} value={k}>{k} · {v.name}</option>)}</Select></Field>
           <Field label="Qty"><input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, Number(e.target.value) || 1))} className={inputCls} /></Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
