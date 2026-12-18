@@ -60,7 +60,7 @@ export default function W01Workshop(props: Props) {
               <div key={c.key} className="flex w-[260px] shrink-0 flex-col rounded-[14px] bg-page p-3">
                 <div className="mb-3 flex items-center justify-between px-1">
                   <p className="text-[13px] font-semibold">{c.title}</p>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold">{c.jobs.length}</span>
+                  <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold">{c.jobs.length}</span>
                 </div>
                 <div className="space-y-2.5">
                   {c.jobs.length === 0 && <p className="rounded-[12px] border border-dashed border-border p-4 text-center text-[12px] text-muted">No jobs here</p>}

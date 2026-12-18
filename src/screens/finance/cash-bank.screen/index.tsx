@@ -35,7 +35,7 @@ export default function F06CashBank(props: Props) {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <Card><Fig big label="Cash & bank" v={total} period="Balance 20 Jan 2027" basis="Book" /></Card>
         {ACCOUNTS.map(a => (
-          <button key={a.id} onClick={() => setAcct(a.id)} className={`rounded-[16px] border bg-white p-5 text-start shadow-[var(--shadow-soft)] transition-colors ${acct === a.id ? 'border-finance ring-4 ring-finance/10' : 'border-line hover:bg-page'}`}>
+          <button key={a.id} onClick={() => setAcct(a.id)} className={`rounded-[16px] border bg-card p-5 text-start shadow-[var(--shadow-soft)] transition-colors ${acct === a.id ? 'border-finance ring-4 ring-finance/10' : 'border-line hover:bg-page'}`}>
             <p className="flex items-center gap-2 text-[12px] text-muted">{a.cash ? <Wallet className="h-3.5 w-3.5" /> : <Landmark className="h-3.5 w-3.5" />}{a.name}</p>
             <p className="tabular mt-1 text-[18px] font-semibold">{omr(a.bal)}</p>
             <p className="mt-1 text-[11px] text-muted">{a.sub}</p>

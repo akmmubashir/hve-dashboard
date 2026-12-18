@@ -24,7 +24,7 @@ export default function M05Parts(props: Props) {
 
   return (
     <MobileShell back title="Parts" sub={m.me?.name}>
-      <div className="mb-4 grid grid-cols-2 gap-2">{(['parts', 'removed'] as const).map(k => <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`min-h-12 rounded-[12px] border-2 text-[15px] font-semibold ${tab === k ? 'border-primary bg-primary-tint text-primary' : 'border-line bg-white'}`}>{k === 'parts' ? `Requested ${parts.length}` : `Taken off ${removed.length}`}</button>)}</div>
+      <div className="mb-4 grid grid-cols-2 gap-2">{(['parts', 'removed'] as const).map(k => <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`min-h-12 rounded-[12px] border-2 text-[15px] font-semibold ${tab === k ? 'border-primary bg-primary-tint text-primary' : 'border-line bg-card'}`}>{k === 'parts' ? `Requested ${parts.length}` : `Taken off ${removed.length}`}</button>)}</div>
       <div className="space-y-3">
         {tab === 'parts' && parts.map(p => {
           const gone = back.includes(p.id)

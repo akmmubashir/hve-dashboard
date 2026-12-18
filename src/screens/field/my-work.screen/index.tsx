@@ -36,9 +36,9 @@ export default function M01MyWork(props: Props) {
       </>}
 
       {tests.map(t => (
-        <MCard key={t.id} className="mt-4 border-[#C7D2FE] bg-primary-tint">
+        <MCard key={t.id} className="mt-4 border-primary-line bg-primary-tint">
           <button onClick={() => m.go('QC')} className="flex w-full items-center gap-3 text-start">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-primary"><ClipboardCheck className="h-6 w-6" /></span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-card text-primary"><ClipboardCheck className="h-6 w-6" /></span>
             <span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold">Test {t.asset} after repair</span><span className="block text-[14px] text-muted">Asked by Rajesh Kumar · {t.id}</span></span>
             <ChevronRight className="h-5 w-5 rtl:rotate-180" />
           </button>
@@ -46,12 +46,12 @@ export default function M01MyWork(props: Props) {
       ))}
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <button onClick={() => m.go('M06')} className="rounded-[18px] border border-line bg-white p-4 text-start">
+        <button onClick={() => m.go('M06')} className="rounded-[18px] border border-line bg-card p-4 text-start">
           <Inbox className="h-6 w-6 text-workshop" />
           <p className="tabular mt-2 text-[24px] font-bold">{count}</p>
           <p className="text-[14px] text-muted">{ar ? 'بانتظار الإرسال' : 'Pending submissions'}</p>
         </button>
-        <div className="rounded-[18px] border border-line bg-white p-4">
+        <div className="rounded-[18px] border border-line bg-card p-4">
           <CalendarClock className="h-6 w-6 text-rental" />
           <p className="mt-2 text-[16px] font-bold">Thu 21 Jan</p>
           <p className="text-[14px] text-muted">{a ? `Next: ${a.asset} · same site` : 'Nothing planned'}</p>

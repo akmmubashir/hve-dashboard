@@ -62,13 +62,13 @@ export default function R13FormalQuote(props: Props) {
         <FormalStepper stage={stage} />
 
         {stage === 'lost' && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#FECACA] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[13px] text-alert-ink">
             <X className="h-5 w-5 shrink-0" /><p className="min-w-0 flex-1"><b>Lost: {lost.reason}.</b> {lost.note}</p>
             <Button size="sm" onClick={() => { setStage('draft'); ctx.toast(`${FORMAL.quote} is a draft again. It needs a new approval before it goes out.`, 'info') }}>Quote again</Button>
           </div>
         )}
         {stage === 'rejected' && (
-          <div className="mb-6 flex items-start gap-3 rounded-[14px] border border-[#FECACA] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">
+          <div className="mb-6 flex items-start gap-3 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[13px] text-alert-ink">
             <Undo2 className="mt-0.5 h-4 w-4 shrink-0" />
             <div><p className="font-semibold">Returned by Nasser Al Said (GM)</p><p>“{discount}% is too deep for a 3-month job with a new customer. Keep it within 10% or add a longer term.” Change the discount and send it again.</p></div>
           </div>
@@ -108,9 +108,9 @@ export default function R13FormalQuote(props: Props) {
                   </div>
                 ))}
               </div>
-              <p className="mt-3 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />A quote holds nothing. If a free unit is hired by someone else while this waits for approval, another unit of the same class is assigned when the contract is created.</p>
+              <p className="mt-3 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />A quote holds nothing. If a free unit is hired by someone else while this waits for approval, another unit of the same class is assigned when the contract is created.</p>
               {formalAtLeast(stage, 'withRm') && !formalAtLeast(stage, 'contract') && (
-                <p className="mt-3 flex gap-2 rounded-[12px] border border-[#FED7AA] bg-workshop-tint px-3 py-2.5 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Since the quote went out, JCB-031 was booked by direct hire DH-0393 (paid up front, 01–03 Feb). 1 backhoe is still free: JCB-036 in Muscat.</p>
+                <p className="mt-3 flex gap-2 rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2.5 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Since the quote went out, JCB-031 was booked by direct hire DH-0393 (paid up front, 01–03 Feb). 1 backhoe is still free: JCB-036 in Muscat.</p>
               )}
             </Card>
 

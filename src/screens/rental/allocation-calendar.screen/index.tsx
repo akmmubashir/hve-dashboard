@@ -70,7 +70,7 @@ export default function R10AllocationCalendar(props: Props) {
             <div className="min-w-[960px]">
               <div className="grid grid-cols-[220px_repeat(7,minmax(0,1fr))] border-y border-line bg-page/60 text-[12px] text-muted">
                 <div className="px-6 py-3 font-medium">Machine</div>
-                {days.map((d, i) => <div key={d} className={`border-s border-line px-3 py-3 font-medium ${i >= 5 ? 'bg-[#EEF0F4]' : ''} ${week === 'this' && i === 3 ? 'text-rental' : ''}`}>{d}{i >= 5 && <span className="ms-1 text-faint">· weekend</span>}</div>)}
+                {days.map((d, i) => <div key={d} className={`border-s border-line px-3 py-3 font-medium ${i >= 5 ? 'bg-line' : ''} ${week === 'this' && i === 3 ? 'text-rental' : ''}`}>{d}{i >= 5 && <span className="ms-1 text-faint">· weekend</span>}</div>)}
               </div>
               {shown.map(r => {
                 const conflict = hasConflict(r)
@@ -81,10 +81,10 @@ export default function R10AllocationCalendar(props: Props) {
                       <span className="min-w-0"><span className="block text-[14px] font-semibold">{r.asset}</span><span className="block truncate text-[12px] text-muted">{unit(r.asset).name}</span></span>
                     </button>
                     <div className="relative col-span-7 grid grid-cols-7" style={{ minHeight: conflict ? 92 : 60 }}>
-                      {days.map((d, i) => <div key={d} className={`border-s border-line ${i >= 5 ? 'bg-[#F3F4F7]' : ''}`} />)}
+                      {days.map((d, i) => <div key={d} className={`border-s border-line ${i >= 5 ? 'bg-line' : ''}`} />)}
                       {(week === 'this' ? r.bookings : r.next ?? []).map((b, idx) => {
                         const overlaps = conflict && idx > 0
-                        const tone = b.kind === 'workshop' ? 'bg-workshop-tint text-workshop-ink ring-[#FED7AA]' : b.kind === 'direct' ? 'bg-rental text-white ring-rental' : 'bg-rental-tint text-[#1D4ED8] ring-[#BFDBFE]'
+                        const tone = b.kind === 'workshop' ? 'bg-workshop-tint text-workshop-ink ring-workshop-line' : b.kind === 'direct' ? 'bg-rental text-white ring-rental' : 'bg-rental-tint text-rental-ink ring-rental-line'
                         return (
                           <button
                             key={b.id}
@@ -103,10 +103,10 @@ export default function R10AllocationCalendar(props: Props) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4 border-t border-line px-6 py-3 text-[12px] text-muted">
-            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-rental-tint ring-1 ring-[#BFDBFE]" />Formal contract</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-rental-tint ring-1 ring-rental-line" />Formal contract</span>
             <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-rental" />Direct hire</span>
-            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-workshop-tint ring-1 ring-[#FED7AA]" />Workshop / PM</span>
-            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-[#F3F4F7]" />Fri–Sat weekend</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-workshop-tint ring-1 ring-workshop-line" />Workshop / PM</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-5 rounded bg-line" />Fri–Sat weekend</span>
             <span className="flex items-center gap-1.5 text-alert"><TriangleAlert className="h-3.5 w-3.5" />Overlap — must be resolved before dispatch</span>
           </div>
         </Card>
@@ -115,7 +115,7 @@ export default function R10AllocationCalendar(props: Props) {
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel?.id ?? ''} sub={sel?.who}
         footer={sel && sel.kind !== 'workshop' ? <><Button onClick={() => { if (sel.id === 'CT-2027-0142') ctx.navigate('R19'); else { setMove(sel); setSel(null) } }}>{sel.id === 'CT-2027-0142' ? 'Replace on the contract' : 'Reassign machine'}</Button><Button variant="primary" onClick={() => ctx.navigate('R19', sel.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined)}>Open order</Button></> : sel ? <Button variant="primary" onClick={() => ctx.navigate('W14')}>Open job card</Button> : undefined}>
         {sel && <div className="space-y-4">
-          {sel.conflictNote && rows.some(r => r.bookings.includes(sel) && hasConflict(r)) && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.conflictNote}</div>}
+          {sel.conflictNote && rows.some(r => r.bookings.includes(sel) && hasConflict(r)) && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-alert-ink"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.conflictNote}</div>}
           <Facts rows={[['Type', <Pill key="k" tone={sel.kind === 'workshop' ? 'amber' : 'blue'}>{sel.kind === 'workshop' ? 'Workshop block' : sel.kind === 'direct' ? 'Direct hire' : 'Formal contract'}</Pill>], ['Days', `${DAYS[sel.from]} → ${DAYS[sel.to]}`], ['Operator', sel.op ?? 'Equipment only']]} />
         </div>}
       </Drawer>

@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ThemeToggle } from './theme'
 import { ArrowLeft, CloudOff, Cloud, Languages, CircleCheck, Minus, Plus } from 'lucide-react'
 import { Avatar } from './ui'
 import { IMG } from './data'
@@ -56,18 +57,19 @@ export function MobileShell({ title, sub, back, onBack, children, footer }: { ti
   const [menu, setMenu] = React.useState(false)
   return (
     <div dir={ar ? 'rtl' : 'ltr'} className="mx-auto flex h-screen w-full max-w-[520px] flex-col bg-page text-ink">
-      <header className="shrink-0 bg-white px-4 pb-3 pt-4 shadow-[0_1px_0_#E5E7EB]">
+      <header className="shrink-0 bg-card px-4 pb-3 pt-4 shadow-[0_1px_0_var(--color-line)]">
         <div className="flex items-center gap-3">
           {back || onBack ? (
             <button onClick={onBack ?? m.back} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-page"><ArrowLeft className="h-5 w-5 rtl:rotate-180" /></button>
           ) : <div className="relative">
             <button onClick={() => setMenu(!menu)} aria-label="Account" className="block rounded-full"><Avatar who={m.me?.key || undefined} name={m.me?.name ?? 'Sunil Thomas'} size={44} /></button>
-            {menu && <div className="absolute start-0 top-12 z-30 w-56 rounded-[14px] border border-line bg-white p-2 shadow-xl"><p className="px-3 py-2 text-[14px]"><b>{m.me?.name}</b><span className="block text-muted">{m.me?.phone}</span></p><button onClick={m.signOut} className="flex min-h-12 w-full items-center rounded-[10px] px-3 text-[15px] font-semibold text-alert hover:bg-page">Sign out</button></div>}
+            {menu && <div className="absolute start-0 top-12 z-30 w-56 rounded-[14px] border border-line bg-card p-2 shadow-xl"><p className="px-3 py-2 text-[14px]"><b>{m.me?.name}</b><span className="block text-muted">{m.me?.phone}</span></p><button onClick={m.signOut} className="flex min-h-12 w-full items-center rounded-[10px] px-3 text-[15px] font-semibold text-alert hover:bg-page">Sign out</button></div>}
           </div>}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[20px] font-bold leading-6">{title}</h1>
             {sub && <p className="truncate text-[14px] text-muted">{sub}</p>}
           </div>
+          <ThemeToggle label={false} className="!h-11 !rounded-full" />
           <button onClick={() => m.setLang(ar ? 'en' : 'ar')} className="flex h-11 items-center gap-1 rounded-full border border-line px-3 text-[13px] font-semibold" aria-label="Switch language">
             <Languages className="h-4 w-4" />{ar ? 'EN' : 'عربي'}
           </button>
@@ -79,7 +81,7 @@ export function MobileShell({ title, sub, back, onBack, children, footer }: { ti
         <div className="flex shrink-0 items-center gap-2 bg-finance-tint px-4 py-1.5 text-[13px] font-medium text-finance-ink"><Cloud className="h-4 w-4" />{ar ? 'متصل · تمت المزامنة 08:41' : 'Online · synced 08:41'}</div>
       )}
       <main className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</main>
-      {footer && <footer className="shrink-0 border-t border-line bg-white p-4">{footer}</footer>}
+      {footer && <footer className="shrink-0 border-t border-line bg-card p-4">{footer}</footer>}
       <MToast />
     </div>
   )
@@ -91,7 +93,7 @@ function MToast() {
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
       <AnimatePresence>
         {toastMsg && (
-          <motion.div key={toastMsg.id} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="flex max-w-sm items-start gap-2 rounded-[14px] bg-ink px-4 py-3 text-[15px] text-white shadow-xl">
+          <motion.div key={toastMsg.id} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="flex max-w-sm items-start gap-2 rounded-[14px] bg-solid px-4 py-3 text-[15px] text-white shadow-xl">
             <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#4ADE80]" />{toastMsg.msg}
           </motion.div>
         )}
@@ -103,7 +105,7 @@ function MToast() {
 export function BigButton({ children, icon, tone = 'primary', onClick, disabled, className = '' }: { children: React.ReactNode; icon?: React.ReactNode; tone?: 'primary' | 'white' | 'danger' | 'success' | 'amber'; onClick?: () => void; disabled?: boolean; className?: string }) {
   const t = {
     primary: 'bg-primary text-white',
-    white: 'bg-white text-ink border-2 border-line',
+    white: 'bg-card text-ink border-2 border-line',
     danger: 'bg-[#B91C1C] text-white',
     success: 'bg-[#15803D] text-white',
     amber: 'bg-[#B45309] text-white',
@@ -116,16 +118,16 @@ export function BigButton({ children, icon, tone = 'primary', onClick, disabled,
 }
 
 export function MCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-[18px] border border-line bg-white p-4 ${className}`}>{children}</div>
+  return <div className={`rounded-[18px] border border-line bg-card p-4 ${className}`}>{children}</div>
 }
 
 export function Stepper({ label, value, onChange, step = 0.5 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
   return (
     <div className="flex items-center gap-3 py-2">
       <span className="min-w-0 flex-1 text-[16px] font-medium">{label}</span>
-      <button aria-label={`Less ${label}`} onClick={() => onChange(Math.max(0, value - step))} className="grid h-12 w-12 place-items-center rounded-[12px] border-2 border-line bg-white"><Minus className="h-5 w-5" /></button>
+      <button aria-label={`Less ${label}`} onClick={() => onChange(Math.max(0, value - step))} className="grid h-12 w-12 place-items-center rounded-[12px] border-2 border-line bg-card"><Minus className="h-5 w-5" /></button>
       <span className="tabular w-14 text-center text-[20px] font-bold">{value.toFixed(1)}</span>
-      <button aria-label={`More ${label}`} onClick={() => onChange(value + step)} className="grid h-12 w-12 place-items-center rounded-[12px] border-2 border-line bg-white"><Plus className="h-5 w-5" /></button>
+      <button aria-label={`More ${label}`} onClick={() => onChange(value + step)} className="grid h-12 w-12 place-items-center rounded-[12px] border-2 border-line bg-card"><Plus className="h-5 w-5" /></button>
     </div>
   )
 }

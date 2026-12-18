@@ -75,7 +75,7 @@ export default function G02Companies(props: Props) {
                                         { Icon: AlarmClock, label: 'Overdue invoices', n: b.overdueInv, to: 'F01' as ScreenKey, focus: 'overdue', alert: true },
                                         { Icon: ShieldCheck, label: 'Approvals waiting', n: b.approvals, to: 'G04' as ScreenKey, focus: `branch:${b.name}` },
                                       ].map(r => (
-                                        <button key={r.label} onClick={() => go(r.to, r.focus ? { focus: r.focus } : undefined)} className="flex items-center gap-3 rounded-[12px] border border-line bg-white px-3 py-2.5 text-start transition-colors hover:border-[#C7D2FE]">
+                                        <button key={r.label} onClick={() => go(r.to, r.focus ? { focus: r.focus } : undefined)} className="flex items-center gap-3 rounded-[12px] border border-line bg-card px-3 py-2.5 text-start transition-colors hover:border-primary-line">
                                           <r.Icon className={`h-4 w-4 shrink-0 ${r.alert ? 'text-alert' : 'text-muted'}`} />
                                           <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{r.label}</span>
                                           <span className={`tabular text-[15px] font-semibold ${r.alert ? 'text-alert' : ''}`}>{r.n}</span>

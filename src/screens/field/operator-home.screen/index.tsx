@@ -59,9 +59,9 @@ export default function OperatorHome(props: Props) {
 
             {/* Tests after repair */}
             {tests.map(t => (
-              <Card key={t.id} className={t.stage === 'closed' ? '' : 'border-[#C7D2FE] bg-primary-tint'}>
+              <Card key={t.id} className={t.stage === 'closed' ? '' : 'border-primary-line bg-primary-tint'}>
                 <div className="flex flex-wrap items-center gap-4">
-                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${t.stage === 'closed' ? 'bg-finance-tint text-finance' : 'bg-white text-primary'}`}><ClipboardCheck className="h-5 w-5" /></span>
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${t.stage === 'closed' ? 'bg-finance-tint text-finance' : 'bg-card text-primary'}`}><ClipboardCheck className="h-5 w-5" /></span>
                   <div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">Test {t.asset} after repair · {t.id}</p><p className="text-[13px] text-muted">{t.work}, done by Anil</p></div>
                   {t.stage === 'closed' ? <Pill tone="green" icon={<ShieldCheck className="h-3.5 w-3.5" />}>Passed, released to rental</Pill> : <Button variant="primary" onClick={() => phone('Operator test')}>Start test on phone</Button>}
                 </div>

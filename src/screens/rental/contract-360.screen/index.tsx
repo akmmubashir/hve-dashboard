@@ -58,7 +58,7 @@ export default function R19Contract360(props: Props) {
       />
 
       {dh && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#C7D2FE] bg-primary-tint px-4 py-3 text-[13px]">
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-primary-line bg-primary-tint px-4 py-3 text-[13px]">
           <Link2 className="h-4 w-4 text-primary" />
           <span><b>DH-0391</b> (Al Batinah Contracting LLC, direct hire) was created as a contract record with the same billing flow. This page shows CT-2027-0142.</span>
           <Button size="sm" className="ms-auto" onClick={() => ctx.navigate('R19', { focus: 'DH-0391' })}>Open DH-0391</Button>
@@ -112,11 +112,11 @@ export default function R19Contract360(props: Props) {
               <ol className="relative space-y-5 border-s-2 border-line ps-6">
                 {[...added, ...AMENDS].map(a => (
                   <li key={a.v} className="relative">
-                    <span className="absolute -start-[33px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-white ring-2 ring-primary"><span className="h-2 w-2 rounded-full bg-primary" /></span>
+                    <span className="absolute -start-[33px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-card ring-2 ring-primary"><span className="h-2 w-2 rounded-full bg-primary" /></span>
                     <div className="flex flex-wrap items-center gap-2"><p className="text-[14px] font-semibold">{a.v} · {a.title}</p><Status s={a.status} /></div>
                     <p className="text-[12px] text-muted">Effective {a.eff} · {a.status === 'pending' ? a.by : `${a.status === 'rejected' ? 'rejected' : 'approved'} by ${a.by}`}</p>
                     <div className="mt-2 grid max-w-2xl grid-cols-2 gap-2 text-[13px]">
-                      <div className="rounded-[10px] bg-alert-tint/60 px-3 py-2"><p className="text-[11px] font-medium text-muted">Before</p><p className="line-through decoration-[#FCA5A5]">{a.before}</p></div>
+                      <div className="rounded-[10px] bg-alert-tint/60 px-3 py-2"><p className="text-[11px] font-medium text-muted">Before</p><p className="line-through decoration-alert-line">{a.before}</p></div>
                       <div className="rounded-[10px] bg-finance-tint px-3 py-2"><p className="text-[11px] font-medium text-muted">After</p><p className="font-medium">{a.after}</p></div>
                     </div>
                   </li>
@@ -224,7 +224,7 @@ function DirectHireRecord() {
           <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R14', { focus: 'today' })}>Dispatch</Button>
         </>}
       />
-      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#C7D2FE] bg-primary-tint px-4 py-3 text-[13px]">
+      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-primary-line bg-primary-tint px-4 py-3 text-[13px]">
         <Link2 className="h-4 w-4 text-primary" />
         <span>Direct hires create the same contract record as formal contracts — billing, receipts and history use one flow.</span>
       </div>

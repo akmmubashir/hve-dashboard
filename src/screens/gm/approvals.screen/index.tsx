@@ -183,7 +183,7 @@ function Detail({ item, role, onDecide, onOpen }: { item: Item; role: Role; onDe
       </button>
 
       {self ? (
-        <div className="mt-5 flex gap-2 rounded-[12px] border border-[#CBD5E1] bg-slate-tint px-3 py-3 text-[13px] text-slate">
+        <div className="mt-5 flex gap-2 rounded-[12px] border border-slate-line bg-slate-tint px-3 py-3 text-[13px] text-slate">
           <ShieldOff className="mt-0.5 h-4 w-4 shrink-0" />You raised this request, so you can’t approve it. It waits for the second director, Said Al Busaidi.
         </div>
       ) : (

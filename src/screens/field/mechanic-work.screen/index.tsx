@@ -62,7 +62,7 @@ export default function MC02MechanicWork(props: Props) {
 
       <StateGate state={state}>
         {j.stage === 'assigned' && (
-          <Card className="mb-6 border-[#C7D2FE]">
+          <Card className="mb-6 border-primary-line">
             <CardHeader title="New job from Rajesh Kumar" sub="Accept to start, or return it with a reason" />
             <div className="flex flex-wrap gap-2">
               <Button variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => { up(x => ({ ...x, stage: 'accepted' })); ctx.toast(`${j.id} accepted — Rajesh sees it in Assigned.`) }}>Accept job</Button>
@@ -71,10 +71,10 @@ export default function MC02MechanicWork(props: Props) {
           </Card>
         )}
         {j.stage === 'qcFailed' && (
-          <p className="mb-6 flex gap-2 rounded-[14px] border border-[#FECACA] bg-alert-tint px-4 py-3 text-[14px] text-[#991B1B]"><ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" /><span><b>Operator QC failed:</b> {j.qcNote}. The job is back with you — fix it and complete again.</span></p>
+          <p className="mb-6 flex gap-2 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[14px] text-alert-ink"><ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" /><span><b>Operator QC failed:</b> {j.qcNote}. The job is back with you — fix it and complete again.</span></p>
         )}
         {j.stage === 'complete' && (
-          <p className="mb-6 flex gap-2 rounded-[14px] border border-[#BBF7D0] bg-finance-tint px-4 py-3 text-[14px] text-finance-ink"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0" /><span>Sent for operator QC. Rajesh will call {j.operator} to test it — {j.asset} stays blocked until the test passes. You can start your next job.</span></p>
+          <p className="mb-6 flex gap-2 rounded-[14px] border border-finance-line bg-finance-tint px-4 py-3 text-[14px] text-finance-ink"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0" /><span>Sent for operator QC. Rajesh will call {j.operator} to test it — {j.asset} stays blocked until the test passes. You can start your next job.</span></p>
         )}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

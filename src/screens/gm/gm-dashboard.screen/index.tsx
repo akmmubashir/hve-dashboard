@@ -145,7 +145,7 @@ export default function G06GMDashboard(props: Props) {
               <CardHeader title="Pending approvals" sub={`${approved ? approvalsPending - 1 : approvalsPending} awaiting you · limits apply per company`} />
               <div className="space-y-3">
                 {!approved && (
-                  <div className="rounded-[14px] border border-[#DDD6FE] bg-fleet-tint/60 p-4">
+                  <div className="rounded-[14px] border border-fleet-line bg-fleet-tint/60 p-4">
                     <div className="flex items-start gap-3">
                       <Avatar who="fatma" size={32} />
                       <div className="min-w-0">
@@ -154,8 +154,8 @@ export default function G06GMDashboard(props: Props) {
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-                      <div className="rounded-lg bg-white p-2"><p className="text-muted">Amount</p><p className="tabular font-semibold">OMR 300.000</p></div>
-                      <div className="rounded-lg bg-white p-2"><p className="text-muted">FM limit</p><p className="tabular font-semibold">{omr(settingsStore.get().discountLimit)}</p></div>
+                      <div className="rounded-lg bg-card p-2"><p className="text-muted">Amount</p><p className="tabular font-semibold">OMR 300.000</p></div>
+                      <div className="rounded-lg bg-card p-2"><p className="text-muted">FM limit</p><p className="tabular font-semibold">{omr(settingsStore.get().discountLimit)}</p></div>
                     </div>
                     <p className="mt-2 text-[12px] text-muted">Route FM → GM: above FM limit, so you decide. Fatma can’t approve her own request.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -182,7 +182,7 @@ export default function G06GMDashboard(props: Props) {
               <ol className="relative space-y-3 border-s-2 border-line ps-4">
                 {[['09:00', 'Branch review — Sohar', 'rental'], ['11:30', 'CR-012 replacement review', 'alert'], ['14:00', 'Duqm Marine Works account call', 'finance'], ['16:00', 'Period close checkpoint', 'fleet']].map(([t, l, c]) => (
                   <li key={t} className="relative">
-                    <span className={`absolute -start-[23px] top-1.5 h-3 w-3 rounded-full ring-4 ring-white ${c === 'alert' ? 'bg-alert' : c === 'finance' ? 'bg-finance' : c === 'fleet' ? 'bg-fleet' : 'bg-rental'}`} />
+                    <span className={`absolute -start-[23px] top-1.5 h-3 w-3 rounded-full ring-4 ring-card ${c === 'alert' ? 'bg-alert' : c === 'finance' ? 'bg-finance' : c === 'fleet' ? 'bg-fleet' : 'bg-rental'}`} />
                     <p className="tabular text-[12px] text-muted">{t}</p>
                     <p className="text-[13px] font-medium">{l}</p>
                   </li>

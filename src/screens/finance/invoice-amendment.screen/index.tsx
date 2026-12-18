@@ -36,7 +36,7 @@ export default function F10Amendment(props: Props) {
       />
 
       {posted && (
-        <div className="mb-6 flex items-start gap-3 rounded-[14px] border border-[#CBD5E1] bg-slate-tint px-4 py-3 text-[14px] text-slate">
+        <div className="mb-6 flex items-start gap-3 rounded-[14px] border border-slate-line bg-slate-tint px-4 py-3 text-[14px] text-slate">
           <Lock className="mt-0.5 h-5 w-5 shrink-0" />
           <p><b>This invoice is posted and cannot be changed or deleted.</b> To reduce it further, make a credit note: revenue, VAT and the receivable drop in a separate posting.</p>
         </div>

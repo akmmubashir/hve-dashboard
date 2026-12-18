@@ -9,14 +9,14 @@ export function CountChips<T extends string>({ items, value, onChange }: { items
     <div className="no-scrollbar flex gap-1.5 overflow-x-auto" role="tablist">
       {items.map(i => {
         const on = i.value === value
-        const countTone = on ? 'bg-rental text-white' : i.tone === 'alert' ? 'bg-alert-tint text-[#B91C1C]' : i.tone === 'warn' ? 'bg-workshop-tint text-workshop-ink' : 'bg-page text-ink'
+        const countTone = on ? 'bg-rental text-white' : i.tone === 'alert' ? 'bg-alert-tint text-alert-ink' : i.tone === 'warn' ? 'bg-workshop-tint text-workshop-ink' : 'bg-page text-ink'
         return (
           <button
             key={i.value}
             role="tab"
             aria-selected={on}
             onClick={() => onChange(i.value)}
-            className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 ${on ? 'border-[#BFDBFE] bg-rental-tint text-[#1D4ED8]' : 'border-line bg-white text-muted hover:text-ink'}`}
+            className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 ${on ? 'border-rental-line bg-rental-tint text-rental-ink' : 'border-line bg-card text-muted hover:text-ink'}`}
           >
             {i.label}
             <span className={`tabular rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${countTone}`}>{i.count}</span>
@@ -71,7 +71,7 @@ export function Drawer({ open, onClose, title, sub, children, footer, width = 52
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 32, opacity: 0 }}
             transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
-            className="flex h-full w-full flex-col bg-white shadow-2xl"
+            className="flex h-full w-full flex-col bg-card shadow-2xl"
             style={{ maxWidth: width }}
           >
             <div className="flex items-start justify-between gap-4 border-b border-line p-5 sm:p-6">
@@ -108,7 +108,7 @@ export function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 export function StatButton({ label, value, note, onClick, active, tone = 'ink' }: { label: string; value: React.ReactNode; note?: string; onClick?: () => void; active?: boolean; tone?: 'ink' | 'alert' | 'warn' | 'rental' }) {
   const color = { ink: 'text-ink', alert: 'text-alert', warn: 'text-workshop-ink', rental: 'text-rental' }[tone]
   return (
-    <button disabled={!onClick} onClick={onClick} className={`min-w-0 rounded-[14px] border px-4 py-3 text-start transition-[background-color,border-color] duration-150 ${active ? 'border-[#BFDBFE] bg-rental-tint' : 'border-line bg-white hover:border-border'}`}>
+    <button disabled={!onClick} onClick={onClick} className={`min-w-0 rounded-[14px] border px-4 py-3 text-start transition-[background-color,border-color] duration-150 ${active ? 'border-rental-line bg-rental-tint' : 'border-line bg-card hover:border-border'}`}>
       <p className="text-[12px] font-medium text-muted">{label}</p>
       <p className={`tabular mt-0.5 text-[22px] font-semibold leading-8 ${color}`}>{value}</p>
       {note && <p className="truncate text-[11px] text-muted">{note}</p>}

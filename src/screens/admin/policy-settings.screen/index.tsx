@@ -164,7 +164,7 @@ export default function AD05Policy(props: Props) {
       />
 
       {saved && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#C7D2FE] bg-primary-tint px-4 py-3 text-[14px]">
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-primary-line bg-primary-tint px-4 py-3 text-[14px]">
           <Info className="h-5 w-5 text-primary" /><span><b>{saved.name}</b> is now <b>{show(saved, live[saved.k])}</b>.</span>
           {saved.used && <Button size="sm" className="ms-auto" icon={<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />} onClick={() => { ctx.setRole(saved.used![2]); ctx.navigate(saved.used![1]) }}>See it in {saved.used[0]}</Button>}
         </div>
@@ -176,7 +176,7 @@ export default function AD05Policy(props: Props) {
             {SECTIONS.map(s => {
               const n = changed.filter(d => DEFS[s.id]?.includes(d)).length
               return (
-                <button key={s.id} onClick={() => setSection(s.id)} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-3 py-2 text-start text-[14px] font-medium ${section === s.id ? 'bg-primary-tint text-primary' : 'text-muted hover:bg-white hover:text-ink'}`}>
+                <button key={s.id} onClick={() => setSection(s.id)} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-3 py-2 text-start text-[14px] font-medium ${section === s.id ? 'bg-primary-tint text-primary' : 'text-muted hover:bg-card hover:text-ink'}`}>
                   {s.label}{n > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] text-white">{n}</span>}
                 </button>
               )
@@ -233,8 +233,8 @@ export default function AD05Policy(props: Props) {
 
       <AnimatePresence>
         {history && (
-          <motion.div className="fixed inset-0 z-50 flex justify-end bg-ink/30" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={() => setHistory(false)}>
-            <motion.aside onClick={e => e.stopPropagation()} initial={{ x: 40 }} animate={{ x: 0 }} exit={{ x: 40 }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
+          <motion.div className="fixed inset-0 z-50 flex justify-end bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={() => setHistory(false)}>
+            <motion.aside onClick={e => e.stopPropagation()} initial={{ x: 40 }} animate={{ x: 0 }} exit={{ x: 40 }} transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }} className="h-full w-full max-w-md overflow-y-auto bg-card p-6 shadow-2xl">
               <div className="mb-5 flex items-center justify-between"><h2 className="text-[18px] font-semibold">Change history</h2><button onClick={() => setHistory(false)} aria-label="Close" className="rounded-lg p-1.5 hover:bg-page"><X className="h-5 w-5" /></button></div>
               <ol className="space-y-4">
                 {versions.map(h => (
@@ -276,7 +276,7 @@ function Damage({ v, onChange }: { v: Settings['damage']; onChange: (v: Settings
           {Object.keys(v).map(c => (
             <tr key={c} className="border-t border-line">
               <td className="py-2.5 font-medium">{c}</td>
-              {cols.map(o => <td key={o} className="text-center"><input type="radio" name={c} checked={v[c] === o} onChange={() => onChange({ ...v, [c]: o })} className="h-4 w-4 accent-[#4F46E5]" aria-label={`${c} — ${o}`} /></td>)}
+              {cols.map(o => <td key={o} className="text-center"><input type="radio" name={c} checked={v[c] === o} onChange={() => onChange({ ...v, [c]: o })} className="h-4 w-4 accent-primary" aria-label={`${c} — ${o}`} /></td>)}
             </tr>
           ))}
         </tbody>

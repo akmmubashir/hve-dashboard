@@ -40,13 +40,13 @@ export function AreaChart({ labels, series, height = 240, format = (v: number) =
           const v = min + ((max - min) / yTicks) * i
           return (
             <g key={i}>
-              <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} stroke="#EEF0F4" strokeDasharray={i === 0 ? '' : '3 4'} />
-              <text x={padL - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#9CA3AF">{format(v)}</text>
+              <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} stroke="var(--color-line)" strokeDasharray={i === 0 ? '' : '3 4'} />
+              <text x={padL - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-faint)">{format(v)}</text>
             </g>
           )
         })}
         {labels.map((l, i) => (
-          <text key={l + i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="#9CA3AF">{l}</text>
+          <text key={l + i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--color-faint)">{l}</text>
         ))}
         {series.map(s => {
           const pts = s.data.map((v, i) => [x(i), y(v)] as [number, number])
@@ -60,7 +60,7 @@ export function AreaChart({ labels, series, height = 240, format = (v: number) =
         })}
         {hover !== null && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB} stroke="#C7D2FE" strokeDasharray="3 3" />
+            <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB} stroke="var(--color-primary-line)" strokeDasharray="3 3" />
             {series.map(s => <circle key={s.name} cx={x(hover)} cy={y(s.data[hover])} r={4.5} fill="#fff" stroke={s.color} strokeWidth={2.2} />)}
           </g>
         )}
@@ -70,7 +70,7 @@ export function AreaChart({ labels, series, height = 240, format = (v: number) =
       </svg>
       {hover !== null && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 rounded-[10px] bg-ink px-3 py-2 text-[12px] text-white shadow-lg"
+          className="pointer-events-none absolute -translate-x-1/2 rounded-[10px] bg-solid px-3 py-2 text-[12px] text-white shadow-lg"
           style={{ left: `${(x(hover) / W) * 100}%`, top: 0 }}
         >
           <p className="mb-1 font-semibold">{labels[hover]}</p>
@@ -93,7 +93,7 @@ export function Donut({ segments, size = 160, thickness = 22, center }: { segmen
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#F3F4F6" strokeWidth={thickness} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={thickness} />
         {segments.map(s => {
           const len = (s.value / total) * c
           const el = <circle key={s.label} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={s.color} strokeWidth={thickness} strokeDasharray={`${Math.max(0, len - 2)} ${c}`} strokeDashoffset={-acc} />
@@ -125,7 +125,7 @@ export function MiniCalendar({ marks = [], selected = 21 }: { marks?: number[]; 
           const sel = !c.muted && c.d === selected
           const mark = !c.muted && marks.includes(c.d)
           return (
-            <div key={i} className={`relative mx-auto grid h-8 w-8 place-items-center rounded-full text-[12px] ${sel ? 'bg-primary font-semibold text-white' : c.muted ? 'text-[#D1D5DB]' : weekend ? 'bg-page text-muted' : 'text-ink'}`}>
+            <div key={i} className={`relative mx-auto grid h-8 w-8 place-items-center rounded-full text-[12px] ${sel ? 'bg-primary font-semibold text-white' : c.muted ? 'text-faint' : weekend ? 'bg-page text-muted' : 'text-ink'}`}>
               {c.d}
               {mark && !sel && <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-primary" />}
             </div>

@@ -1,0 +1,55 @@
+/* Day / night theme. Green is the brand colour in both. Tokens are switched on <html data-theme>. */
+:root { color-scheme: light; }
+html, body { transition: background-color .25s ease, color .25s ease; }
+::selection { background: color-mix(in srgb, var(--color-primary) 25%, transparent); }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+* { scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; }
+.no-scrollbar { scrollbar-width: none; }
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: #0A120E;
+  --color-card: #111B16;
+  --color-line: #1E2D25;
+  --color-border: #2B3E34;
+  --color-ink: #E8F1EC;
+  --color-muted: #A3B5AB;
+  --color-faint: #70847A;
+
+  --color-primary: #059669;
+  --color-primary-strong: #6EE7B7;
+  --color-primary-tint: #0F2A1E;
+  --color-primary-line: #1F4D38;
+
+  --color-rental-tint: #0F2038;
+  --color-rental-ink: #93C5FD;
+  --color-rental-line: #1E3A5F;
+  --color-workshop-ink: #FCD34D;
+  --color-workshop-tint: #2B1E0B;
+  --color-workshop-line: #5B3A12;
+  --color-finance-ink: #86EFAC;
+  --color-finance-tint: #0F2A1B;
+  --color-finance-line: #1F5036;
+  --color-fleet-tint: #1F1838;
+  --color-fleet-ink: #C4B5FD;
+  --color-fleet-line: #3B2F66;
+  --color-alert-tint: #2E1414;
+  --color-alert-ink: #FCA5A5;
+  --color-alert-line: #5B2323;
+  --color-slate-tint: #1B2530;
+  --color-slate-line: #334155;
+  --color-solid: #2A3A32;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .3);
+}
+/* Coloured text needs lighter shades on a dark background. */
+:root[data-theme='dark'] .text-primary,
+:root[data-theme='dark'] .hover\:text-primary:hover { color: #34D399; }
+:root[data-theme='dark'] .text-rental { color: #60A5FA; }
+:root[data-theme='dark'] .text-workshop { color: #FBBF24; }
+:root[data-theme='dark'] .text-finance { color: #4ADE80; }
+:root[data-theme='dark'] .text-fleet { color: #A78BFA; }
+:root[data-theme='dark'] .text-alert { color: #F87171; }
+:root[data-theme='dark'] .text-slate { color: #94A3B8; }
+:root[data-theme='dark'] .bg-card { background-color: var(--color-card); }
+:root[data-theme='dark'] img { opacity: .92; }

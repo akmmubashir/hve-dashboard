@@ -60,7 +60,7 @@ export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: 
         <Field label="Condition at receipt — photos and hour meter" required error={err && !photos ? 'Record the machine’s condition before it leaves the supplier — it protects AFFA at off-hire.' : undefined}>
           <button onClick={() => { setPhotos(true); setErr(false) }} className={`flex w-full items-center gap-2 rounded-[10px] border border-dashed px-3 py-2.5 text-[13px] ${photos ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}>{photos ? <><CircleCheck className="h-4 w-4" />12 photos · meter 6,412 h · 3 existing scratches noted</> : <><Upload className="h-4 w-4" />Add photos and meter reading</>}</button>
         </Field>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Breakdowns go to the owner first; our workshop only repairs it with their written OK. Off-hire is the date the supplier collects, not the date our customer returns it.</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Breakdowns go to the owner first; our workshop only repairs it with their written OK. Off-hire is the date the supplier collects, not the date our customer returns it.</p>
       </div>
     </Modal>
   )

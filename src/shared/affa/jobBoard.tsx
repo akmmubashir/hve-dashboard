@@ -81,7 +81,7 @@ export function sortBlockedFirst<T extends Job>(jobs: T[]): T[] {
 export function JobCard({ j, onOpen }: { j: Job; onOpen: () => void }) {
   const who = nameOf(j.who)
   return (
-    <button onClick={onOpen} className={`w-full rounded-[12px] border bg-white p-3 text-start shadow-sm transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-md ${j.blocker ? 'border-[#FECACA]' : j.isNew ? 'border-[#FED7AA]' : 'border-line'}`}>
+    <button onClick={onOpen} className={`w-full rounded-[12px] border bg-card p-3 text-start shadow-sm transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-md ${j.blocker ? 'border-alert-line' : j.isNew ? 'border-workshop-line' : 'border-line'}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0"><p className="text-[14px] font-semibold">{j.asset}</p><p className="text-[11px] text-muted">{j.id}</p></div>
         <Pill tone={j.prio === 'P1' ? 'red' : j.prio === 'P2' ? 'amber' : 'grey'}>{j.prio}</Pill>

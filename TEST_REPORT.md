@@ -70,3 +70,10 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - Bank, payroll, tax, email and SMS connections.
 
 **Not tested:** real phones, browsers other than Microsoft Edge, many users at once, speed with large data, security, and the accounting and Oman VAT rules by an accountant. The Arabic test checked layout, not wording.
+
+## Green theme and day / night mode
+
+- The whole app (office screens and phone app) now uses a green brand colour, with a Day / Night switch in the top bar, on both sign-in screens and in the phone app header. The choice is remembered and first follows the computer's setting.
+- Colours come from one set of tokens, so every screen switches together. A contrast check over every sidebar page of all 10 roles found no unreadable text in night mode (one amber avatar letter at 2.9:1).
+- Dashboard headline figures no longer get cut off ("OMR 85,400...."); they shrink to fit the card.
+- Re-run after the change: type check and build clean, 68 of 68 flows pass (one run showed 67, a timing slip; the repeat passed).

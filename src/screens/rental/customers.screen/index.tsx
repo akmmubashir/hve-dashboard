@@ -76,7 +76,7 @@ export default function R03Customers(props: Props) {
         </>}>
         {sel && <div className="space-y-4">
           {sel.trade && <p className="rounded-[12px] bg-primary-tint px-4 py-3 text-[13px]">Trade customer — another rental firm that re-hires AFFA machines to its own end users. Trade rate card applies; the end user and site must be declared on every hire.</p>}
-          {sel.credit === 'hold' && <p className="rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">On credit hold — used {omr(sel.used)} of {omr(sel.limit)} with {omr(sel.overdue)} overdue. New rentals need a deposit or Finance release.</p>}
+          {sel.credit === 'hold' && <p className="rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-alert-ink">On credit hold — used {omr(sel.used)} of {omr(sel.limit)} with {omr(sel.overdue)} overdue. New rentals need a deposit or Finance release.</p>}
           <Facts rows={[['Contact', `${sel.contact} · ${sel.phone}`], ['Credit limit', omr(sel.limit)], ['Used', omr(sel.used)], ['Overdue', sel.overdue ? omr(sel.overdue) : 'None'], ['Owner', sel.exec]]} />
           <div>
             <p className="mb-2 text-[13px] font-semibold">Orders</p>

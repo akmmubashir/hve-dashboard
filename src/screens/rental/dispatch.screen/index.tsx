@@ -64,7 +64,7 @@ export default function R14Dispatch(props: Props) {
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.asset} → ${sel.order}` : ''} sub={sel?.customer}
         footer={sel && <><Button onClick={() => ctx.navigate('V01')}>Vehicle 360</Button><Button variant="primary" onClick={() => (sel.order === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', sel.order === 'DH-0391' ? { focus: 'DH-0391' } : undefined))}>Open order</Button></>}>
         {sel && <div className="space-y-4">
-          {sel.block && <p className="rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]">{sel.block}</p>}
+          {sel.block && <p className="rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-alert-ink">{sel.block}</p>}
           <Facts rows={[['Site', sel.site], ['Leaves yard', sel.time], ['Transport', sel.transport], ['Operator', sel.op ?? 'Equipment only']]} />
         </div>}
       </Drawer>

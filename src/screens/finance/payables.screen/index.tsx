@@ -58,7 +58,7 @@ export default function F05Payables(props: Props) {
           {f !== 'all' && <FilterNote label={TAB[f]} onClear={() => setF('all')} />}
         </div>
         <DataTable<Bill> rows={shown} rowKey={r => r.id} onRow={setOpen} selected={open?.id} cols={[
-          { h: '', w: '40px', r: r => payable(r) ? <input type="checkbox" aria-label={`Select ${r.id}`} checked={sel.includes(r.id)} onClick={e => e.stopPropagation()} onChange={() => setSel(s => s.includes(r.id) ? s.filter(x => x !== r.id) : [...s, r.id])} className="h-4 w-4 accent-[#16A34A]" /> : null },
+          { h: '', w: '40px', r: r => payable(r) ? <input type="checkbox" aria-label={`Select ${r.id}`} checked={sel.includes(r.id)} onClick={e => e.stopPropagation()} onChange={() => setSel(s => s.includes(r.id) ? s.filter(x => x !== r.id) : [...s, r.id])} className="h-4 w-4 accent-primary" /> : null },
           { h: 'Bill', r: r => <><p className="font-semibold">{r.id}</p><p className="text-[12px] text-muted">{r.ref}</p></> },
           { h: 'Supplier', r: r => r.s },
           { h: 'Match', r: r => <Pill tone={r.g === 'variance' ? 'red' : r.match === 'Awaiting GRN' ? 'grey' : 'green'}>{r.match}{r.asked ? ' · with Purchase' : ''}</Pill> },

@@ -37,7 +37,7 @@ export default function F13Close(props: Props) {
       actions={wait ? <Button disabled icon={<Hourglass className="h-4 w-4" />}>{wait.type} with the GM · {wait.id}</Button>
         : locked ? <Button disabled={!fm} icon={<LockOpen className="h-4 w-4" />} onClick={() => setReopen(true)}>Request reopen</Button>
         : <Button variant="success" disabled={!all || !fm} icon={<Lock className="h-4 w-4" />} onClick={() => ask('lock', `All ${steps.length} close steps are done.`)}>{all ? 'Request lock' : `Lock period (${steps.length - done} left)`}</Button>}>
-      {locked && <p className="mb-6 flex items-start gap-3 rounded-[14px] border border-[#CBD5E1] bg-slate-tint px-4 py-3 text-[14px] text-slate"><Lock className="mt-0.5 h-5 w-5 shrink-0" />January 2027 is locked. Invoices, credit notes, journals, payroll and cash entries can’t be posted into it.</p>}
+      {locked && <p className="mb-6 flex items-start gap-3 rounded-[14px] border border-slate-line bg-slate-tint px-4 py-3 text-[14px] text-slate"><Lock className="mt-0.5 h-5 w-5 shrink-0" />January 2027 is locked. Invoices, credit notes, journals, payroll and cash entries can’t be posted into it.</p>}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card pad={false}>
           <div className="space-y-3 p-6 pb-4">
@@ -71,7 +71,7 @@ export default function F13Close(props: Props) {
           <Card>
             <CardHeader title="Blocking the lock" sub="Each opens its own list" />
             {steps.filter(s => !s.done).map(s => (
-              <button key={s.k} onClick={() => s.to && ctx.navigate(s.to)} className="mb-2 flex w-full items-start gap-2.5 rounded-[12px] bg-workshop-tint p-3 text-start text-[13px] text-workshop-ink hover:bg-[#FFEDD5]">
+              <button key={s.k} onClick={() => s.to && ctx.navigate(s.to)} className="mb-2 flex w-full items-start gap-2.5 rounded-[12px] bg-workshop-tint p-3 text-start text-[13px] text-workshop-ink hover:bg-workshop-tint">
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /><span>{s.block}</span>
               </button>
             ))}

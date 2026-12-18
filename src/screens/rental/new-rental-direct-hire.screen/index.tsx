@@ -85,7 +85,7 @@ export default function R16DirectHire(props: Props) {
 
       <StateGate state={state}>
         {draft && !done && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#C7D2FE] bg-primary-tint px-4 py-3 text-[13px]">
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-primary-line bg-primary-tint px-4 py-3 text-[13px]">
             <Save className="h-4 w-4 text-primary" />
             <p className="min-w-0 flex-1"><b>Saved draft:</b> {customers.find(c => c.id === draft.custId)?.name} · {draft.asset} · {draft.days} days</p>
             <Button size="sm" onClick={() => draftStore.set(null)}>Discard</Button>
@@ -149,13 +149,13 @@ export default function R16DirectHire(props: Props) {
               <Card>
                 <CardHeader title="Equipment" sub="Excavator 20T class · availability checked for 21–23 Jan" />
                 {errors.includes('asset') && conflict && (
-                  <div className="mb-4 flex items-start gap-2 rounded-[12px] border border-[#FECACA] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{eq.id} can’t be double-booked. Pick an available asset below — nothing else you entered changes.</div>
+                  <div className="mb-4 flex items-start gap-2 rounded-[12px] border border-alert-line bg-alert-tint px-4 py-3 text-[13px] text-alert-ink"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{eq.id} can’t be double-booked. Pick an available asset below — nothing else you entered changes.</div>
                 )}
                 <div className="space-y-2.5">
                   {EQUIP.map(e => {
                     const sel = asset === e.id
                     return (
-                      <button key={e.id} onClick={() => setAsset(e.id)} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start transition-colors sm:flex-nowrap ${sel ? (e.available ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-[#FCA5A5] bg-alert-tint/60') : 'border-line hover:bg-page'}`}>
+                      <button key={e.id} onClick={() => setAsset(e.id)} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start transition-colors sm:flex-nowrap ${sel ? (e.available ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'}`}>
                         <Thumb src={e.img} size={44} />
                         <div className="min-w-0 flex-1">
                           <p className="text-[14px] font-semibold">{e.id} · {e.name}</p>
@@ -195,7 +195,7 @@ export default function R16DirectHire(props: Props) {
                 <div className="mt-5 grid gap-3 md:grid-cols-2">
                   <label className="flex items-center justify-between gap-3 rounded-[12px] border border-line p-3 text-[13px]"><span className="flex items-center gap-2"><Truck className="h-4 w-4 text-muted" />Transport — lowbed both ways</span><Toggle on={transport} onChange={setTransport} /></label>
                   {depositMode !== 'off' && (
-                    <div className={`rounded-[12px] border p-3 text-[13px] ${depositMode === 'mandatory' ? 'border-[#C7D2FE] bg-primary-tint/40' : 'border-line'}`}>
+                    <div className={`rounded-[12px] border p-3 text-[13px] ${depositMode === 'mandatory' ? 'border-primary-line bg-primary-tint/40' : 'border-line'}`}>
                       <div className="flex items-center justify-between gap-3">
                         <span className="flex items-center gap-2"><Wallet className="h-4 w-4 text-muted" />Deposit {depositMode === 'mandatory' ? <Pill tone="indigo">Mandatory · Settings</Pill> : <span className="text-muted">(optional)</span>}</span>
                         {depositMode === 'optional' && <Toggle on={depositOn} onChange={setDepositOn} />}
@@ -225,7 +225,7 @@ export default function R16DirectHire(props: Props) {
                   <div className="flex justify-between pt-1 text-[16px] font-semibold"><span>Total</span><span className="tabular">{omr(sub + vat)}</span></div>
                   {deposit && <div className="flex justify-between rounded-lg bg-page px-2 py-1.5"><span className="text-muted">Deposit (refundable, not revenue)</span><span className="tabular font-medium">{omr(Number(dep) || 0)}</span></div>}
                 </div>
-                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{st.invoiceLayout === 'one' ? 'Customer invoice shows one amount per line. Operator charge is calculated internally.' : 'Customer invoice shows the operator on its own line.'} {st.fuel === 'affa' ? 'Fuel is AFFA’s cost.' : 'Fuel is billed to the customer.'}</p>
+                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{st.invoiceLayout === 'one' ? 'Customer invoice shows one amount per line. Operator charge is calculated internally.' : 'Customer invoice shows the operator on its own line.'} {st.fuel === 'affa' ? 'Fuel is AFFA’s cost.' : 'Fuel is billed to the customer.'}</p>
                 {conflict && <p className="mt-3 flex gap-2 text-[12px] font-medium text-alert"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{eq.id}: {eq.note}</p>}
                 {errors.includes('credit') && held && <p className="mt-3 flex gap-2 text-[12px] font-medium text-alert"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{cust.name} is on credit hold.</p>}
                 {tooLong && <Button className="mt-3 w-full" onClick={() => { const r = raise({ ...asker(ctx.role), type: 'Direct hire over limit', title: `Direct hire of ${n} days — ${cust.name}`, approver: 'rm', amount: sub, amountLabel: omr(sub), route: `Direct hires longer than ${st.dhMaxDays} days need a formal contract or the Rental Manager’s OK.`, reason: `${eq.id} for ${n} days from 21 Jan.`, evidence: 'Direct hires', to: 'R08', focus: 'direct', approved: `Approved. The direct hire can run ${n} days.`, rejected: 'Rejected. Make a formal contract instead.' }); ctx.toast(`${r.id} sent to ${APPROVER_NAME[r.approver]}. The hire stays a draft until approved.`, 'info') }}>Ask for approval of {n} days</Button>}
@@ -243,14 +243,14 @@ export default function R16DirectHire(props: Props) {
 
       <Modal open={showChooser} onClose={() => setShowChooser(false)} title="New rental" sub="Both routes end in a contract record. Choose how this one starts." width={720}>
         <div className="grid gap-4 md:grid-cols-2">
-          <button onClick={() => { setShowChooser(false); ctx.navigate('R13') }} className="flex flex-col rounded-[16px] border border-line p-5 text-start transition-colors hover:border-[#DDD6FE] hover:bg-fleet-tint/40">
+          <button onClick={() => { setShowChooser(false); ctx.navigate('R13') }} className="flex flex-col rounded-[16px] border border-line p-5 text-start transition-colors hover:border-fleet-line hover:bg-fleet-tint/40">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-fleet-tint text-fleet"><FileSignature className="h-5 w-5" /></span>
             <p className="mt-4 text-[16px] font-semibold">Formal contract</p>
             <p className="mt-1 text-[14px] text-muted">Enquiry → quotation → approvals → contract. The vehicle is assigned only after the contract is created.</p>
             <span className="mt-auto pt-4 text-[12px] font-medium text-fleet">RM / GM / FM approvals per policy</span>
           </button>
           <button onClick={() => setShowChooser(false)} className="flex flex-col rounded-[16px] border-2 border-primary bg-primary-tint/40 p-5 text-start">
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-white text-primary"><Zap className="h-5 w-5" /></span>
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-card text-primary"><Zap className="h-5 w-5" /></span>
             <p className="mt-4 text-[16px] font-semibold">Direct hire</p>
             <p className="mt-1 text-[14px] text-muted">Hourly or daily at standard rates, no enquiry approval. Exceptions still need approval.</p>
             <span className="mt-auto pt-4 text-[12px] font-medium text-primary">Continue →</span>

@@ -111,7 +111,7 @@ function ReviewModal({ v, why, onClose, onDone }: { v: Vehicle; why: string[]; o
     <Modal open onClose={onClose} title={`Replace or keep ${v.id}?`} sub={`${v.name} · model year ${v.year} · ${v.meter.toLocaleString('en-US')} ${v.unit}`} width={620}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon={<Scale className="h-4 w-4" />} onClick={() => { setTried(true); if (note.trim()) onDone(pick, note.trim()) }}>{pick === 'sell' || pick === 'replace' ? 'Send to GM' : 'Save decision'}</Button></>}>
       <div className="space-y-4">
-        {why.length > 0 && <p className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{why.join(' · ')}</p>}
+        {why.length > 0 && <p className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-alert-ink"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{why.join(' · ')}</p>}
         <Segmented value={pick} onChange={setPick} options={(Object.keys(LABEL) as Choice[]).map(k => ({ value: k, label: LABEL[k] }))} />
         <div className="rounded-[12px] bg-page p-4 text-[14px]">
           {rows.map(r => <p key={r[0]} className="flex justify-between py-1"><span className="text-muted">{r[0]}</span><span className="tabular">{omr(r[1], { sign: true })}</span></p>)}

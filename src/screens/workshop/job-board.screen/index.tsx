@@ -55,7 +55,7 @@ export default function W03JobBoard(props: Props) {
       />
 
       {!ownWorkshop && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#DDD6FE] bg-[#F5F3FF] px-4 py-3 text-[13px] text-[#5B21B6]">
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[14px] border border-fleet-line bg-fleet-tint px-4 py-3 text-[13px] text-fleet-ink">
           <b>Outside repair only</b><span>— set in Policy settings. Each job sits with an outside workshop; open a card to record its status, quote and invoice.</span>
           <button onClick={() => ctx.navigate('AD05', { tab: 'workshop' })} className="ms-auto font-medium underline">Change in settings</button>
         </div>
@@ -64,14 +64,14 @@ export default function W03JobBoard(props: Props) {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Segmented size="sm" value={show} onChange={setShow} options={[{ value: 'all', label: 'All jobs' }, { value: 'blocked', label: `Blocked · ${blocked}` }]} />
 {ownWorkshop && (
-          <select value={mech} onChange={e => setMech(e.target.value)} aria-label="Mechanic" className="h-8 rounded-[10px] border border-border bg-white px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
+          <select value={mech} onChange={e => setMech(e.target.value)} aria-label="Mechanic" className="h-8 rounded-[10px] border border-border bg-card px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
             <option value="all">All mechanics</option>
             {mechs.map(p => <option key={p.id} value={p.key || p.name}>{p.name}</option>)}
             <option value="external">External</option>
             <option value="unassigned">Unassigned</option>
           </select>
           )}
-          <select value={prio} onChange={e => setPrio(e.target.value)} aria-label="Priority" className="h-8 rounded-[10px] border border-border bg-white px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
+          <select value={prio} onChange={e => setPrio(e.target.value)} aria-label="Priority" className="h-8 rounded-[10px] border border-border bg-card px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
             <option value="all">Any priority</option>
             <option value="P1">P1</option>
             <option value="P2">P2</option>
@@ -95,7 +95,7 @@ export default function W03JobBoard(props: Props) {
                     <span className="h-2 w-2 shrink-0 rounded-full bg-workshop" />
                     <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{c.title}</p>
                     {blockedHere > 0 && <span className="text-[11px] font-semibold text-alert">{blockedHere} blocked</span>}
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold">{c.jobs.length}</span>
+                    <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold">{c.jobs.length}</span>
                   </div>
                   <div className="space-y-2.5">
                     {c.jobs.length === 0 && <p className="rounded-[12px] border border-dashed border-border p-4 text-center text-[12px] text-muted">{filtered ? 'No matching jobs' : 'No jobs here'}</p>}

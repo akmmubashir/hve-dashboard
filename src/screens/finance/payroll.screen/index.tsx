@@ -67,7 +67,7 @@ export default function F14Payroll(props: Props) {
       </Card>
 
       {at === 0 ? <Card className="py-12 text-center"><p className="text-[15px] font-semibold">No January file yet</p><p className="mt-1 text-[14px] text-muted">Import the file from the payroll service to check it.</p></Card> : <>
-        <Card className={`mb-6 ${run.resolved ? '' : 'border-[#FCD34D]'}`}>
+        <Card className={`mb-6 ${run.resolved ? '' : 'border-workshop-line'}`}>
           <CardHeader title="Overtime against approved timesheets" />
           {run.resolved ? <p className="flex gap-2 text-[14px]"><CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-finance" />All overtime hours match approved timesheets.</p> : (
             <div className="flex flex-wrap items-center gap-3 text-[14px]"><TriangleAlert className="h-4 w-4 shrink-0 text-workshop" /><p className="min-w-0 flex-1">Mohammed Al Rashdi: payroll file has 14 h, approved timesheets have 12 h.</p><Button size="sm" onClick={() => ctx.navigate('R12')}>Open timesheets</Button><Button size="sm" variant="primary" onClick={() => { set({ resolved: true }); ctx.toast('Approved hours used. The payroll service will carry the 2 h to February.', 'info') }}>Use approved 12 h</Button></div>

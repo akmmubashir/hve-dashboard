@@ -21,6 +21,7 @@ import { usePeople, ROLE_NAMES } from './people'
 import { ORDER_ROWS } from './rentalData'
 import { useParts } from './parts'
 import { AssistantButton } from './assistant'
+import { ThemeToggle } from './theme'
 import { ContactHost } from './actions'
 import { COMPANY_TREE, accessFor, canUse, homeScope, loadScope, saveScope, scopeLabel, type Scope } from './scope'
 
@@ -177,7 +178,7 @@ export function Denied({ role }: { role: Role }) {
   const ctx = useAffa()
   return (
     <Shell role={role} active="">
-      <div className="mx-auto mt-16 max-w-md rounded-[20px] border border-line bg-white p-8 text-center">
+      <div className="mx-auto mt-16 max-w-md rounded-[20px] border border-line bg-card p-8 text-center">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-page text-muted"><Lock className="h-6 w-6" /></span>
         <h1 className="mt-4 text-[20px] font-semibold">You don’t have access to this page</h1>
         <p className="mt-2 text-[14px] text-muted">Your role is {ROLE_LABEL[role].en}. An administrator can change your role in Users & roles.</p>
@@ -223,9 +224,9 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
   }
 
   const sidebar = (
-    <aside className={`flex h-full flex-col border-e border-line bg-white transition-[width] duration-200 ease-out ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
+    <aside className={`flex h-full flex-col border-e border-line bg-card transition-[width] duration-200 ease-out ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-primary text-[13px] font-bold tracking-tight text-white">AF</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-[#10B981] to-[#047857] text-[13px] font-bold tracking-tight text-white shadow-sm">AF</span>
         {!collapsed && <span className="text-[17px] font-semibold tracking-tight">AFFA ERP</span>}
       </div>
       <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
@@ -236,7 +237,8 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
               key={it.key}
               onClick={() => go(it)}
               title={collapsed ? it.en : undefined}
-              className={`flex h-10 w-full items-center gap-3 rounded-[10px] px-3 text-[14px] font-medium transition-colors ${on ? 'bg-primary-tint text-primary' : 'text-muted hover:bg-page hover:text-ink'}`}
+              aria-current={on ? 'page' : undefined}
+              className={`relative flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-[14px] font-medium transition-colors ${on ? 'bg-primary-tint font-semibold text-primary before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:bg-primary' : 'text-muted hover:bg-page hover:text-ink'}`}
             >
               <it.Icon className="h-[18px] w-[18px] shrink-0" />
               {!collapsed && <span className="truncate">{ar ? it.ar : it.en}</span>}
@@ -267,7 +269,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
       <AnimatePresence>
         {mobileNav && (
           <motion.div className="fixed inset-0 z-40 flex lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-            <div className="absolute inset-0 bg-ink/30" onClick={() => setMobileNav(false)} />
+            <div className="absolute inset-0 bg-black/40" onClick={() => setMobileNav(false)} />
             <motion.div className="relative h-full" initial={{ x: ar ? 40 : -40 }} animate={{ x: 0 }} exit={{ x: ar ? 40 : -40 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}>{sidebar}</motion.div>
           </motion.div>
         )}
@@ -317,7 +319,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
   ]
 
   return (
-    <header ref={ref} className="relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-white/90 px-4 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
+    <header ref={ref} className="relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-card/90 px-4 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
       <button onClick={onMenu} aria-label="Open menu" className="rounded-lg p-2 text-muted hover:bg-page lg:hidden"><Menu className="h-5 w-5" /></button>
       <button onClick={onCollapse} aria-label="Collapse sidebar" className="hidden rounded-lg p-2 text-muted hover:bg-page lg:block"><PanelLeftClose className="h-5 w-5 rtl:rotate-180" /></button>
 
@@ -328,7 +330,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
           onChange={e => setQ(e.target.value)}
           onFocus={() => setOpen('search')}
           placeholder={ar ? 'ابحث عن مركبة، عقد، عميل، فاتورة، مهمة…' : 'Search vehicle, contract, customer, invoice, job…'}
-          className="h-10 w-full rounded-[12px] border border-border bg-page ps-9 pe-3 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
+          className="h-10 w-full rounded-[12px] border border-border bg-page ps-9 pe-3 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10"
         />
         <Dropdown open={open === 'search'} className="start-0 max-h-[70vh] w-[min(440px,90vw)] overflow-y-auto">
           {results.length === 0 ? (
@@ -350,7 +352,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
 
       <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
         <div className="relative hidden md:block">
-          <button onClick={() => setOpen(open === 'ctx' ? null : 'ctx')} className="flex h-10 items-center gap-2 rounded-[12px] border border-border bg-white px-3 text-[13px] font-medium hover:bg-page">
+          <button onClick={() => setOpen(open === 'ctx' ? null : 'ctx')} className="flex h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-page">
             <Building2 className="h-4 w-4 text-primary" />
             <span className="max-w-[220px] truncate">{context}</span>
             <ChevronDown className="h-4 w-4 text-muted" />
@@ -359,13 +361,13 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
             <CompanyPicker role={role} onDone={() => setOpen(null)} />
           </Dropdown>
         </div>
-        <button className="hidden h-10 items-center gap-2 rounded-[12px] border border-border bg-white px-3 text-[13px] font-medium hover:bg-page xl:flex">
+        <button className="hidden h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-page xl:flex">
           <CalendarDays className="h-4 w-4 text-muted" />1–31 Jan 2027
         </button>
         <div className="relative">
           <button onClick={() => setOpen(open === 'bell' ? null : 'bell')} aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-[12px] text-muted hover:bg-page">
             <Bell className="h-5 w-5" />
-            {notes.length > 0 && <span className="absolute end-2.5 top-2.5 h-2 w-2 rounded-full bg-alert ring-2 ring-white" />}
+            {notes.length > 0 && <span className="absolute end-2.5 top-2.5 h-2 w-2 rounded-full bg-alert ring-2 ring-card" />}
           </button>
           <Dropdown open={open === 'bell'} className="end-0 w-80 p-2">
             {notes.length === 0 && <p className="px-2.5 py-3 text-[13px] text-muted">Nothing new.</p>}
@@ -376,6 +378,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
           <Inbox className="h-5 w-5" /><span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">{waiting}</span>
         </button>}
         {!field && role !== 'aud' && <AssistantButton role={role} />}
+        <ThemeToggle label={false} />
         <button onClick={() => ctx.setLang(ar ? 'en' : 'ar')} className="flex h-10 items-center gap-1 rounded-[12px] border border-border px-2.5 text-[12px] font-semibold" aria-label="Switch language">
           <Languages className="h-4 w-4 text-muted" />
           <span className={!ar ? 'text-primary' : 'text-faint'}>EN</span><span className="text-faint">|</span><span className={ar ? 'text-primary' : 'text-faint'}>عربي</span>
@@ -465,7 +468,7 @@ function Dropdown({ open, children, className = '' }: { open: boolean; children:
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -4, scale: 0.98 }}
           transition={{ duration: 0.16, ease: [0.23, 1, 0.32, 1] }}
-          className={`absolute top-[calc(100%+8px)] z-50 overflow-hidden rounded-[14px] border border-line bg-white shadow-[0_12px_40px_rgba(16,24,40,0.14)] ${className}`}
+          className={`absolute top-[calc(100%+8px)] z-50 overflow-hidden rounded-[14px] border border-line bg-card shadow-[0_12px_40px_rgba(16,24,40,0.14)] ${className}`}
         >
           {children}
         </motion.div>
@@ -495,7 +498,7 @@ function Toast() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-[14px] bg-ink px-4 py-3 text-[14px] text-white shadow-2xl"
+            className="pointer-events-auto flex max-w-lg items-start gap-3 rounded-[14px] bg-solid px-4 py-3 text-[14px] text-white shadow-2xl"
           >
             <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${tone}`} />
             <span>{shown.msg}</span>
@@ -515,7 +518,7 @@ export function PageHeader({ title, sub, actions, crumbs }: { title: React.React
         {(ctx.canGoBack || crumbs) && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {ctx.canGoBack && (
-              <button onClick={ctx.back} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[12px] font-medium text-muted hover:bg-white hover:text-ink">
+              <button onClick={ctx.back} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[12px] font-medium text-muted hover:bg-card hover:text-ink">
                 <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />Back
               </button>
             )}
@@ -534,7 +537,7 @@ export function ContextBar({ items }: { items: { label: string; value: string }[
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
       {scoped(items, useAffa().scope).map(i => (
-        <span key={i.label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[12px]">
+        <span key={i.label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-[12px]">
           <span className="text-muted">{i.label}</span><span className="font-semibold">{i.value}</span>
         </span>
       ))}

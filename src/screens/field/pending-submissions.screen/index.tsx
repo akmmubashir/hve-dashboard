@@ -7,12 +7,12 @@ type Props = Partial<typeof args>
 type Item = { id: string; title: string; when: string; s: keyof typeof S; note?: string }
 
 const S = {
-  draft: { label: 'Draft', cls: 'bg-[#F3F4F6] text-[#374151]', Icon: Pencil },
+  draft: { label: 'Draft', cls: 'bg-line text-ink', Icon: Pencil },
   uploaded: { label: 'Uploaded', cls: 'bg-rental-tint text-rental', Icon: Upload },
   awaiting: { label: 'Awaiting approval', cls: 'bg-workshop-tint text-workshop-ink', Icon: Clock3 },
-  rejected: { label: 'Rejected', cls: 'bg-alert-tint text-[#991B1B]', Icon: X },
+  rejected: { label: 'Rejected', cls: 'bg-alert-tint text-alert-ink', Icon: X },
   unsynced: { label: 'Unsynced', cls: 'bg-workshop-tint text-workshop-ink', Icon: CloudOff },
-  conflict: { label: 'Conflict', cls: 'bg-alert-tint text-[#991B1B]', Icon: GitMerge },
+  conflict: { label: 'Conflict', cls: 'bg-alert-tint text-alert-ink', Icon: GitMerge },
   approved: { label: 'Approved · locked', cls: 'bg-finance-tint text-finance-ink', Icon: CircleCheck },
 }
 

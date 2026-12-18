@@ -50,7 +50,7 @@ export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDo
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Where</p><Segmented size="sm" value={where} onChange={setWhere} options={[{ value: 'shop', label: 'Workshop' }, { value: 'site', label: 'On site' }]} /></div>
         </div>
         <Field label={ownWorkshop ? 'Assign to' : 'Send to outside workshop'} hint={ownWorkshop ? undefined : 'Outside repair only (Policy settings) — you record their status, they do the work'}><select value={who} onChange={e => setWho(e.target.value)} className={inputCls}>{(ownWorkshop ? [...mechs.map(p => [p.key || p.name, p.name]), ['external', 'Outside mechanic']] : VENDORS.map(v => [v, v])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-        {onRent && <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{asset.split(' ')[0]} is on rent. The Rental Manager is told; repair priority and any replacement machine are their call, not the system’s.</p>}
+        {onRent && <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{asset.split(' ')[0]} is on rent. The Rental Manager is told; repair priority and any replacement machine are their call, not the system’s.</p>}
       </div>
     </Modal>
   )
@@ -123,7 +123,7 @@ export function WarrantyClaimModal({ onClose, onDone }: { onClose: () => void; o
         <Field label="Photos for the supplier" required error={err && !photos ? 'The supplier decides from photos — attach at least one.' : undefined}>
           <button onClick={() => { setPhotos(true); setErr(false) }} className={`flex w-full items-center gap-2 rounded-[10px] border border-dashed px-3 py-2.5 text-[13px] ${photos ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}>{photos ? <><CircleCheck className="h-4 w-4" />2 photos · label and voltmeter</> : <><Upload className="h-4 w-4" />Add photos</>}</button>
         </Field>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Warranty runs from the purchase date and is tracked for tyres, batteries and major parts. If the job can’t wait, a stock battery is issued now and the warranty replacement goes back into stock.</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Warranty runs from the purchase date and is tracked for tyres, batteries and major parts. If the job can’t wait, a stock battery is issued now and the warranty replacement goes back into stock.</p>
       </div>
     </Modal>
   )

@@ -46,9 +46,9 @@ type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'pri
 export function Button({ variant = 'secondary', size = 'md', icon, className = '', children, ...rest }: BtnProps) {
   const v = {
     primary: 'bg-primary text-white hover:bg-primary-strong border border-primary',
-    secondary: 'bg-white text-ink border border-border hover:bg-page',
+    secondary: 'bg-card text-ink border border-border hover:bg-page',
     ghost: 'bg-transparent text-ink border border-transparent hover:bg-page',
-    danger: 'bg-white text-alert border border-[#FCA5A5] hover:bg-alert-tint',
+    danger: 'bg-card text-alert border border-alert-line hover:bg-alert-tint',
     success: 'bg-finance text-white border border-finance hover:bg-finance-ink',
   }[variant]
   const s = { sm: 'h-8 px-3 text-[12px]', md: 'h-10 px-4 text-[14px]', lg: 'h-12 px-5 text-[15px]' }[size]
@@ -67,14 +67,14 @@ export function Button({ variant = 'secondary', size = 'md', icon, className = '
 /* ---------- Pills ---------- */
 
 const TONES = {
-  green: 'bg-finance-tint text-finance-ink ring-[#BBF7D0]',
-  blue: 'bg-rental-tint text-[#1D4ED8] ring-[#BFDBFE]',
-  indigo: 'bg-primary-tint text-primary-strong ring-[#C7D2FE]',
-  amber: 'bg-workshop-tint text-workshop-ink ring-[#FED7AA]',
-  red: 'bg-alert-tint text-[#B91C1C] ring-[#FECACA]',
-  grey: 'bg-[#F3F4F6] text-[#4B5563] ring-[#E5E7EB]',
-  slate: 'bg-slate-tint text-slate ring-[#CBD5E1]',
-  violet: 'bg-fleet-tint text-[#6D28D9] ring-[#DDD6FE]',
+  green: 'bg-finance-tint text-finance-ink ring-finance-line',
+  blue: 'bg-rental-tint text-rental-ink ring-rental-line',
+  indigo: 'bg-primary-tint text-primary-strong ring-primary-line',
+  amber: 'bg-workshop-tint text-workshop-ink ring-workshop-line',
+  red: 'bg-alert-tint text-alert-ink ring-alert-line',
+  grey: 'bg-line text-muted ring-line',
+  slate: 'bg-slate-tint text-slate ring-slate-line',
+  violet: 'bg-fleet-tint text-fleet-ink ring-fleet-line',
 }
 export type Tone = keyof typeof TONES
 
@@ -118,7 +118,7 @@ export function Delta({ v, suffix = 'vs last month', good = 'up' }: { v: number;
   const positive = good === 'up' ? up : !up
   return (
     <span className="inline-flex items-center gap-1.5 text-[12px] text-muted">
-      <span className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-semibold ${positive ? 'bg-finance-tint text-finance-ink' : 'bg-alert-tint text-[#B91C1C]'}`}>
+      <span className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-semibold ${positive ? 'bg-finance-tint text-finance-ink' : 'bg-alert-tint text-alert-ink'}`}>
         {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
         {Math.abs(v).toFixed(1)}%
       </span>
@@ -130,13 +130,13 @@ export function Delta({ v, suffix = 'vs last month', good = 'up' }: { v: number;
 /* ---------- KPI card ---------- */
 
 const KPI_TINT = {
-  rental: { bg: 'bg-rental-tint', chip: 'bg-white text-rental', line: '#2563EB' },
-  workshop: { bg: 'bg-workshop-tint', chip: 'bg-white text-workshop', line: '#D97706' },
-  finance: { bg: 'bg-finance-tint', chip: 'bg-white text-finance', line: '#16A34A' },
-  fleet: { bg: 'bg-fleet-tint', chip: 'bg-white text-fleet', line: '#7C3AED' },
-  alert: { bg: 'bg-alert-tint', chip: 'bg-white text-alert', line: '#DC2626' },
-  primary: { bg: 'bg-primary-tint', chip: 'bg-white text-primary', line: '#4F46E5' },
-  neutral: { bg: 'bg-white', chip: 'bg-page text-ink', line: '#6B7280' },
+  rental: { bg: 'bg-rental-tint', chip: 'bg-card text-rental', line: '#2563EB' },
+  workshop: { bg: 'bg-workshop-tint', chip: 'bg-card text-workshop', line: '#D97706' },
+  finance: { bg: 'bg-finance-tint', chip: 'bg-card text-finance', line: '#16A34A' },
+  fleet: { bg: 'bg-fleet-tint', chip: 'bg-card text-fleet', line: '#7C3AED' },
+  alert: { bg: 'bg-alert-tint', chip: 'bg-card text-alert', line: '#DC2626' },
+  primary: { bg: 'bg-primary-tint', chip: 'bg-card text-primary', line: '#047857' },
+  neutral: { bg: 'bg-card', chip: 'bg-page text-ink', line: '#6B7280' },
 }
 export type KpiTint = keyof typeof KPI_TINT
 
@@ -148,14 +148,14 @@ export function KpiCard({ tint = 'primary', icon, label, value, basis, delta, de
     <button
       disabled={!onClick}
       onClick={onClick}
-      className={`group flex min-w-0 flex-col rounded-[16px] border border-line ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
+      className={`group flex min-w-0 flex-col [container-type:inline-size] rounded-[16px] border border-line ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className={`grid h-10 w-10 place-items-center rounded-full ${t.chip} shadow-sm`}>{icon}</span>
         {onClick && <ChevronRight className="h-4 w-4 text-faint opacity-0 transition-opacity group-hover:opacity-100 rtl:rotate-180" />}
       </div>
       <p className="mt-3 text-[12px] font-medium text-muted">{label}</p>
-      <p className="tabular mt-1 truncate text-[24px] font-semibold leading-8 text-ink">{value}</p>
+      <p className="tabular mt-1 overflow-hidden whitespace-nowrap text-[clamp(16px,11.5cqi,24px)] font-semibold leading-8 text-ink">{value}</p>
       {basis && <p className="mt-0.5 text-[11px] text-muted">{basis}</p>}
       <div className="mt-auto flex items-end justify-between gap-2 pt-3">
         <div className="min-w-0">{delta !== undefined ? <Delta v={delta} good={deltaGood} suffix={deltaSuffix} /> : foot}</div>
@@ -165,7 +165,7 @@ export function KpiCard({ tint = 'primary', icon, label, value, basis, delta, de
   )
 }
 
-export function Sparkline({ data, color = '#4F46E5', w = 72, h = 28 }: { data: number[]; color?: string; w?: number; h?: number }) {
+export function Sparkline({ data, color = '#047857', w = 72, h = 28 }: { data: number[]; color?: string; w?: number; h?: number }) {
   const min = Math.min(...data), max = Math.max(...data)
   const pts = data.map((d, i) => [(i / (data.length - 1)) * w, h - 3 - ((d - min) / (max - min || 1)) * (h - 6)])
   const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')
@@ -185,7 +185,7 @@ export function Avatar({ who, name, size = 32, color }: { who?: string; name?: s
   return (
     <span
       title={n}
-      className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-white"
+      className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-card"
       style={{ width: size, height: size, background: c, fontSize: Math.max(10, size * 0.36) }}
     >
       {initials(n)}
@@ -229,7 +229,7 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
           key={o.value}
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
-          className={`whitespace-nowrap rounded-[9px] font-medium transition-[background-color,color,box-shadow] duration-150 ${size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3.5 py-2 text-[13px]'} ${value === o.value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'} disabled:opacity-40`}
+          className={`whitespace-nowrap rounded-[9px] font-medium transition-[background-color,color,box-shadow] duration-150 ${size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3.5 py-2 text-[13px]'} ${value === o.value ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'} disabled:opacity-40`}
         >
           {o.label}
         </button>
@@ -240,8 +240,8 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
-    <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${on ? 'bg-primary' : 'bg-[#D1D5DB]'}`}>
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[inset-inline-start] duration-150 ease-out ${on ? 'start-[22px]' : 'start-0.5'}`} />
+    <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150 ${on ? 'bg-primary' : 'bg-border'}`}>
+      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-card shadow transition-[inset-inline-start] duration-150 ease-out ${on ? 'start-[22px]' : 'start-0.5'}`} />
     </button>
   )
 }
@@ -352,7 +352,7 @@ export function Modal({ open, onClose, title, sub, children, footer, width = 560
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-            className="max-h-[90vh] w-full overflow-y-auto rounded-[20px] bg-white shadow-2xl"
+            className="max-h-[90vh] w-full overflow-y-auto rounded-[20px] bg-card shadow-2xl"
             style={{ maxWidth: width }}
           >
             <div className="flex items-start justify-between gap-4 border-b border-line p-6">
@@ -375,7 +375,7 @@ export function Kebab() {
   return <button aria-label="More actions" className="rounded-lg p-1.5 text-muted hover:bg-page hover:text-ink"><MoreVertical className="h-4 w-4" /></button>
 }
 
-export function Bar({ value, max = 100, color = '#4F46E5', h = 6 }: { value: number; max?: number; color?: string; h?: number }) {
+export function Bar({ value, max = 100, color = '#047857', h = 6 }: { value: number; max?: number; color?: string; h?: number }) {
   return (
     <div className="w-full overflow-hidden rounded-full bg-page" style={{ height: h }}>
       <div className="h-full rounded-full" style={{ width: `${Math.min(100, (value / max) * 100)}%`, background: color }} />
@@ -393,7 +393,7 @@ export function Field({ label, required, hint, error, children }: { label: strin
   )
 }
 
-export const inputCls = 'h-10 w-full rounded-[10px] border border-border bg-white px-3 text-[14px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:ring-4 focus:ring-primary/10'
+export const inputCls = 'h-10 w-full rounded-[10px] border border-border bg-card px-3 text-[14px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:ring-4 focus:ring-primary/10'
 
 export function useLocal<T>(v: T) {
   return useState<T>(v)

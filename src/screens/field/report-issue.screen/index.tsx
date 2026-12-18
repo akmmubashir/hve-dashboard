@@ -47,7 +47,7 @@ export default function M04ReportIssue(props: Props) {
         <div className="mt-3 flex flex-wrap gap-2">
           {FAULTS.map(f => {
             const on = faults.includes(f)
-            return <button key={f} onClick={() => setFaults(x => (on ? x.filter(y => y !== f) : [...x, f]))} className={`min-h-12 rounded-full border-2 px-4 text-[15px] font-medium ${on ? 'border-primary bg-primary text-white' : 'border-line bg-white'}`}>{f}</button>
+            return <button key={f} onClick={() => setFaults(x => (on ? x.filter(y => y !== f) : [...x, f]))} className={`min-h-12 rounded-full border-2 px-4 text-[15px] font-medium ${on ? 'border-primary bg-primary text-white' : 'border-line bg-card'}`}>{f}</button>
           })}
         </div>
       </MCard>
@@ -64,9 +64,9 @@ export default function M04ReportIssue(props: Props) {
         <p className="text-[14px] font-semibold text-muted">Is it safe to keep working? <span className="text-alert">*</span></p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <button onClick={() => setSafe('safe')} className={`flex min-h-16 items-center justify-center gap-2 rounded-[14px] border-2 text-[17px] font-semibold ${safe === 'safe' ? 'border-[#15803D] bg-finance-tint text-finance-ink' : 'border-line'}`}><ShieldCheck className="h-6 w-6" />{ar ? 'آمن' : 'Safe'}</button>
-          <button onClick={() => setSafe('unsafe')} className={`flex min-h-16 items-center justify-center gap-2 rounded-[14px] border-2 text-[17px] font-semibold ${safe === 'unsafe' ? 'border-[#B91C1C] bg-alert-tint text-[#991B1B]' : 'border-line'}`}><ShieldAlert className="h-6 w-6" />{ar ? 'غير آمن' : 'Unsafe'}</button>
+          <button onClick={() => setSafe('unsafe')} className={`flex min-h-16 items-center justify-center gap-2 rounded-[14px] border-2 text-[17px] font-semibold ${safe === 'unsafe' ? 'border-[#B91C1C] bg-alert-tint text-alert-ink' : 'border-line'}`}><ShieldAlert className="h-6 w-6" />{ar ? 'غير آمن' : 'Unsafe'}</button>
         </div>
-        {safe === 'unsafe' && <p className="mt-3 rounded-[12px] bg-alert-tint p-3 text-[15px] font-medium text-[#991B1B]">Stop the machine now. Nobody may use it until the workshop clears it.</p>}
+        {safe === 'unsafe' && <p className="mt-3 rounded-[12px] bg-alert-tint p-3 text-[15px] font-medium text-alert-ink">Stop the machine now. Nobody may use it until the workshop clears it.</p>}
       </MCard>
 
       <MCard className="mt-4">

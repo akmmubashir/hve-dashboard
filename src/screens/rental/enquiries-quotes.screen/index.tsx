@@ -90,7 +90,7 @@ export default function R05EnquiriesQuotes(props: Props) {
           {sel.stage === 'Awaiting approval' && <Button variant="primary" onClick={() => ctx.navigate('R10', { focus: 'conflict' })}>See availability</Button>}
         </>}>
         {sel && <div className="space-y-4">
-          {sel.clash && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.clash}</div>}
+          {sel.clash && <div className="flex gap-2 rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-alert-ink"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{sel.clash}</div>}
           <Facts rows={[['Stage', <Pill key="s" tone={STAGE_TONE[sel.stage]}>{sel.stage}</Pill>], ['Dates', sel.dates], ['Site', sel.site], ['Quote value', sel.value ? `${omr(sel.value)} excl. VAT 5%` : 'Not quoted'], ['Owner', sel.exec], ['Next follow-up', sel.follow]]} />
           <ol className="space-y-2 text-[13px]">
             {sel.log.map(([t, e], i) => <li key={t + i} className="flex gap-3"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint" /><span className="tabular w-24 shrink-0 text-muted">{t}</span><span>{e}</span></li>)}

@@ -109,7 +109,7 @@ export default function R12Timesheets(props: Props) {
               <Pill tone="blue" icon={<Camera className="h-3 w-3" />}>{cur.evidence}</Pill>
             </div>
             {cur.status === 'pending' && !re && (
-              <p className="rounded-[12px] bg-rental-tint px-4 py-3 text-[13px] font-medium text-[#1D4ED8]">Approving locks {cur.id} and sends {cur.hours} h to billing. Later changes create a new version and a financial adjustment — the approved original stays in history.</p>
+              <p className="rounded-[12px] bg-rental-tint px-4 py-3 text-[13px] font-medium text-rental-ink">Approving locks {cur.id} and sends {cur.hours} h to billing. Later changes create a new version and a financial adjustment — the approved original stays in history.</p>
             )}
             {cur.status === 'approved' && <p className="rounded-[12px] bg-finance-tint px-4 py-3 text-[13px] font-medium text-finance-ink">Locked. Hours are in the Finance billing queue.</p>}
           </div>

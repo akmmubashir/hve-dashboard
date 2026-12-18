@@ -59,7 +59,7 @@ export default function R04MyWork(props: Props) {
                     <button
                       onClick={() => toggle(t.id)}
                       aria-label={isDone ? `Reopen ${t.title}` : `Mark ${t.title} done`}
-                      className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors duration-150 ${isDone ? 'border-rental bg-rental text-white' : 'border-border bg-white hover:border-rental'}`}
+                      className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors duration-150 ${isDone ? 'border-rental bg-rental text-white' : 'border-border bg-card hover:border-rental'}`}
                     >
                       {isDone && <Check className="h-3.5 w-3.5" />}
                     </button>

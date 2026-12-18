@@ -83,7 +83,7 @@ export default function R22BillingExceptions(props: Props) {
         {sel && <div className="space-y-4">
           <p className="text-[14px]">{sel.detail}</p>
           <Facts rows={[['Hours affected', `${sel.hours} h`], ['Revenue held', omr(sel.amount)], ['Age', `${sel.age} days`], ['Owner', sel.owner]]} />
-          <p className="rounded-[12px] bg-rental-tint px-4 py-3 text-[13px] text-[#1D4ED8]">Fixing this releases the hours to the Finance billing queue. Invoiced periods are never edited — late fixes post as an adjustment.</p>
+          <p className="rounded-[12px] bg-rental-tint px-4 py-3 text-[13px] text-rental-ink">Fixing this releases the hours to the Finance billing queue. Invoiced periods are never edited — late fixes post as an adjustment.</p>
         </div>}
       </Drawer>
     </Shell>

@@ -82,7 +82,7 @@ export default function F03Invoices(props: Props) {
               <Button variant="success" icon={<BookCheck className="h-4 w-4" />} onClick={() => { if (!postingBlocked(ctx.toast)) ctx.toast(postInvoice(open)) }}>Post invoice</Button>
             </>)}>
         {open && <>
-          {isPosted(open) && <p className="mb-4 flex gap-2 rounded-[12px] border border-[#CBD5E1] bg-slate-tint p-3 text-[13px] text-slate"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Posted {open.date}. No edit or delete — use a credit note to reduce it.</p>}
+          {isPosted(open) && <p className="mb-4 flex gap-2 rounded-[12px] border border-slate-line bg-slate-tint p-3 text-[13px] text-slate"><Lock className="mt-0.5 h-4 w-4 shrink-0" />Posted {open.date}. No edit or delete — use a credit note to reduce it.</p>}
           <SectionTitle sub="One amount per equipment line">Lines · <Basis b={isPosted(open) ? 'Invoiced' : 'Estimated'} /></SectionTitle>
           <KV rows={[...open.lines.map(([l, v]) => [l, omr(v)] as [string, React.ReactNode]), ['Subtotal', omr(open.amt)], ['VAT', omr(vatOf(open.amt))], ['Total', <b key="t">{omr(r3(open.amt + vatOf(open.amt)))}</b>]]} />
           <SectionTitle>Status</SectionTitle>

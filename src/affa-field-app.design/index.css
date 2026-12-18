@@ -9,17 +9,17 @@
   --font-sans: 'Inter', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
   --font-arabic: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
 
-  --color-page: #F5F6FA;
+  --color-page: #F3F8F5;
   --color-card: #FFFFFF;
-  --color-line: #E5E7EB;
-  --color-border: #D1D5DB;
-  --color-ink: #0B1220;
-  --color-muted: #4B5563;
-  --color-faint: #6B7280;
+  --color-line: #E4ECE7;
+  --color-border: #D3DFD8;
+  --color-ink: #0F1F17;
+  --color-muted: #56675E;
+  --color-faint: #66786E;
 
-  --color-primary: #4F46E5;
-  --color-primary-strong: #3730A3;
-  --color-primary-tint: #EEF2FF;
+  --color-primary: #047857;
+  --color-primary-strong: #065F46;
+  --color-primary-tint: #E6F6EE;
 
   --color-rental: #1D4ED8;
   --color-rental-tint: #EFF6FF;
@@ -35,6 +35,17 @@
   --color-alert-tint: #FEF2F2;
   --color-slate: #334155;
   --color-slate-tint: #F1F5F9;
+  --color-primary-line: #A7F3D0;
+  --color-rental-ink: #1D4ED8;
+  --color-rental-line: #BFDBFE;
+  --color-alert-ink: #B91C1C;
+  --color-alert-line: #FECACA;
+  --color-workshop-line: #FED7AA;
+  --color-finance-line: #BBF7D0;
+  --color-fleet-ink: #6D28D9;
+  --color-fleet-line: #DDD6FE;
+  --color-slate-line: #CBD5E1;
+  --color-solid: #111827;
 }
 
 html, body, #root { height: 100%; }

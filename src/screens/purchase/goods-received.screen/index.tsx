@@ -35,7 +35,7 @@ export default function P08GoodsReceived(props: Props) {
         </div>
 
         {arriving && (
-          <Card className="mt-6 border-[#FED7AA]">
+          <Card className="mt-6 border-workshop-line">
             <CardHeader title="Arriving now · PO-0217 Gulf Hydraulics LLC" sub="Delivery note DN-77821 · for JOB-0092 · EX-024" action={<Pill tone="red">Blocks CT-2027-0142</Pill>} />
             <div className="grid gap-3 sm:grid-cols-3">
               {[['Pump seal kit HSK-320-B', '2 ordered', '2 counted'], ['Boom hose 1"', '1 ordered', '0 counted'], ['Hydraulic pump A10VO', 'Received 19 Jan', 'GRN-0334']].map(l => (

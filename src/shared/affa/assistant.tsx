@@ -166,7 +166,7 @@ function Panel({ role, onClose }: { role: Role; onClose: () => void }) {
   return createPortal(
     <div dir={ctx.lang === 'ar' ? 'rtl' : 'ltr'} className="fixed inset-0 z-50 flex justify-end text-ink" role="dialog" aria-modal aria-label="Assistant">
       <div className="absolute inset-0 bg-[#111827]/30" onClick={onClose} />
-      <aside className="relative flex h-full w-full max-w-[420px] flex-col bg-white shadow-2xl">
+      <aside className="relative flex h-full w-full max-w-[420px] flex-col bg-card shadow-2xl">
         <div className="flex items-start gap-3 border-b border-line p-5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-tint text-primary"><Sparkles className="h-4 w-4" /></span>
           <div className="min-w-0 flex-1"><h2 className="text-[16px] font-semibold">Assistant</h2><p className="text-[12px] text-muted">Prototype: rule-based answers from the sample records. No AI model is connected.</p></div>
@@ -178,7 +178,7 @@ function Panel({ role, onClose }: { role: Role; onClose: () => void }) {
             <div key={i} className={m.me ? 'flex justify-end' : ''}>
               <div className={`max-w-[92%] rounded-[14px] px-3.5 py-2.5 text-[14px] ${m.me ? 'bg-primary text-white' : 'bg-page'}`}>
                 <p>{m.text}</p>
-                {m.draft && <div className="mt-3 rounded-[12px] border border-line bg-white p-3">
+                {m.draft && <div className="mt-3 rounded-[12px] border border-line bg-card p-3">
                   <dl className="space-y-1 text-[13px]">{([['Customer', m.draft.customer.name], ['Machine', m.draft.cls], ['From', fmtDay(m.draft.from)], ['To', fmtDay(m.draft.to)]] as const).map(r => <div key={r[0]} className="flex justify-between gap-3"><dt className="text-muted">{r[0]}</dt><dd className="text-end font-medium">{r[1]}</dd></div>)}</dl>
                   <div className="mt-3 flex gap-2"><Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" />} onClick={() => save(i, m.draft!)}>Create enquiry</Button><Button size="sm" onClick={() => setMsgs(x => x.map((y, k) => (k === i ? { ...y, draft: undefined, done: 'Not saved' } : y)))}>Cancel</Button></div>
                 </div>}

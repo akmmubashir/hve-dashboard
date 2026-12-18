@@ -49,12 +49,12 @@ export default function R24DualClosure(props: Props) {
         actions={<Button icon={<Lock className="h-4 w-4" />} disabled={reopen?.status === 'waiting' || reopen?.status === 'approved'} onClick={() => setAsking(true)}>{reopen?.status === 'waiting' ? `Reopen with ${APPROVER_NAME[reopen.approver]}` : reopen?.status === 'approved' ? 'Reopened' : 'Request reopen'}</Button>}
       />
 
-      <div className={`mb-6 flex items-start gap-3 rounded-[14px] border px-4 py-3 text-[14px] ${finDone ? 'border-[#BBF7D0] bg-finance-tint' : 'border-[#BFDBFE] bg-rental-tint'}`}>
+      <div className={`mb-6 flex items-start gap-3 rounded-[14px] border px-4 py-3 text-[14px] ${finDone ? 'border-finance-line bg-finance-tint' : 'border-rental-line bg-rental-tint'}`}>
         <Info className={`mt-0.5 h-5 w-5 shrink-0 ${finDone ? 'text-finance' : 'text-rental'}`} />
         <p><b>Contract fully closes only when both are complete.</b> Operational closure lets EX-024 be booked again while payment is still pending.</p>
       </div>
 
-      {reopen && reopen.status !== 'waiting' && <p className={`mb-6 rounded-[14px] border px-4 py-3 text-[14px] ${reopen.status === 'approved' ? 'border-[#C7D2FE] bg-primary-tint' : 'border-[#FECACA] bg-alert-tint'}`}><b>{reopen.status === 'approved' ? 'Reopened for correction.' : 'The reopen request was not approved.'}</b> Reason given: {reopen.reason}</p>}
+      {reopen && reopen.status !== 'waiting' && <p className={`mb-6 rounded-[14px] border px-4 py-3 text-[14px] ${reopen.status === 'approved' ? 'border-primary-line bg-primary-tint' : 'border-alert-line bg-alert-tint'}`}><b>{reopen.status === 'approved' ? 'Reopened for correction.' : 'The reopen request was not approved.'}</b> Reason given: {reopen.reason}</p>}
 
       <StateGate state={state}>
         <div className="grid gap-6 lg:grid-cols-2">
@@ -102,7 +102,7 @@ export default function R24DualClosure(props: Props) {
             </div>
             <div className="mt-4 rounded-[12px] bg-page p-4">
               <div className="mb-2 flex justify-between text-[12px] text-muted"><span>Collected of final invoice</span><span className="tabular font-semibold text-ink">{finDone ? '100%' : '66.7%'}</span></div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-finance" style={{ width: finDone ? '100%' : '66.7%' }} /></div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-card"><div className="h-full rounded-full bg-finance" style={{ width: finDone ? '100%' : '66.7%' }} /></div>
             </div>
             <div className="mt-auto flex flex-wrap gap-2 pt-5">
               {!charge && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setChargeOpen(true)}>Add damage charge</Button>}
@@ -168,7 +168,7 @@ function DamageCharge({ deposit, onClose, onSave }: { deposit: number; onClose: 
           <p>Handover photo 01 Jan (5/5 teeth) · return photo 31 Jan (4/5) · inspection by Rajesh Kumar</p>
           <p className="mt-1">Who pays: lost parts and misuse → customer; normal wear → AFFA (Policy settings, Deposit & damage).</p>
         </div>
-        {over && <p className="rounded-[12px] border border-[#FED7AA] bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink">Above the standard price — needs Fatma Al Lawati (Finance Manager) to approve before it reaches the customer.</p>}
+        {over && <p className="rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink">Above the standard price — needs Fatma Al Lawati (Finance Manager) to approve before it reaches the customer.</p>}
       </div>
     </Modal>
   )

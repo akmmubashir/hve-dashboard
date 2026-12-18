@@ -132,7 +132,7 @@ export default function P01Purchase(props: Props) {
               <KpiCard tint="alert" icon={<TriangleAlert className="h-5 w-5" />} label="Missing removed parts" value={stillMissing} basis="Exceptions open" onClick={() => jump('p01-missing')} />
             </div>
 
-            <Card id="p01-missing" className="mt-6 scroll-mt-4 border-[#FECACA]">
+            <Card id="p01-missing" className="mt-6 scroll-mt-4 border-alert-line">
               <CardHeader title="Missing removed parts" sub="Each needs explanation, evidence and approval" icon={<span className="grid h-9 w-9 place-items-center rounded-full bg-alert-tint text-alert"><TriangleAlert className="h-4 w-4" /></span>} />
               {MISSING.map(m => (
                 <div key={m[0]} className="flex flex-wrap items-center gap-3 border-b border-line py-3 text-[13px] last:border-b-0">

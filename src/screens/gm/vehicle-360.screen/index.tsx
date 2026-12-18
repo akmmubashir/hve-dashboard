@@ -96,16 +96,16 @@ export default function V01Vehicle(props: Props) {
                   ) })}
                 </div>
                 {depth >= 0 && (
-                  <div className="mt-4 rounded-[14px] border border-[#C7D2FE] bg-primary-tint/40 p-4">
+                  <div className="mt-4 rounded-[14px] border border-primary-line bg-primary-tint/40 p-4">
                     <div className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-2">
                       {TRAIL.map((t, i) => (
                         <React.Fragment key={t.k}>
                           {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-faint rtl:rotate-180" />}
-                          <button onClick={() => setDepth(i)} className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${i === depth ? 'bg-primary text-white' : i < depth ? 'bg-white text-primary' : 'text-faint'}`}>{t.k}</button>
+                          <button onClick={() => setDepth(i)} className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium ${i === depth ? 'bg-primary text-white' : i < depth ? 'bg-card text-primary' : 'text-faint'}`}>{t.k}</button>
                         </React.Fragment>
                       ))}
                     </div>
-                    <div className="mt-2 rounded-[12px] bg-white p-4">
+                    <div className="mt-2 rounded-[12px] bg-card p-4">
                       <p className="text-[12px] font-medium text-muted">{TRAIL[depth].k}</p>
                       <p className="text-[15px] font-semibold">{TRAIL[depth].title}</p>
                       <p className="mt-1 text-[13px] text-muted">{TRAIL[depth].body}</p>

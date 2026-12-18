@@ -67,7 +67,7 @@ export function FinFrame({ active, crumb, title, sub, actions, state, period = '
         actions={!gated ? actions : undefined}
       />
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <label className={`inline-flex h-9 items-center gap-2 rounded-full border bg-white ps-3 pe-1 text-[12px] ${gated ? 'border-alert ring-4 ring-alert/10' : 'border-line'}`}>
+        <label className={`inline-flex h-9 items-center gap-2 rounded-full border bg-card ps-3 pe-1 text-[12px] ${gated ? 'border-alert ring-4 ring-alert/10' : 'border-line'}`}>
           <Building2 className={`h-3.5 w-3.5 ${gated ? 'text-alert' : 'text-finance'}`} />
           <span className="text-muted">Company</span>
           <select value={company} onChange={e => setCompany(e.target.value)} className="h-7 max-w-[230px] rounded-full bg-transparent pe-1 text-[12px] font-semibold outline-none">
@@ -75,10 +75,10 @@ export function FinFrame({ active, crumb, title, sub, actions, state, period = '
             {options.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
-        <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[12px]">
+        <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[12px]">
           <CalendarDays className="h-3.5 w-3.5 text-muted" /><span className="text-muted">Period</span><span className="font-semibold">{period}</span>
         </span>
-        <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[12px]">
+        <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-[12px]">
           <span className="text-muted">Currency</span><span className="font-semibold">OMR · 3 dp · ex VAT unless shown</span>
         </span>
         <span className="text-[11px] text-faint">Refreshed 20 Jan 09:30 GST</span>
@@ -119,7 +119,7 @@ export function CountTabs({ items, value, onChange }: { items: CountItem[]; valu
             key={it.key}
             onClick={() => onChange(it.key)}
             aria-pressed={on}
-            className={`flex shrink-0 items-center gap-2 rounded-[12px] border px-3 py-2 text-start transition-[background-color,border-color,color] duration-150 ${on ? 'border-finance bg-finance-tint text-finance-ink' : 'border-line bg-white text-ink hover:bg-page'}`}
+            className={`flex shrink-0 items-center gap-2 rounded-[12px] border px-3 py-2 text-start transition-[background-color,border-color,color] duration-150 ${on ? 'border-finance bg-finance-tint text-finance-ink' : 'border-line bg-card text-ink hover:bg-page'}`}
           >
             {it.key !== 'all' && <span className={`h-2 w-2 rounded-full ${dot}`} />}
             <span className="whitespace-nowrap text-[13px] font-medium">{it.label}</span>
@@ -196,7 +196,7 @@ export function Drawer({ open, onClose, title, sub, children, footer, badge }: {
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 32, opacity: 0 }}
             transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
-            className="relative flex h-full w-full max-w-[480px] flex-col bg-white shadow-2xl"
+            className="relative flex h-full w-full max-w-[480px] flex-col bg-card shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-line p-6">
               <div className="min-w-0">

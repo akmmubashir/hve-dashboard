@@ -29,7 +29,7 @@ export default function M03Mechanic(props: Props) {
       footer={<BigButton tone="white" icon={<PackagePlus className="h-6 w-6" />} onClick={() => m.go('M05')}>Parts</BigButton>}>
       {!ownWorkshop || jobs.length === 0 ? <MCard className="py-10 text-center"><p className="text-[18px] font-bold">{ownWorkshop ? 'No jobs for you' : 'Mechanic jobs are off'}</p><p className="mt-1 text-[15px] text-muted">{ownWorkshop ? 'New jobs appear here when Rajesh assigns them.' : 'This company uses outside workshops.'}</p></MCard> : (
         <div className="space-y-3">{jobs.map(x => (
-          <button key={x.id} onClick={() => setId(x.id)} className="flex w-full items-center gap-3 rounded-[18px] border border-line bg-white p-3 text-start">
+          <button key={x.id} onClick={() => setId(x.id)} className="flex w-full items-center gap-3 rounded-[18px] border border-line bg-card p-3 text-start">
             <img src={imgOf(x.asset)} alt="" className="h-16 w-20 rounded-[12px] object-cover" />
             <span className="min-w-0 flex-1"><b className="block text-[17px]">{x.asset} · {x.p}</b><span className="block text-[15px]">{x.work}</span><span className="block text-[14px] text-muted">{STAGE_LABEL[x.stage]}</span></span>
             <ChevronRight className="h-5 w-5 rtl:rotate-180" />
@@ -59,8 +59,8 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
         : j.stage === 'closed' ? <p className="text-center text-[15px] font-medium text-finance-ink">Closed. {j.asset} is ready for rental.</p>
         : working ? <div className="grid grid-cols-2 gap-3"><BigButton tone="amber" icon={<Pause className="h-6 w-6" />} onClick={() => setSheet('pause')}>{ar ? 'إيقاف مؤقت' : 'Pause'}</BigButton><BigButton tone="success" disabled={blockers.length > 0} icon={<CheckCheck className="h-6 w-6" />} onClick={() => { up(x => ({ ...x, stage: st.opQc ? 'complete' : 'closed' })); tell('complete'); m.toast(st.opQc ? `Done. ${j.operator} tests it next.` : `Done. ${j.asset} is ready.`) }}>{ar ? 'إنهاء' : 'Complete'}</BigButton></div>
         : <BigButton icon={<Play className="h-6 w-6" />} onClick={() => { tell(j.stage === 'paused' ? 'resume' : 'start'); up(x => ({ ...x, stage: 'working', pauseReason: undefined })) }}>{j.stage === 'paused' ? (ar ? 'استئناف' : 'Resume') : (ar ? 'بدء العمل' : 'Start work')}</BigButton>}>
-      {j.stage === 'qcFailed' && <p className="mb-3 flex gap-2 rounded-[14px] bg-alert-tint p-3 text-[15px] font-medium text-[#991B1B]"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />Test failed. {j.qcNote}</p>}
-      <div className={`flex items-center gap-3 rounded-[14px] p-4 ${working ? 'bg-primary text-white' : j.stage === 'paused' ? 'bg-workshop-tint text-workshop-ink' : ['complete', 'closed'].includes(j.stage) ? 'bg-finance-tint text-finance-ink' : 'bg-white'}`}>
+      {j.stage === 'qcFailed' && <p className="mb-3 flex gap-2 rounded-[14px] bg-alert-tint p-3 text-[15px] font-medium text-alert-ink"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />Test failed. {j.qcNote}</p>}
+      <div className={`flex items-center gap-3 rounded-[14px] p-4 ${working ? 'bg-primary text-white' : j.stage === 'paused' ? 'bg-workshop-tint text-workshop-ink' : ['complete', 'closed'].includes(j.stage) ? 'bg-finance-tint text-finance-ink' : 'bg-card'}`}>
         <Timer className="h-7 w-7" /><div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">{j.stage === 'paused' ? `Paused · ${j.pauseReason ?? 'no reason given'}` : STAGE_LABEL[j.stage]}</p><p className="tabular text-[24px] font-bold">{fmtH(j.minutes)}</p></div>
       </div>
       <MCard className="mt-3"><p className="flex items-center gap-1 text-[14px] text-muted"><MapPin className="h-4 w-4" />{j.site}</p><p className="mt-2 text-[16px]">{j.reportedBy}</p><p className="mt-2 text-[15px] text-muted">{j.inspection}</p></MCard>
@@ -74,7 +74,7 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
         {canWork && !working && <p className="mt-2 flex gap-2 text-[14px] text-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" />Start work to tick tasks.</p>}
       </MCard>
       {canWork && <div className="mt-3 grid grid-cols-3 gap-2">
-        {([['part', 'Request part', PackagePlus, () => setSheet('part')], ['removed', 'Old part', Recycle, () => setSheet('removed')], ['photo', j.afterPhotos ? 'Photos added' : 'After photos', Camera, () => { up(x => ({ ...x, afterPhotos: true })); m.toast('Photos added.') }]] as const).map(b => { const I = b[2]; return <button key={b[0]} onClick={b[3]} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-[16px] border-2 bg-white text-[14px] font-semibold ${b[0] === 'photo' && j.afterPhotos ? 'border-finance' : 'border-line'}`}><I className="h-6 w-6 text-primary" />{b[1]}</button> })}
+        {([['part', 'Request part', PackagePlus, () => setSheet('part')], ['removed', 'Old part', Recycle, () => setSheet('removed')], ['photo', j.afterPhotos ? 'Photos added' : 'After photos', Camera, () => { up(x => ({ ...x, afterPhotos: true })); m.toast('Photos added.') }]] as const).map(b => { const I = b[2]; return <button key={b[0]} onClick={b[3]} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-[16px] border-2 bg-card text-[14px] font-semibold ${b[0] === 'photo' && j.afterPhotos ? 'border-finance' : 'border-line'}`}><I className="h-6 w-6 text-primary" />{b[1]}</button> })}
       </div>}
       {working && blockers.length > 0 && <MCard className="mt-3"><p className="text-[14px] font-semibold text-muted">Before you complete</p><ul className="mt-1 list-disc ps-5 text-[15px]">{blockers.map(b => <li key={b}>{b}</li>)}</ul></MCard>}
 
@@ -87,9 +87,9 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
 }
 
 function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return <div className="fixed inset-0 z-40 flex items-end bg-ink/40" onClick={onClose}><div role="dialog" aria-label={title} className="mx-auto max-h-[85%] w-full max-w-[520px] overflow-y-auto rounded-t-[24px] bg-white p-4" onClick={e => e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><p className="text-[18px] font-bold">{title}</p><button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-page"><X className="h-5 w-5" /></button></div>{children}</div></div>
+  return <div className="fixed inset-0 z-40 flex items-end bg-black/50" onClick={onClose}><div role="dialog" aria-label={title} className="mx-auto max-h-[85%] w-full max-w-[520px] overflow-y-auto rounded-t-[24px] bg-card p-4" onClick={e => e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><p className="text-[18px] font-bold">{title}</p><button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-page"><X className="h-5 w-5" /></button></div>{children}</div></div>
 }
-const field = 'h-14 w-full rounded-[12px] border-2 border-line bg-white px-3 text-[16px] outline-none focus:border-primary'
+const field = 'h-14 w-full rounded-[12px] border-2 border-line bg-card px-3 text-[16px] outline-none focus:border-primary'
 
 function PartSheet({ j, onClose, onSend }: { j: MJob; onClose: () => void; onSend: (p: PartReq) => void }) {
   const { partsApproval } = useSettings()

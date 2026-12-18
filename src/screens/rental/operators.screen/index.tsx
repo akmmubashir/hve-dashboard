@@ -165,7 +165,7 @@ function ChangeOperator({ from, ops, onClose, onDone }: { from: Operator; ops: O
           </div>
         </div>
         <label className="flex items-center justify-between gap-3 rounded-[12px] border border-line p-3 text-[13px]"><span>Tell the customer’s site contact <span className="text-muted">(Settings default: {st.notifyCustomer ? 'on' : 'off'})</span></span><Toggle on={notify} onChange={setNotify} /></label>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Who approves an operator change is set in Policy settings (now: {APPROVER[st.reassignApprover]}). The customer’s rate does not change; operator cost and hours move to the replacement.</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Who approves an operator change is set in Policy settings (now: {APPROVER[st.reassignApprover]}). The customer’s rate does not change; operator cost and hours move to the replacement.</p>
       </div>
     </Modal>
   )

@@ -83,7 +83,7 @@ export default function R18ContractBuilder(props: Props) {
                     </div>
                   ))}
                   {depositMode !== 'off' && (
-                    <div className={`rounded-[12px] border p-3 md:col-span-2 ${depositMode === 'mandatory' ? 'border-[#C7D2FE] bg-primary-tint/40' : 'border-line'}`}>
+                    <div className={`rounded-[12px] border p-3 md:col-span-2 ${depositMode === 'mandatory' ? 'border-primary-line bg-primary-tint/40' : 'border-line'}`}>
                       <div className="flex items-center justify-between gap-3">
                         <span className="flex items-center gap-2"><Wallet className="h-4 w-4 text-muted" />Deposit {depositMode === 'mandatory' ? <Pill tone="indigo">Mandatory · Settings</Pill> : <span className="text-muted">(optional)</span>}</span>
                         {depositMode === 'optional' && !formalAtLeast(stage, 'contract') && <Toggle on={depositOn} onChange={setDepositOn} />}
@@ -111,12 +111,12 @@ export default function R18ContractBuilder(props: Props) {
                     {LINES.map(l => (
                       <div key={l.id}>
                         <p className="mb-2 text-[13px] font-semibold">{l.id} · {l.cls}</p>
-                        {allocErr.includes(`${l.id}-unit`) && <p className="mb-2 flex gap-2 rounded-[12px] bg-alert-tint px-3 py-2 text-[12px] text-[#B91C1C]"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Pick an available unit for this line.</p>}
+                        {allocErr.includes(`${l.id}-unit`) && <p className="mb-2 flex gap-2 rounded-[12px] bg-alert-tint px-3 py-2 text-[12px] text-alert-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Pick an available unit for this line.</p>}
                         <div className="space-y-2">
                           {UNITS[l.id].map(u => {
                             const sel = unit[l.id] === u.id
                             return (
-                              <button key={u.id} disabled={stage === 'allocated'} onClick={() => { setUnit(x => ({ ...x, [l.id]: u.id })); setAllocErr(e => e.filter(y => y !== `${l.id}-unit`)) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${sel ? (u.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-[#FCA5A5] bg-alert-tint/60') : 'border-line hover:bg-page'} disabled:cursor-default`}>
+                              <button key={u.id} disabled={stage === 'allocated'} onClick={() => { setUnit(x => ({ ...x, [l.id]: u.id })); setAllocErr(e => e.filter(y => y !== `${l.id}-unit`)) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${sel ? (u.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'} disabled:cursor-default`}>
                                 <Thumb src={u.img} size={40} />
                                 <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{u.id} · {u.name}</span><span className="block text-[12px] text-muted">{u.meta}</span></span>
                                 {u.suggested && <Pill tone="indigo" icon={<BadgeCheck className="h-3 w-3" />}>Suggested</Pill>}
@@ -153,7 +153,7 @@ export default function R18ContractBuilder(props: Props) {
                   <div className="flex justify-between border-t border-line pt-2 text-[16px] font-semibold"><span>Total</span><span className="tabular">{omr(t.total)}</span></div>
                   {deposit && <div className="flex justify-between rounded-lg bg-page px-2 py-1.5"><span className="text-muted">Deposit (refundable)</span><span className="tabular font-medium">{omr(1000)}</span></div>}
                 </div>
-                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Customer invoice shows one amount per line. Operator charge is internal. Fuel is AFFA’s cost.</p>
+                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Customer invoice shows one amount per line. Operator charge is internal. Fuel is AFFA’s cost.</p>
                 {stage === 'accepted' && <Button variant="primary" className="mt-5 w-full" icon={<FileSignature className="h-4 w-4" />} onClick={create}>Create contract</Button>}
                 {stage === 'contract' && <Button variant="primary" className="mt-5 w-full" icon={<ShieldCheck className="h-4 w-4" />} onClick={allocate}>Confirm allocation</Button>}
               </Card>
@@ -163,7 +163,7 @@ export default function R18ContractBuilder(props: Props) {
                   <span className="grid h-11 w-11 place-items-center rounded-full bg-finance-tint text-finance"><CircleCheck className="h-6 w-6" /></span>
                   <h2 className="mt-3 text-[17px] font-semibold">{FORMAL.contract} is ready to dispatch</h2>
                   <p className="mt-1 text-[13px] text-muted">{unitLabel('L1')} and {unitLabel('L2')} are reserved {FORMAL.from} – {FORMAL.to}. Billing starts on delivery, after the start meter and photos.</p>
-                  {deposit && <p className="mt-3 flex gap-2 rounded-[12px] border border-[#FED7AA] bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Dispatch is blocked until Finance records the OMR 1,000.000 deposit.</p>}
+                  {deposit && <p className="mt-3 flex gap-2 rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Dispatch is blocked until Finance records the OMR 1,000.000 deposit.</p>}
                   <div className="mt-4 grid gap-2">
                     <Button variant="primary" icon={<Truck className="h-4 w-4" />} onClick={() => { if (ctx.role !== 're') ctx.setRole('re'); ctx.navigate('R14', { focus: deposit ? 'blocked' : 'today' }) }}>Open dispatch</Button>
                     <Button icon={<ClipboardList className="h-4 w-4" />} onClick={() => ctx.navigate('R08')}>See it in {re ? 'Orders' : 'Contracts'}</Button>

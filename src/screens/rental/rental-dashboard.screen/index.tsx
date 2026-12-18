@@ -33,7 +33,7 @@ export default function R01RentalDashboard(props: Props) {
 
       <StateGate state={state}>
         {f.qcPassed && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#BBF7D0] bg-finance-tint px-4 py-3 text-[14px]">
+          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-finance-line bg-finance-tint px-4 py-3 text-[14px]">
             <CircleCheck className="h-5 w-5 text-finance" />
             <span><b>EX-024 is Available again.</b> Operator QC passed by Mohammed Al Rashdi · JOB-0092 closed by Rajesh Kumar.</span>
             <Button size="sm" className="ms-auto" onClick={() => ctx.navigate('V01')}>Open EX-024</Button>
@@ -204,7 +204,7 @@ function TimesheetPanel({ which, onClose }: { which: null | 'TS-0084' | 'TS-0091
       {dispute ? (
         <div className="grid gap-4 sm:grid-cols-3">
           {[['Operator says', '10.0 h', 'Khalid Al Hinai · mobile'], ['Customer says', '8.0 h', 'Signed sheet · site engineer'], ['Meter shows', '8.5 h', '4,212.0 → 4,220.5']].map(([l, v, s], i) => (
-            <div key={l} className={`rounded-[14px] border p-4 ${i === 2 ? 'border-[#C7D2FE] bg-primary-tint/50' : 'border-line'}`}>
+            <div key={l} className={`rounded-[14px] border p-4 ${i === 2 ? 'border-primary-line bg-primary-tint/50' : 'border-line'}`}>
               <p className="text-[12px] font-medium text-muted">{l}</p>
               <p className="tabular mt-1 text-[24px] font-semibold">{v}</p>
               <p className="text-[12px] text-muted">{s}</p>

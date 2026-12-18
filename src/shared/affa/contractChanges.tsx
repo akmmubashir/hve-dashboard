@@ -87,7 +87,7 @@ export function ReplaceModal({ onClose, onSubmit }: { onClose: () => void; onSub
         {err && <p className="text-[12px] font-medium text-alert">Pick an available machine.</p>}
         <div className="space-y-2">
           {opts.map(x => (
-            <button key={x.id} onClick={() => { setPick(x.id); setErr(false) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${pick === x.id ? (x.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-[#FCA5A5] bg-alert-tint/60') : 'border-line hover:bg-page'}`}>
+            <button key={x.id} onClick={() => { setPick(x.id); setErr(false) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${pick === x.id ? (x.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'}`}>
               <Thumb src={x.img} size={40} />
               <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{x.id} · {x.name}</span><span className="block text-[12px] text-muted">{x.meta} · {omr(x.rate)} / month</span></span>
               {x.suggested && <Pill tone="indigo" icon={<BadgeCheck className="h-3 w-3" />}>Suggested</Pill>}
@@ -100,7 +100,7 @@ export function ReplaceModal({ onClose, onSubmit }: { onClose: () => void; onSub
           <div className="flex justify-between"><span className="text-muted">New rate from 22 Jan</span><span className="tabular">{o ? `${omr(o.rate)} / month` : '—'}</span></div>
           <div className="flex justify-between"><span className="text-muted">Swap transport {customerAsked ? '(customer request · Settings)' : '(breakdown · AFFA cost)'}</span><span className="tabular">{omr(transport)}</span></div>
         </div>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Rate changes need the Rental Manager; above the RM’s limit the GM too. Hired-in machines are tracked for contribution margin, not ROI.</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Rate changes need the Rental Manager; above the RM’s limit the GM too. Hired-in machines are tracked for contribution margin, not ROI.</p>
       </div>
     </Modal>
   )
@@ -139,7 +139,7 @@ export function ExtendModal({ onClose, onSubmit }: { onClose: () => void; onSubm
         <div className="space-y-2 text-[13px]">
           <p className="flex items-center gap-2"><CircleCheck className="h-4 w-4 text-finance" />EX-024 free to {end} (after JOB-0092)</p>
           {rrTaken ? (
-            <div className="rounded-[12px] border border-[#FED7AA] bg-workshop-tint p-3 text-workshop-ink">
+            <div className="rounded-[12px] border border-workshop-line bg-workshop-tint p-3 text-workshop-ink">
               <p className="flex gap-2 font-medium"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />RR-007 is reserved for CT-2027-0151 from 01 Feb.</p>
               <div className="mt-2"><Segmented size="sm" value={rollerPlan} onChange={setRollerPlan} options={[{ value: 'swap', label: 'Swap to RR-015 (free)' }, { value: 'drop', label: 'Extend EX-024 only' }]} /></div>
             </div>
@@ -221,7 +221,7 @@ export function EarlyReturnModal({ onClose, onSubmit }: { onClose: () => void; o
           <div><p className="text-[12px] text-muted">Billed</p><p className="tabular">{term === 'fixed' ? 31 : billedDays} days</p><p className="text-[11px] text-muted">return day counts in full</p></div>
           <div><p className="text-[12px] text-muted">Credit</p><p className="tabular font-semibold text-finance-ink">{credit ? omr(credit) : '—'}</p><p className="text-[11px] text-muted">{creditDays} days</p></div>
         </div>
-        {withOp && <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />With operator: on the return day Mohammed works 2.5 h, but the minimum of 8 h is billed (same as 9:00–16:00 bills 8 h).</p>}
+        {withOp && <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />With operator: on the return day Mohammed works 2.5 h, but the minimum of 8 h is billed (same as 9:00–16:00 bills 8 h).</p>}
         <p className="text-[12px] text-muted">{line} goes through the return inspection and closure before it’s free for the next booking.</p>
       </div>
     </Modal>

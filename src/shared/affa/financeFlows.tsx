@@ -30,7 +30,7 @@ export function WriteOffModal({ customer, items, onClose, onDone }: { customer: 
         <div className="divide-y divide-line rounded-[12px] border border-line text-[13px]">
           {items.map(([id, due, v]) => (
             <label key={id} className="flex cursor-pointer items-center gap-3 px-3.5 py-2.5">
-              <input type="checkbox" checked={sel.includes(id)} onChange={() => { setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id])); setErr('') }} className="h-4 w-4 accent-[#16A34A]" />
+              <input type="checkbox" checked={sel.includes(id)} onChange={() => { setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id])); setErr('') }} className="h-4 w-4 accent-primary" />
               <span className="flex-1"><b>{id}</b><span className="block text-[12px] text-muted">{due}</span></span>
               <span className="tabular">{omr(v)}</span>
             </label>
@@ -52,7 +52,7 @@ export function WriteOffModal({ customer, items, onClose, onDone }: { customer: 
           <p className="mt-2 text-[12px] text-muted">Journal: Dr Bad-debt expense 6950 {omr(total - vat)} · Dr VAT output (relief) {omr(vat)} · Cr Receivables 1200 {omr(total)}</p>
           <p className="mt-1 text-[12px] text-muted">Approval: Finance Manager up to {omr(WRITE_OFF_LIMIT)}; above it the GM (Policy settings). {toGm ? <b className="text-ink">This one goes to the GM.</b> : null}</p>
         </div>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />The customer is blocked for new rentals once approved. VAT relief on bad debt follows Oman VAT rules — to confirm with AFFA’s accountant (open question).</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />The customer is blocked for new rentals once approved. VAT relief on bad debt follows Oman VAT rules — to confirm with AFFA’s accountant (open question).</p>
       </div>
     </Modal>
   )
@@ -176,7 +176,7 @@ export function IntercompanyModal({ onClose, onDone }: { onClose: () => void; on
             </React.Fragment>
           ))}
         </div>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Whether the two companies need fully separate books under Omani law is an open question for AFFA’s auditor. This entry works either way.</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Whether the two companies need fully separate books under Omani law is an open question for AFFA’s auditor. This entry works either way.</p>
       </div>
     </Modal>
   )

@@ -3,6 +3,7 @@ import { Building2, Eye, EyeOff, Languages, LockKeyhole, Mail, ShieldCheck, Arro
 import { useSettings } from '../../../shared/affa/settings'
 import { useAffa, ROLE_LABEL, type Role } from '../../../shared/affa/context'
 import { Avatar } from '../../../shared/affa/ui'
+import { ThemeToggle } from '../../../shared/affa/theme'
 import { COMPANY_TREE, homeScope, saveScope, type Scope } from '../../../shared/affa/scope'
 
 type Props = Partial<typeof args> & { onSignIn?: (role: Role) => void }
@@ -43,7 +44,7 @@ export default function Login(props: Props) {
     <div dir={ar ? 'rtl' : 'ltr'} className="min-h-screen w-full bg-page text-ink">
       <div className="mx-auto grid min-h-screen w-full max-w-[1280px] lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         {/* Sign-in form */}
-        <section className="flex flex-col border-line bg-white px-6 py-8 sm:px-10 lg:border-e">
+        <section className="flex flex-col border-line bg-card px-6 py-8 sm:px-10 lg:border-e">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-primary text-[14px] font-bold tracking-tight text-white">AF</span>
@@ -52,10 +53,11 @@ export default function Login(props: Props) {
                 <p className="text-[12px] text-muted">{ar ? 'تأجير المعدات والورش والمالية' : 'Rental · Workshop · Finance'}</p>
               </div>
             </div>
+            <span className="flex items-center gap-2"><ThemeToggle label={false} className="!h-9 !rounded-[10px]" />
             <button onClick={() => ctx.setLang(ar ? 'en' : 'ar')} className="flex h-9 items-center gap-1 rounded-[10px] border border-border px-2.5 text-[12px] font-semibold" aria-label="Switch language">
               <Languages className="h-4 w-4 text-muted" />
               <span className={!ar ? 'text-primary' : 'text-faint'}>EN</span><span className="text-faint">|</span><span className={ar ? 'text-primary' : 'text-faint'}>عربي</span>
-            </button>
+            </button></span>
           </div>
 
           <div className="my-auto py-10">
@@ -95,7 +97,7 @@ export default function Login(props: Props) {
               </label>
 
               {error && (
-                <p role="alert" className="flex items-start gap-2 rounded-[10px] bg-alert-tint px-3 py-2.5 text-[13px] text-[#B91C1C]">
+                <p role="alert" className="flex items-start gap-2 rounded-[10px] bg-alert-tint px-3 py-2.5 text-[13px] text-alert-ink">
                   <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />That email and password don’t match an AFFA account. 2 attempts left before a 15-minute lock.
                 </p>
               )}
@@ -122,7 +124,7 @@ export default function Login(props: Props) {
                 <button
                   key={q.role}
                   onClick={() => enter(q.role)}
-                  className="group flex min-w-0 flex-col rounded-[14px] border border-line bg-white p-4 text-start transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-[var(--shadow-soft)]"
+                  className="group flex min-w-0 flex-col rounded-[14px] border border-line bg-card p-4 text-start transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-[var(--shadow-soft)]"
                 >
                   <span className="flex items-center gap-3">
                     <Avatar who={q.who} size={40} />
@@ -156,7 +158,7 @@ export const argTypes = {
   email: { control: 'text' },
 }
 
-const inputBase = 'h-11 w-full rounded-[10px] border border-border bg-white px-3 text-[14px] text-ink outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-primary/10'
+const inputBase = 'h-11 w-full rounded-[10px] border border-border bg-card px-3 text-[14px] text-ink outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-primary/10'
 
 const QUICK: { role: Role; who: string; email: string; lands: string; scope: string }[] = [
   { role: 'gm', who: 'nasser', email: 'nasser.said@affa.om', lands: 'Group overview, approvals and risks across both companies.', scope: 'All companies' },

@@ -57,7 +57,7 @@ export default function W14JobCard(props: Props) {
       />
 
       {qc !== 'passed' && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#FECACA] bg-alert-tint px-4 py-3 text-[14px] text-[#991B1B]">
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[14px] text-alert-ink">
           <ShieldAlert className="h-5 w-5" /><b>Unsafe — do not operate.</b><span>EX-024 cannot be assigned or released until the operator quality check passes.</span>
         </div>
       )}
@@ -88,7 +88,7 @@ export default function W14JobCard(props: Props) {
             </Card>
 
             {ownWorkshop && (mj.tasks.some(t => t.extra?.status === 'waiting') || mj.parts.some(p => p.status === 'withWm')) && (
-              <Card className="border-[#FED7AA]">
+              <Card className="border-workshop-line">
                 <CardHeader title="Waiting for you" sub="Requests from Anil on this job" />
                 <div className="divide-y divide-line">
                   {mj.tasks.map((t, i) => t.extra?.status === 'waiting' && (
@@ -201,7 +201,7 @@ export default function W14JobCard(props: Props) {
 
           {/* W17 Quality check */}
           <aside className="xl:sticky xl:top-0 xl:self-start">
-            <Card className={qc === 'passed' ? 'border-[#BBF7D0]' : ''}>
+            <Card className={qc === 'passed' ? 'border-finance-line' : ''}>
               <CardHeader title="Quality check · W17" sub="Job card cannot close without operator approval" />
               <div className="flex items-center gap-3 rounded-[12px] bg-page p-3">
                 <Avatar who="rashdi" size={36} />
@@ -225,7 +225,7 @@ export default function W14JobCard(props: Props) {
                 <div className="mt-4 rounded-[12px] bg-finance-tint p-3 text-[13px] text-finance-ink"><p className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" />Passed · Ready for rental</p><p className="mt-1">Salim Al Harthy notified. EX-024 shows Available in Rental.</p>
                   <Button size="sm" className="mt-2" onClick={() => { ctx.setRole('rm'); ctx.navigate('R01') }}>See in Rental dashboard</Button></div>
               ) : qc === 'failed' ? (
-                <div className="mt-4 rounded-[12px] bg-alert-tint p-3 text-[13px] text-[#991B1B]"><p className="flex items-center gap-2 font-semibold"><RotateCcw className="h-4 w-4" />Failed — job reopened</p><p className="mt-1">{mj.qcNote ?? 'Sent back to Anil as rework'}. EX-024 stays Unsafe.</p>
+                <div className="mt-4 rounded-[12px] bg-alert-tint p-3 text-[13px] text-alert-ink"><p className="flex items-center gap-2 font-semibold"><RotateCcw className="h-4 w-4" />Failed — job reopened</p><p className="mt-1">{mj.qcNote ?? 'Sent back to Anil as rework'}. EX-024 stays Unsafe.</p>
                   <p className="mt-1">The test opens again when the rework is finished.</p></div>
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-2">

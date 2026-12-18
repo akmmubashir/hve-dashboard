@@ -67,7 +67,7 @@ const DONE_AT: FormalStage[] = ['draft', 'withRm', 'approved', 'accepted', 'cont
 /** The seven steps of a formal rental. Done steps are green; the current one is indigo. */
 export function FormalStepper({ stage }: { stage: FormalStage }) {
   return (
-    <ol className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[16px] border border-line bg-white px-4 py-3 text-[13px]">
+    <ol className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-[16px] border border-line bg-card px-4 py-3 text-[13px]">
       {STEPS.map((s, i) => {
         const done = formalAtLeast(stage, DONE_AT[i]) && !(i === 6) && !(i === 2 && stage === 'rejected')
         const current = !done && formalAtLeast(stage, s.reached)
