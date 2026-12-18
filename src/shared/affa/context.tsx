@@ -16,10 +16,12 @@ export type ScreenKey =
   | 'R13' | 'R18'
   // Field roles: operator + mechanic homes
   | 'OP01' | 'MC01' | 'MC02'
+  // 360 profiles, profitability, fleet health, suppliers, stock count, payroll, expense claims
+  | 'CU01' | 'G07' | 'W09' | 'P09' | 'ST06' | 'F14' | 'F15'
   // Entry + account
   | 'LOGIN' | 'PROFILE'
 
-export type Role = 'gm' | 'rm' | 're' | 'wm' | 'ps' | 'fm' | 'admin' | 'op' | 'mech'
+export type Role = 'gm' | 'rm' | 're' | 'wm' | 'ps' | 'fm' | 'admin' | 'op' | 'mech' | 'aud'
 export type Lang = 'en' | 'ar'
 
 /** State the prototype flows carry from one screen to the next. */
@@ -104,7 +106,7 @@ export function useAffa(): AffaCtx {
 
 export const ROLE_HOME: Record<Role, ScreenKey> = {
   gm: 'G06', rm: 'R01', re: 'R04', wm: 'W01', ps: 'P01', fm: 'F01', admin: 'AD05',
-  op: 'OP01', mech: 'MC01',
+  op: 'OP01', mech: 'MC01', aud: 'F12',
 }
 
 /** The URL path each screen lives at inside the AFFA ERP single-page app. */
@@ -125,6 +127,7 @@ export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   AD02: '/users-roles', AD03: '/approval-rules', AD04: '/master-data-rates', AD05: '/policy-settings',
   AD06: '/audit', AD07: '/migration-status',
   OP01: '/operator-home', MC01: '/mechanic-home', MC02: '/mechanic-work',
+  CU01: '/profile-360', G07: '/profitability', W09: '/fleet-health', P09: '/suppliers', ST06: '/stock-count', F14: '/payroll', F15: '/expense-claims',
   LOGIN: '/login', PROFILE: '/profile',
 }
 
@@ -142,7 +145,31 @@ export const ROLE_LABEL: Record<Role, { en: string; ar: string; person: string; 
   admin: { en: 'Administrator', ar: 'المسؤول', person: 'Huda Al Kindi', personKey: 'huda', company: 'Group administration' },
   op: { en: 'Operator', ar: 'المشغل', person: 'Sunil Thomas', personKey: 'sunil', company: 'AFFA Heavy Equipment · Sohar' },
   mech: { en: 'Mechanic', ar: 'الميكانيكي', person: 'Anil', personKey: 'anil', company: 'AFFA Heavy Equipment · Sohar' },
+  aud: { en: 'Auditor (read-only)', ar: 'المدقق', person: 'Khamis Al Farsi', personKey: 'khamis', company: 'AFFA Heavy Equipment LLC' },
 }
+
+/** The signed-in person, in the shape approvals.raise() wants. */
+export const asker = (role: Role | null) => { const r = role ?? 'gm'; return { by: ROLE_LABEL[r].person, byKey: ROLE_LABEL[r].personKey, byRole: r } }
+
+/** Who may open which screen. Menu, search and assistant follow the same rule; a blocked address shows a “no access” page. */
+export function canOpen(role: Role | null, key: ScreenKey): boolean {
+  if (!role) return false
+  if (key === 'LOGIN' || key === 'PROFILE') return true
+  if (role === 'op') return key === 'OP01'
+  if (role === 'mech') return key === 'MC01' || key === 'MC02'
+  if (key === 'OP01' || key === 'MC01' || key === 'MC02') return false
+  if (role === 'aud') return AUDITOR.includes(key)
+  if (key === 'AD06' || key === 'AD07') return role === 'admin' || role === 'gm'
+  if (key === 'AD02') return ['admin', 'gm', 'rm', 'wm'].includes(role)
+  if (key === 'AD05' || key === 'AD03') return role === 'admin' || role === 'gm'
+  if (key.startsWith('AD')) return role === 'admin'
+  if (key === 'G07') return role === 'gm' || role === 'fm'
+  if (key === 'G06' || key === 'G05') return role === 'gm'
+  if (['F01', 'F04', 'F05', 'F06', 'F07', 'F08', 'F09', 'F11', 'F12', 'F13', 'F14'].includes(key)) return role === 'gm' || role === 'fm'
+  return true
+}
+/** External auditor: each company’s books and the evidence behind them, nothing that changes a record. */
+const AUDITOR: ScreenKey[] = ['F01', 'F03', 'F04', 'F05', 'F06', 'F07', 'F08', 'F09', 'F10', 'F11', 'F12', 'F13', 'F14', 'F15', 'AD06', 'CU01', 'V01', 'R19', 'W14', 'P01', 'P06']
 
 export function Provider({ value, children }: { value: AffaCtx; children: React.ReactNode }) {
   return <AffaContext.Provider value={value}>{children}</AffaContext.Provider>

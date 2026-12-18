@@ -1,123 +1,123 @@
-import React, { useEffect, useState } from 'react'
-import { Play, Pause, CheckCheck, Square, CircleCheck, Circle, Search, Camera, PackagePlus, Info, Timer, MapPin } from 'lucide-react'
+import React, { useState } from 'react'
+import { Play, Pause, CheckCheck, CircleCheck, Circle, Camera, PackagePlus, Info, Timer, MapPin, ChevronRight, Recycle, TriangleAlert, Check, X } from 'lucide-react'
 import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
+import { useMJobs, updateJob, STAGE_LABEL, fmtH, type MJob, type Removed, type PartReq } from '../../../shared/affa/mechanicJob'
+import { partsStore } from '../../../shared/affa/parts'
+import { vehicleStore } from '../../../shared/affa/registry'
 import { IMG } from '../../../shared/affa/data'
 import { sendFieldEvent } from '../../../shared/affa/fieldBridge'
+import { useSettings } from '../../../shared/affa/settings'
+import { nextNo } from '../../../shared/affa/store'
 
 type Props = Partial<typeof args>
+const PAUSE = ['Waiting for parts', 'Waiting for approval', 'Need another mechanic', 'Moved to an urgent job', 'End of shift', 'Unsafe to continue']
+const DECLINE = ['Not my skill area', 'Already on an urgent job', 'On leave or off shift', 'Need a special tool']
+const imgOf = (asset: string) => vehicleStore.get().find(v => v.id === asset)?.img ?? IMG.excavator
 
-const REASONS = ['Waiting for parts', 'Inspection', 'External repair', 'Other']
-const TASKS = ['Isolate hydraulics & drain', 'Replace boom hose', 'Replace main pump', 'Bleed & pressure test']
-
+/** M03: the mechanic's jobs on the phone. The same records as the mechanic screens and the job board in the office. */
 export default function M03Mechanic(props: Props) {
-  const { status: statusArg } = { ...args, ...props }
+  const { job: jobArg } = { ...args, ...props }
   const m = useMobile()
-  const [status, setStatus] = useState<'idle' | 'running' | 'paused' | 'complete'>(statusArg as 'idle')
-  const [reasonOpen, setReasonOpen] = useState(false)
-  const [reason, setReason] = useState('Waiting for parts')
-  const [tasks, setTasks] = useState([true, true, false, false])
-  const [sheet, setSheet] = useState<null | 'part' | 'removed'>(null)
-  const [mins, setMins] = useState(312)
-  const [cond, setCond] = useState<'Reusable' | 'Repairable' | 'Scrap' | null>(null)
-  const ar = m.lang === 'ar'
-  useEffect(() => { if (status !== 'running') return; const t = setInterval(() => setMins(x => x + 1), 1500); return () => clearInterval(t) }, [status])
-
+  const { ownWorkshop } = useSettings()
+  const [id, setId] = useState(jobArg)
+  // Job records are kept for Anil in this prototype; other mechanics start with an empty list.
+  const jobs = useMJobs().filter(j => j.stage !== 'declined' && (!m.me || m.me.key === 'anil'))
+  const j = jobs.find(x => x.id === id)
+  if (j) return <JobView j={j} onBack={() => setId('')} />
   return (
-    <MobileShell who="anil" title="JOB-0092 · EX-024" sub="Anil · Mechanic · On-site Duqm SEZ Phase 3"
-      footer={
-        status === 'complete' ? <p className="text-center text-[15px] font-medium text-muted">Waiting for operator test — vehicle not released</p> :
-        status === 'running' ? (
-          <div className="grid grid-cols-2 gap-3">
-            <BigButton tone="amber" icon={<Pause className="h-6 w-6" />} onClick={() => setReasonOpen(true)}>{ar ? 'إيقاف مؤقت' : 'Pause'}</BigButton>
-            <BigButton tone="success" disabled={!tasks.every(Boolean)} icon={<CheckCheck className="h-6 w-6" />} onClick={() => { setStatus('complete'); sendFieldEvent({ kind: 'mechanic', id: 'JOB-0092', action: 'complete' }); m.toast('Job complete. Workshop notified to arrange operator test.') }}>{ar ? 'إنهاء' : 'Complete'}</BigButton>
-          </div>
-        ) : <BigButton icon={<Play className="h-6 w-6" />} onClick={() => { sendFieldEvent({ kind: 'mechanic', id: 'JOB-0092', action: status === 'paused' ? 'resume' : 'start' }); setStatus('running') }}>{status === 'paused' ? (ar ? 'استئناف' : 'Resume') : (ar ? 'بدء' : 'Start')}</BigButton>
-      }>
-      <MCard className="flex items-center gap-3">
-        <img src={IMG.excavator} alt="EX-024" className="h-16 w-20 rounded-[12px] object-cover" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold">Hydraulic pump & seals</p>
-          <p className="flex items-center gap-1 text-[14px] text-muted"><MapPin className="h-3.5 w-3.5" />On-site · P1 · Unsafe</p>
-        </div>
-      </MCard>
-
-      <div className={`mt-3 flex items-center gap-3 rounded-[14px] p-4 ${status === 'running' ? 'bg-primary text-white' : status === 'paused' ? 'bg-workshop-tint text-workshop-ink' : status === 'complete' ? 'bg-finance-tint text-finance-ink' : 'bg-white'}`}>
-        <Timer className="h-7 w-7" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold">{status === 'running' ? 'Working — labour timed automatically' : status === 'paused' ? `Paused · ${reason}` : status === 'complete' ? 'Completed' : 'Not started today'}</p>
-          <p className="tabular text-[24px] font-bold">{Math.floor(mins / 60)} h {String(mins % 60).padStart(2, '0')} m</p>
-        </div>
-      </div>
-
-      <p className="mt-3 flex gap-2 rounded-[14px] bg-rental-tint p-3 text-[15px] text-[#1E3A8A]"><Info className="mt-0.5 h-5 w-5 shrink-0" />Completion does not release the vehicle — operator QC required.</p>
-
-      <MCard className="mt-4">
-        <p className="text-[14px] font-semibold text-muted">Tasks</p>
-        {TASKS.map((t, i) => (
-          <button key={t} onClick={() => setTasks(x => x.map((y, j) => (j === i ? !y : y)))} className="flex min-h-14 w-full items-center gap-3 border-b border-line text-start last:border-b-0">
-            {tasks[i] ? <CircleCheck className="h-7 w-7 text-finance" /> : <Circle className="h-7 w-7 text-faint" />}
-            <span className={`text-[16px] ${tasks[i] ? 'text-muted line-through' : 'font-medium'}`}>{t}</span>
+    <MobileShell title={m.lang === 'ar' ? 'أعمالي' : 'My jobs'} sub={`${m.me?.name ?? 'Anil'} · Mechanic · Wed 20 Jan`}
+      footer={<BigButton tone="white" icon={<PackagePlus className="h-6 w-6" />} onClick={() => m.go('M05')}>Parts</BigButton>}>
+      {!ownWorkshop || jobs.length === 0 ? <MCard className="py-10 text-center"><p className="text-[18px] font-bold">{ownWorkshop ? 'No jobs for you' : 'Mechanic jobs are off'}</p><p className="mt-1 text-[15px] text-muted">{ownWorkshop ? 'New jobs appear here when Rajesh assigns them.' : 'This company uses outside workshops.'}</p></MCard> : (
+        <div className="space-y-3">{jobs.map(x => (
+          <button key={x.id} onClick={() => setId(x.id)} className="flex w-full items-center gap-3 rounded-[18px] border border-line bg-white p-3 text-start">
+            <img src={imgOf(x.asset)} alt="" className="h-16 w-20 rounded-[12px] object-cover" />
+            <span className="min-w-0 flex-1"><b className="block text-[17px]">{x.asset} · {x.p}</b><span className="block text-[15px]">{x.work}</span><span className="block text-[14px] text-muted">{STAGE_LABEL[x.stage]}</span></span>
+            <ChevronRight className="h-5 w-5 rtl:rotate-180" />
           </button>
-        ))}
-      </MCard>
-
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <button onClick={() => setSheet('part')} className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-[16px] border-2 border-line bg-white text-[15px] font-semibold"><PackagePlus className="h-6 w-6 text-primary" />Request part</button>
-        <button onClick={() => setSheet('removed')} className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-[16px] border-2 border-line bg-white text-[15px] font-semibold"><Camera className="h-6 w-6 text-workshop" />Removed part</button>
-      </div>
-
-      {reasonOpen && (
-        <div className="fixed inset-0 z-40 flex items-end bg-ink/40" onClick={() => setReasonOpen(false)}>
-          <div className="mx-auto w-full max-w-[520px] rounded-t-[24px] bg-white p-4" onClick={e => e.stopPropagation()}>
-            <p className="mb-3 text-[18px] font-bold">Why pause?</p>
-            <div className="space-y-2">{REASONS.map(r => <BigButton key={r} tone="white" onClick={() => { setReason(r); setStatus('paused'); setReasonOpen(false); sendFieldEvent({ kind: 'mechanic', id: 'JOB-0092', action: 'pause', detail: r }) }}>{r}</BigButton>)}</div>
-          </div>
-        </div>
+        ))}</div>
       )}
-
-      {sheet && (
-        <div className="fixed inset-0 z-40 flex items-end bg-ink/40" onClick={() => setSheet(null)}>
-          <div className="mx-auto max-h-[85%] w-full max-w-[520px] overflow-y-auto rounded-t-[24px] bg-white p-4" onClick={e => e.stopPropagation()}>
-            {sheet === 'part' ? (
-              <>
-                <p className="mb-3 text-[18px] font-bold">Request part</p>
-                <div className="flex h-14 items-center gap-2 rounded-[12px] border-2 border-line px-3"><Search className="h-5 w-5 text-muted" /><input defaultValue="Pump seal kit" className="w-full bg-transparent text-[16px] outline-none" /></div>
-                <div className="mt-3 rounded-[12px] border-2 border-primary bg-primary-tint p-3 text-[15px]">
-                  <p className="font-semibold">HSK-320-B · Pump seal kit</p>
-                  <p className="text-muted">Fits CAT 320 · serial range ok</p>
-                  <span className="mt-2 inline-block rounded-full bg-alert-tint px-2.5 py-1 text-[13px] font-semibold text-[#991B1B]">Out of stock — purchase needed</span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-[15px]">
-                  <label className="rounded-[12px] border-2 border-line p-3"><span className="block text-[13px] text-muted">Qty</span><b>2</b></label>
-                  <label className="rounded-[12px] border-2 border-line p-3"><span className="block text-[13px] text-muted">Machine serial</span><b>CAT0320DKZ4</b></label>
-                </div>
-                <label className="mt-2 block rounded-[12px] border-2 border-line p-3 text-[15px]"><span className="block text-[13px] text-muted">Reason</span>Old seals damaged during pump removal</label>
-                <BigButton className="mt-4" onClick={() => { setSheet(null); sendFieldEvent({ kind: 'mechanic', id: 'JOB-0092', action: 'part', detail: 'HSK-320-B × 2 · out of stock' }); m.toast('Request sent to store — RQ-0142, needed today.') }}>Send request</BigButton>
-              </>
-            ) : (
-              <>
-                <p className="mb-3 text-[18px] font-bold">Register removed part</p>
-                <img src={IMG.pump} alt="Removed pump" className="h-40 w-full rounded-[14px] object-cover" />
-                <p className="mt-3 text-[15px] font-semibold">Hydraulic pump (old) · 38 kg</p>
-                <p className="mb-2 mt-3 text-[13px] font-semibold text-muted">Condition</p>
-                <div className="grid grid-cols-3 gap-2">{(['Reusable', 'Repairable', 'Scrap'] as const).map(c => <button key={c} onClick={() => setCond(c)} aria-pressed={cond === c} className={`min-h-12 rounded-[12px] border-2 text-[15px] font-semibold ${cond === c ? 'border-primary bg-primary text-white' : 'border-line'}`}>{c}</button>)}</div>
-                <p className="mt-3 text-[15px]"><span className="text-muted">Hand to:</span> <b>Yard B Sohar · Maryam Al Zadjali</b></p>
-                {!cond && <p className="mt-3 text-[14px] text-alert">Choose a condition to save.</p>}
-                <BigButton className="mt-4" disabled={!cond} onClick={() => { setSheet(null); sendFieldEvent({ kind: 'mechanic', id: 'JOB-0092', action: 'removed', detail: `Hydraulic pump · ${cond}` }); m.toast(`SCP-00084 registered as ${cond}. Custody: Yard B.`) }}>Save</BigButton>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-      {status === 'complete' && <div className="sr-only"><Square /></div>}
     </MobileShell>
   )
 }
 
-export const args = {
-  status: 'paused',
+function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
+  const m = useMobile()
+  const st = useSettings()
+  const ar = m.lang === 'ar'
+  const [sheet, setSheet] = useState<null | 'pause' | 'part' | 'removed' | 'decline'>(null)
+  const up = (f: (x: MJob) => MJob) => updateJob(j.id, f)
+  const tell = (action: 'start' | 'pause' | 'resume' | 'complete' | 'part' | 'removed', detail?: string) => sendFieldEvent({ kind: 'mechanic', id: j.id, action, detail })
+  const working = j.stage === 'working', canWork = ['working', 'paused', 'accepted', 'qcFailed'].includes(j.stage)
+  const blockers = [
+    j.tasks.some(t => !t.done) && `${j.tasks.filter(t => !t.done).length} tasks to finish`, j.id === 'JOB-0092' && !j.removed.length && 'Register the old pump', !j.afterPhotos && 'Add photos after the repair', j.parts.some(p => p.status !== 'issued') && 'A requested part is not fitted',
+  ].filter(Boolean) as string[]
+
+  return (
+    <MobileShell onBack={onBack} title={`${j.id} · ${j.asset}`} sub={`${j.work} · ${j.site}`}
+      footer={j.stage === 'assigned' ? <div className="grid grid-cols-2 gap-3"><BigButton tone="white" icon={<X className="h-5 w-5" />} onClick={() => setSheet('decline')}>Can’t take it</BigButton><BigButton icon={<Check className="h-5 w-5" />} onClick={() => { up(x => ({ ...x, stage: 'accepted' })); m.toast('Accepted. Rajesh sees it.') }}>Accept</BigButton></div>
+        : j.stage === 'complete' ? <p className="text-center text-[15px] font-medium text-muted">Waiting for {j.operator} to test it. The machine is not released yet.</p>
+        : j.stage === 'closed' ? <p className="text-center text-[15px] font-medium text-finance-ink">Closed. {j.asset} is ready for rental.</p>
+        : working ? <div className="grid grid-cols-2 gap-3"><BigButton tone="amber" icon={<Pause className="h-6 w-6" />} onClick={() => setSheet('pause')}>{ar ? 'إيقاف مؤقت' : 'Pause'}</BigButton><BigButton tone="success" disabled={blockers.length > 0} icon={<CheckCheck className="h-6 w-6" />} onClick={() => { up(x => ({ ...x, stage: st.opQc ? 'complete' : 'closed' })); tell('complete'); m.toast(st.opQc ? `Done. ${j.operator} tests it next.` : `Done. ${j.asset} is ready.`) }}>{ar ? 'إنهاء' : 'Complete'}</BigButton></div>
+        : <BigButton icon={<Play className="h-6 w-6" />} onClick={() => { tell(j.stage === 'paused' ? 'resume' : 'start'); up(x => ({ ...x, stage: 'working', pauseReason: undefined })) }}>{j.stage === 'paused' ? (ar ? 'استئناف' : 'Resume') : (ar ? 'بدء العمل' : 'Start work')}</BigButton>}>
+      {j.stage === 'qcFailed' && <p className="mb-3 flex gap-2 rounded-[14px] bg-alert-tint p-3 text-[15px] font-medium text-[#991B1B]"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />Test failed. {j.qcNote}</p>}
+      <div className={`flex items-center gap-3 rounded-[14px] p-4 ${working ? 'bg-primary text-white' : j.stage === 'paused' ? 'bg-workshop-tint text-workshop-ink' : ['complete', 'closed'].includes(j.stage) ? 'bg-finance-tint text-finance-ink' : 'bg-white'}`}>
+        <Timer className="h-7 w-7" /><div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">{j.stage === 'paused' ? `Paused · ${j.pauseReason ?? 'no reason given'}` : STAGE_LABEL[j.stage]}</p><p className="tabular text-[24px] font-bold">{fmtH(j.minutes)}</p></div>
+      </div>
+      <MCard className="mt-3"><p className="flex items-center gap-1 text-[14px] text-muted"><MapPin className="h-4 w-4" />{j.site}</p><p className="mt-2 text-[16px]">{j.reportedBy}</p><p className="mt-2 text-[15px] text-muted">{j.inspection}</p></MCard>
+      <MCard className="mt-3">
+        <p className="text-[14px] font-semibold text-muted">Tasks</p>
+        {j.tasks.map((t, i) => (
+          <button key={i} disabled={!working || t.extra?.status === 'waiting'} onClick={() => up(x => ({ ...x, minutes: x.minutes + (t.done ? 0 : 45), tasks: x.tasks.map((y, k) => (k === i ? { ...y, done: !y.done } : y)) }))} className="flex min-h-14 w-full items-center gap-3 border-b border-line text-start last:border-b-0">
+            {t.done ? <CircleCheck className="h-7 w-7 shrink-0 text-finance" /> : <Circle className="h-7 w-7 shrink-0 text-faint" />}<span className={`text-[16px] ${t.done ? 'text-muted line-through' : 'font-medium'}`}>{t.name}{t.extra?.status === 'waiting' && ' · waiting for Rajesh'}</span>
+          </button>
+        ))}
+        {canWork && !working && <p className="mt-2 flex gap-2 text-[14px] text-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" />Start work to tick tasks.</p>}
+      </MCard>
+      {canWork && <div className="mt-3 grid grid-cols-3 gap-2">
+        {([['part', 'Request part', PackagePlus, () => setSheet('part')], ['removed', 'Old part', Recycle, () => setSheet('removed')], ['photo', j.afterPhotos ? 'Photos added' : 'After photos', Camera, () => { up(x => ({ ...x, afterPhotos: true })); m.toast('Photos added.') }]] as const).map(b => { const I = b[2]; return <button key={b[0]} onClick={b[3]} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-[16px] border-2 bg-white text-[14px] font-semibold ${b[0] === 'photo' && j.afterPhotos ? 'border-finance' : 'border-line'}`}><I className="h-6 w-6 text-primary" />{b[1]}</button> })}
+      </div>}
+      {working && blockers.length > 0 && <MCard className="mt-3"><p className="text-[14px] font-semibold text-muted">Before you complete</p><ul className="mt-1 list-disc ps-5 text-[15px]">{blockers.map(b => <li key={b}>{b}</li>)}</ul></MCard>}
+
+      {sheet === 'pause' && <Sheet title="Why pause?" onClose={() => setSheet(null)}><div className="space-y-2">{PAUSE.map(r => <BigButton key={r} tone="white" onClick={() => { up(x => ({ ...x, stage: 'paused', pauseReason: r })); tell('pause', r); setSheet(null) }}>{r}</BigButton>)}</div></Sheet>}
+      {sheet === 'decline' && <Sheet title="Why not?" onClose={() => setSheet(null)}><div className="space-y-2">{DECLINE.map(r => <BigButton key={r} tone="white" onClick={() => { up(x => ({ ...x, stage: 'declined', note: r })); m.toast('Returned to Rajesh.'); onBack() }}>{r}</BigButton>)}</div></Sheet>}
+      {sheet === 'part' && <PartSheet j={j} onClose={() => setSheet(null)} onSend={p => { up(x => ({ ...x, parts: [...x.parts, p] })); tell('part', `${p.partNo} × ${p.qty}`); setSheet(null); m.toast(p.status === 'withWm' ? `${p.id} sent to Rajesh.` : p.status === 'toStore' ? `${p.id} sent. The store has it.` : `${p.id} sent. Not in stock, so Purchase orders it.`) }} />}
+      {sheet === 'removed' && <RemovedSheet j={j} onClose={() => setSheet(null)} onSave={r => { up(x => ({ ...x, removed: [...x.removed, r] })); tell('removed', `${r.part} · ${r.cond}`); setSheet(null); m.toast(`${r.id} saved. Hand it to the yard.`) }} />}
+    </MobileShell>
+  )
 }
 
-export const argTypes = {
-  status: { control: 'radio', options: ['idle', 'running', 'paused', 'complete'] },
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return <div className="fixed inset-0 z-40 flex items-end bg-ink/40" onClick={onClose}><div role="dialog" aria-label={title} className="mx-auto max-h-[85%] w-full max-w-[520px] overflow-y-auto rounded-t-[24px] bg-white p-4" onClick={e => e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><p className="text-[18px] font-bold">{title}</p><button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-page"><X className="h-5 w-5" /></button></div>{children}</div></div>
 }
+const field = 'h-14 w-full rounded-[12px] border-2 border-line bg-white px-3 text-[16px] outline-none focus:border-primary'
+
+function PartSheet({ j, onClose, onSend }: { j: MJob; onClose: () => void; onSend: (p: PartReq) => void }) {
+  const { partsApproval } = useSettings()
+  const parts = partsStore.get()
+  const [no, setNo] = useState(parts[0].no), [qty, setQty] = useState(1), [serial, setSerial] = useState('')
+  const p = parts.find(x => x.no === no)!, free = p.qty - p.res, ok = free >= qty
+  return (
+    <Sheet title="Request a part" onClose={onClose}>
+      <label className="block text-[15px] font-medium">Part<select value={no} onChange={e => setNo(e.target.value)} className={`${field} mt-1`}>{parts.map(x => <option key={x.no} value={x.no}>{x.name} · {x.no}</option>)}</select></label>
+      <div className="mt-3 grid grid-cols-2 gap-3"><label className="block text-[15px] font-medium">Quantity<input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, Math.round(Number(e.target.value)) || 1))} className={`${field} mt-1`} /></label><label className="block text-[15px] font-medium">Serial on old part<input value={serial} onChange={e => setSerial(e.target.value)} className={`${field} mt-1`} /></label></div>
+      <p className={`mt-3 rounded-[12px] p-3 text-[15px] ${ok ? 'bg-finance-tint text-finance-ink' : 'bg-workshop-tint text-workshop-ink'}`}>{ok ? `In stock · ${p.bin}` : 'Not enough in stock. Purchase will order it.'}</p>
+      <BigButton className="mt-4" onClick={() => onSend({ id: nextNo('RQ', 143), part: p.name, partNo: p.no, model: j.model.split(' · ')[0], serial: serial.trim() || '—', qty, need: 'today', status: partsApproval === 'wm' ? 'withWm' : ok ? 'toStore' : 'ordered' })}>Send request</BigButton>
+    </Sheet>
+  )
+}
+function RemovedSheet({ j, onClose, onSave }: { j: MJob; onClose: () => void; onSave: (r: Removed) => void }) {
+  const [part, setPart] = useState(j.id === 'JOB-0092' && !j.removed.length ? 'Hydraulic pump (old)' : ''), [kg, setKg] = useState(j.id === 'JOB-0092' && !j.removed.length ? '38' : ''), [cond, setCond] = useState<Removed['cond'] | null>(null), [photo, setPhoto] = useState(false)
+  const missing = [!part.trim() && 'the name', !(Number(kg) > 0) && 'the weight', !cond && 'its condition', !photo && 'a photo'].filter(Boolean)
+  return (
+    <Sheet title="Register old part" onClose={onClose}>
+      <div className="grid grid-cols-[1fr_110px] gap-3"><label className="block text-[15px] font-medium">Part<input value={part} onChange={e => setPart(e.target.value)} className={`${field} mt-1`} /></label><label className="block text-[15px] font-medium">Weight, kg<input value={kg} inputMode="decimal" onChange={e => setKg(e.target.value)} className={`${field} mt-1`} /></label></div>
+      <div className="mt-3 grid grid-cols-3 gap-2">{(['Reusable', 'Repairable', 'Scrap'] as const).map(c => <button key={c} onClick={() => setCond(c)} aria-pressed={cond === c} className={`min-h-12 rounded-[12px] border-2 text-[15px] font-semibold ${cond === c ? 'border-primary bg-primary-tint' : 'border-line'}`}>{c}</button>)}</div>
+      <button onClick={() => setPhoto(true)} className={`mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-[12px] border-2 text-[15px] font-semibold ${photo ? 'border-finance bg-finance-tint text-finance-ink' : 'border-dashed border-border'}`}><Camera className="h-5 w-5" />{photo ? 'Photo added' : 'Take photo'}</button>
+      {missing.length > 0 && <p className="mt-3 text-[14px] text-muted">Still needed: {missing.join(', ')}.</p>}
+      <BigButton className="mt-3" disabled={missing.length > 0} onClick={() => onSave({ part: part.trim(), kg: Number(kg), cond: cond!, id: nextNo('SCP', 90, 5) })}>Save</BigButton>
+    </Sheet>
+  )
+}
+
+export const args = { job: '' }
+export const argTypes = { job: { control: 'select', options: ['', 'JOB-0092', 'JOB-0088'] } }

@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, KpiCard, Pill, Status, StateGate, Button, Segmented, Breadcrumbs } from '../../../shared/affa/ui'
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'requested' | 'transit' | 'discrepancy' | 'received'
@@ -12,7 +13,7 @@ export default function ST05Transfers(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
-  const [approved, setApproved] = useState(false)
+  const [approved, setApproved] = useSaved('tr0046', false)
   const rows = ROWS.map(r => (approved && r.id === 'TR-0046' ? { ...r, s: 'transit' as const, eta: 'Arrives 16:00 today' } : r))
   const shown = rows.filter(r => filter === 'all' || r.s === filter)
   const n = (s: F) => rows.filter(r => r.s === s).length

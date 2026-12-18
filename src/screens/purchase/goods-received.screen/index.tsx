@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Status, StateGate, Button, Segmented, Breadcrumbs, Pill } from '../../../shared/affa/ui'
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { omr } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -13,7 +14,7 @@ export default function P08GoodsReceived(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
-  const [got, setGot] = useState(false)
+  const [got, setGot] = useSaved('grn0335', false)
   const rows = ROWS.map(r => (got && r.po === 'PO-0217' ? { ...r, id: 'GRN-0335', s: 'partial' as const, rec: 'Seal kits 2/2 · hose 0/1', date: 'Today 10:20' } : r))
   const shown = rows.filter(r => filter === 'all' || r.s === filter)
   const n = (s: F) => rows.filter(r => r.s === s).length

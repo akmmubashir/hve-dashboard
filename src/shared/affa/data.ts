@@ -38,6 +38,7 @@ export const PEOPLE: Record<string, { name: string; role: string; color: string 
   khalid: { name: 'Khalid Al Hinai', role: 'Operator', color: '#4338CA' },
   fatma: { name: 'Fatma Al Lawati', role: 'Finance Manager', color: '#16A34A' },
   huda: { name: 'Huda Al Kindi', role: 'Administrator', color: '#DB2777' },
+  khamis: { name: 'Khamis Al Farsi', role: 'External auditor', color: '#475569' },
   maryam: { name: 'Maryam Al Zadjali', role: 'Purchase & Store', color: '#9333EA' },
 }
 

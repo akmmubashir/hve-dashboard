@@ -5,19 +5,26 @@ import { Card, KpiCard, Pill, StateGate, Button, Segmented, Breadcrumbs, inputCl
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { useParts, partsStore, type Part } from '../../../shared/affa/parts'
+import { useSettings } from '../../../shared/affa/settings'
+import { PartFormModal, RestockModal } from '../../../shared/affa/stockForms'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'low' | 'out' | 'reserved'
-const THRESHOLD = 5
 
 export default function ST01Stock(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
   const wm = ctx.role === 'wm'
+  const PARTS = useParts()
+  const THRESHOLD = useSettings().lowStock
+  const lvl = (p: Part) => p.level ?? THRESHOLD
+  const [form, setForm] = useState<{ p?: Part } | null>(null)
+  const [restock, setRestock] = useState<Part | null>(null)
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
   const [q, setQ] = useState(ctx.focus && !ctx.focus.includes(' ') ? ctx.focus : '')
-  const [sel, setSel] = useState('HSK-320-B')
-  const m = (p: Part, f: F) => f === 'all' || (f === 'low' && p.qty <= THRESHOLD) || (f === 'out' && p.qty === 0) || (f === 'reserved' && p.res > 0)
+  const [sel, setSel] = useState(ctx.focus && PARTS.some(p => p.no === ctx.focus) ? ctx.focus : 'HSK-320-B')
+  const m = (p: Part, f: F) => f === 'all' || (f === 'low' && p.qty <= lvl(p)) || (f === 'out' && p.qty === 0) || (f === 'reserved' && p.res > 0)
   const shown = PARTS.filter(p => m(p, filter)).filter(p => !q || (p.no + p.name).toLowerCase().includes(q.toLowerCase()))
   const n = (f: F) => PARTS.filter(p => m(p, f)).length
   const value = PARTS.reduce((a, p) => a + p.qty * p.cost, 0)
@@ -25,7 +32,8 @@ export default function ST01Stock(props: Props) {
 
   return (
     <Shell role={wm ? 'wm' : 'ps'} active={wm ? 'parts' : 'stock'} context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader crumbs={<Breadcrumbs items={[{ label: wm ? 'Workshop' : 'Purchase & store', onClick: () => ctx.navigate(wm ? 'W01' : 'P01') }, { label: wm ? 'Spare parts' : 'Stock' }]} />} title={wm ? 'Spare parts' : 'Stock'} sub={`Alert at ${THRESHOLD} remaining per part · reserved parts are held for a job card`} />
+      <PageHeader crumbs={<Breadcrumbs items={[{ label: wm ? 'Workshop' : 'Purchase & store', onClick: () => ctx.navigate(wm ? 'W01' : 'P01') }, { label: wm ? 'Spare parts' : 'Stock' }]} />} title={wm ? 'Spare parts' : 'Stock'} sub={`Alert at ${THRESHOLD} remaining unless a part has its own level · reserved parts are held for a job card`}
+        actions={!wm && <><Button onClick={() => ctx.navigate('ST06')}>Stock count</Button><Button variant="primary" onClick={() => setForm({})}>New part</Button></>} />
       <StateGate state={state} emptyTitle="No stock items" emptyText="Parts appear once received through a GRN or imported from Focus.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <KpiCard tint="workshop" icon={<Boxes className="h-5 w-5" />} label="Stock items" value={n('all')} basis={`${omr(value)} on hand · Estimated`} onClick={() => setFilter('all')} />
@@ -50,10 +58,10 @@ export default function ST01Stock(props: Props) {
                     <tr key={p.no} onClick={() => setSel(p.no)} className={`h-14 cursor-pointer border-b border-line last:border-b-0 ${sel === p.no ? 'bg-workshop-tint/60' : 'hover:bg-page'}`}>
                       <td className="px-5">{p.name}<span className="block text-[12px] text-muted">{p.no}</span></td>
                       <td className="px-5 text-muted">{p.bin}</td>
-                      <td className={`tabular px-5 text-end font-semibold ${p.qty === 0 ? 'text-alert' : p.qty <= THRESHOLD ? 'text-workshop-ink' : ''}`}>{p.qty}</td>
+                      <td className={`tabular px-5 text-end font-semibold ${p.qty === 0 ? 'text-alert' : p.qty <= lvl(p) ? 'text-workshop-ink' : ''}`}>{p.qty}</td>
                       <td className="tabular px-5 text-end text-muted">{p.res || '—'}</td>
                       <td className="tabular px-5 text-end">{omr(p.cost)}</td>
-                      <td className="px-5">{p.qty === 0 ? <Pill tone="red">Out of stock</Pill> : p.qty <= THRESHOLD ? <Pill tone="amber">Low</Pill> : <Pill tone="green">OK</Pill>}</td>
+                      <td className="px-5">{p.qty === 0 ? <Pill tone="red">Out of stock</Pill> : p.qty <= lvl(p) ? <Pill tone="amber">Low</Pill> : <Pill tone="green">OK</Pill>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -71,15 +79,18 @@ export default function ST01Stock(props: Props) {
             {d.job && <p className="mt-1 text-[13px]">Needed by <button onClick={() => ctx.navigate('W14', { focus: d.job })} className="text-primary hover:underline">{d.job}</button></p>}
             <div className="mt-4 space-y-2">
               {wm ? (
-                <Button variant="primary" className="w-full" disabled={d.qty - d.res <= 0} onClick={() => ctx.toast(`${d.name} issued to JOB-0092 — stock and job cost updated.`)}>{d.qty - d.res <= 0 ? 'Nothing issuable' : 'Issue to job card'}</Button>
+                <Button variant="primary" className="w-full" disabled={d.qty - d.res <= 0} onClick={() => { partsStore.set(x => x.map(p => (p.no === d.no ? { ...p, qty: p.qty - 1 } : p))); ctx.toast(`1 × ${d.name} issued to ${d.job ?? 'JOB-0092'} — stock and job cost updated.`) }}>{d.qty - d.res <= 0 ? 'Nothing issuable' : 'Issue to job card'}</Button>
               ) : (
-                <Button variant="primary" className="w-full" disabled={d.qty > THRESHOLD} onClick={() => ctx.navigate('P02', { tab: 'open' })}>Raise restock requisition</Button>
+                <Button variant="primary" className="w-full" onClick={() => setRestock(d)}>Raise restock requisition</Button>
               )}
+              {!wm && <Button className="w-full" onClick={() => setForm({ p: d })}>Edit part</Button>}
               {d.qty === 0 && (d.mct > 0 || d.dqm > 0) && <Button className="w-full" onClick={() => ctx.navigate('ST05')}>Transfer from {d.mct > 0 ? 'Muscat' : 'Duqm'}</Button>}
             </div>
           </Card>
         </div>
       </StateGate>
+      {form && <PartFormModal initial={form.p} onClose={() => setForm(null)} onSaved={(p, m) => { partsStore.set(x => (x.some(y => y.no === p.no) ? x.map(y => (y.no === p.no ? p : y)) : [p, ...x])); setForm(null); setSel(p.no); ctx.toast(m) }} />}
+      {restock && <RestockModal part={restock.no} onClose={() => setRestock(null)} onDone={m => { setRestock(null); ctx.toast(m); ctx.navigate('P02', { tab: 'open' }) }} />}
     </Shell>
   )
 }
@@ -93,22 +104,3 @@ export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'empty', 'nodata', 'error', 'denied'] },
   filter: { control: 'select', options: ['all', 'low', 'out', 'reserved'] },
 }
-
-type Part = { no: string; name: string; bin: string; qty: number; res: number; cost: number; mct: number; dqm: number; on?: string; job?: string }
-
-const PARTS: Part[] = [
-  { no: 'HSK-320-B', name: 'Pump seal kit', bin: 'A-12', qty: 0, res: 0, cost: 48, mct: 2, dqm: 0, on: 'PO-0217 · ETA 22 Jan', job: 'JOB-0092' },
-  { no: 'RX-A10VO', name: 'Hydraulic pump Rexroth A10VO', bin: 'A-03', qty: 1, res: 1, cost: 1448, mct: 0, dqm: 0, job: 'JOB-0092' },
-  { no: 'TTS-320', name: 'Track tensioner spring', bin: 'C-07', qty: 0, res: 0, cost: 310, mct: 0, dqm: 0, on: 'PO-0215 · overdue', job: 'JOB-0087' },
-  { no: 'SBS-50T', name: 'Slew bearing seal', bin: 'C-11', qty: 0, res: 0, cost: 210, mct: 0, dqm: 0, job: 'JOB-0086' },
-  { no: 'BAT-12-200', name: 'Battery 12V 200Ah', bin: 'E-01', qty: 6, res: 0, cost: 155, mct: 1, dqm: 0, on: 'PO-0211 · 2 to come' },
-  { no: 'FLT-HYD-10', name: 'Hydraulic return filter', bin: 'B-04', qty: 2, res: 0, cost: 12, mct: 6, dqm: 1, on: 'PO-0216 · ETA 23 Jan' },
-  { no: 'OIL-15W40-208', name: 'Engine oil 15W-40 (208 L)', bin: 'Oil bay', qty: 3, res: 1, cost: 147.5, mct: 2, dqm: 2 },
-  { no: 'HOSE-BM-24', name: 'Boom hose 1"', bin: 'D-02', qty: 3, res: 1, cost: 80.25, mct: 0, dqm: 1, job: 'JOB-0093' },
-  { no: 'BT-3CX-STD', name: 'Bucket tooth (JCB)', bin: 'C-02', qty: 4, res: 0, cost: 32, mct: 10, dqm: 0, on: 'PO-0207 · ETA 25 Jan' },
-  { no: 'BRK-FL5', name: 'Brake pad set (forklift)', bin: 'B-09', qty: 7, res: 1, cost: 38, mct: 2, dqm: 0, job: 'JOB-0090' },
-  { no: 'TYR-17.5-25', name: 'Tyre 17.5-25 L3', bin: 'Yard A', qty: 6, res: 0, cost: 380, mct: 2, dqm: 0 },
-  { no: 'FLT-ENG-320', name: 'Engine oil filter (CAT)', bin: 'B-05', qty: 14, res: 2, cost: 19, mct: 8, dqm: 4 },
-  { no: 'GRS-EP2', name: 'Grease EP2 (18 kg)', bin: 'Oil bay', qty: 22, res: 0, cost: 42.55, mct: 6, dqm: 3 },
-  { no: 'VB-A42', name: 'V-belt A42', bin: 'D-08', qty: 9, res: 0, cost: 9, mct: 4, dqm: 0 },
-]

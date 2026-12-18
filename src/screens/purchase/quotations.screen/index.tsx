@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Pill, StateGate, Button, Segmented, Breadcrumbs, Field, inputCls } from '../../../shared/affa/ui'
 import { FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { omr } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -16,7 +17,7 @@ export default function P04Quotations(props: Props) {
   const [sel, setSel] = useState('RFQ-0061')
   const [pick, setPick] = useState<Record<string, string>>({})
   const [why, setWhy] = useState('')
-  const [awarded, setAwarded] = useState<string[]>([])
+  const [awarded, setAwarded] = useSaved<string[]>('awardedRfq', [])
   const rows = RFQS.map(r => (awarded.includes(r.id) ? { ...r, s: 'awarded' as const, po: 'PO-0220' } : r))
   const shown = rows.filter(r => filter === 'all' || r.s === filter)
   const n = (s: F) => rows.filter(r => r.s === s).length

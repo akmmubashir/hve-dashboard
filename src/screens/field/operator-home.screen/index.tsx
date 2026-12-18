@@ -3,6 +3,7 @@ import { Clock3, TriangleAlert, Gauge, MapPin, ClipboardCheck, Smartphone, Inbox
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Pill, Status, Button, Masked, StateGate, Bar } from '../../../shared/affa/ui'
 import { THead } from '../../../shared/affa/lists'
+import { useMJobs } from '../../../shared/affa/mechanicJob'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
 import { readFieldEvents } from '../../../shared/affa/fieldBridge'
@@ -10,13 +11,13 @@ import { readFieldEvents } from '../../../shared/affa/fieldBridge'
 type Props = Partial<typeof args>
 
 export default function OperatorHome(props: Props) {
-  const { state, qc, weekHours } = { ...args, ...props }
+  const { state, weekHours } = { ...args, ...props }
   const ctx = useAffa()
   const events = readFieldEvents()
   const tsSent = events.some(e => e.kind === 'timesheet')
   const issueSent = ctx.flags.issueReported || events.some(e => e.kind === 'issue')
-  const qcState = ctx.flags.qcPassed ? 'passed' : qc
-  const phone = (label: string) => ctx.toast(`${label} opens in the AFFA Field App on Sunil’s phone.`, 'info')
+  const tests = useMJobs().filter(j => j.operator === 'Sunil Thomas' && ['complete', 'closed'].includes(j.stage))
+  const phone = (_: string) => window.open('field/', '_blank')
 
   useEffect(() => {
     if (ctx.focus) document.getElementById(ctx.focus)?.scrollIntoView({ block: 'start' })
@@ -56,20 +57,16 @@ export default function OperatorHome(props: Props) {
               </div>
             </Card>
 
-            {/* QC task */}
-            <Card className={qcState === 'passed' ? '' : 'border-[#C7D2FE] bg-primary-tint'}>
-              <div className="flex flex-wrap items-center gap-4">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${qcState === 'passed' ? 'bg-finance-tint text-finance' : 'bg-white text-primary'}`}><ClipboardCheck className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-medium text-muted">Quality check task</p>
-                  <p className="text-[16px] font-semibold">Test EX-024 after repair · JOB-0092</p>
-                  <p className="text-[13px] text-muted">Requested by Rajesh Kumar · hydraulic pump & seals replaced by Anil</p>
+            {/* Tests after repair */}
+            {tests.map(t => (
+              <Card key={t.id} className={t.stage === 'closed' ? '' : 'border-[#C7D2FE] bg-primary-tint'}>
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${t.stage === 'closed' ? 'bg-finance-tint text-finance' : 'bg-white text-primary'}`}><ClipboardCheck className="h-5 w-5" /></span>
+                  <div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">Test {t.asset} after repair · {t.id}</p><p className="text-[13px] text-muted">{t.work}, done by Anil</p></div>
+                  {t.stage === 'closed' ? <Pill tone="green" icon={<ShieldCheck className="h-3.5 w-3.5" />}>Passed, released to rental</Pill> : <Button variant="primary" onClick={() => phone('Operator test')}>Start test on phone</Button>}
                 </div>
-                {qcState === 'passed'
-                  ? <Pill tone="green" icon={<ShieldCheck className="h-3.5 w-3.5" />}>Passed — released to rental</Pill>
-                  : <Button variant="primary" onClick={() => phone('Operator QC test')}>Start test on phone</Button>}
-              </div>
-            </Card>
+              </Card>
+            ))}
 
             {/* Timesheets */}
             <Card pad={false} id="timesheets" className="scroll-mt-6">
@@ -158,13 +155,11 @@ export default function OperatorHome(props: Props) {
 
 export const args = {
   state: 'ready',
-  qc: 'pending',
   weekHours: 38.5,
 }
 
 export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'empty', 'error'] },
-  qc: { control: 'radio', options: ['pending', 'passed'] },
   weekHours: { control: 'number' },
 }
 

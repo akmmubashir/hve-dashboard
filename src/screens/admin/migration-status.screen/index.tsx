@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Bar, StateGate, Imported } from '../../../shared/affa/ui'
 import { THead, CountLink, FilterNote } from '../../../shared/affa/lists'
-import { useAffa } from '../../../shared/affa/context'
+import { canOpen, useAffa } from '../../../shared/affa/context'
 
 type Props = Partial<typeof args>
 
@@ -36,9 +36,9 @@ export default function AD07Migration(props: Props) {
                     <tr key={e.name} className="h-14 border-b border-line last:border-b-0">
                       <td className="px-5"><p className="font-medium">{e.name}</p><p className="text-[12px] text-muted">{e.note}</p></td>
                       <td className="tabular px-5 text-end text-muted">{e.src.toLocaleString()}</td>
-                      <td className="px-5 text-end"><CountLink n={e.imp.toLocaleString()} onClick={() => ctx.navigate(e.to)} /></td>
+                      <td className="px-5 text-end">{canOpen(ctx.role, e.to) ? <CountLink n={e.imp.toLocaleString()} onClick={() => ctx.navigate(e.to)} /> : <span className="tabular">{e.imp.toLocaleString()}</span>}</td>
                       <td className="px-5"><div className="flex w-40 items-center gap-2"><Bar value={pct} color={pct < 100 ? '#D97706' : '#16A34A'} /><span className="tabular w-12 text-end text-[13px]">{pct.toFixed(1)}%</span></div></td>
-                      <td className="px-5 text-end">{e.ex ? <CountLink n={e.ex} tone="alert" onClick={() => ctx.navigate(e.to)} /> : <span className="text-muted">0</span>}</td>
+                      <td className="px-5 text-end">{e.ex && canOpen(ctx.role, e.to) ? <CountLink n={e.ex} tone="alert" onClick={() => ctx.navigate(e.to)} /> : e.ex ? <span className="tabular font-semibold text-alert">{e.ex}</span> : <span className="text-muted">0</span>}</td>
                       <td className="px-5">{e.ex ? <Pill tone="amber">Needs review</Pill> : <Pill tone="green">Complete</Pill>}</td>
                     </tr>
                   )
@@ -57,11 +57,11 @@ export const args = { state: 'ready' }
 export const argTypes = { state: { control: 'select', options: ['ready', 'loading', 'empty', 'error', 'denied'] } }
 
 const ENTITIES = [
-  { name: 'Customers', note: 'Masters with credit limits', src: 318, imp: 318, ex: 0, to: 'R01' as const },
-  { name: 'Suppliers', note: 'Masters with bank details', src: 146, imp: 142, ex: 4, to: 'P01' as const },
+  { name: 'Customers', note: 'Masters with credit limits', src: 318, imp: 318, ex: 0, to: 'R03' as const },
+  { name: 'Suppliers', note: 'Masters with bank details', src: 146, imp: 142, ex: 4, to: 'P09' as const },
   { name: 'Equipment units', note: 'With purchase cost and age', src: 162, imp: 162, ex: 0, to: 'G03' as const },
   { name: 'Open receivables', note: 'Unpaid invoices at 31 Dec 2026', src: 1284, imp: 1072, ex: 212, to: 'F01' as const },
   { name: 'Open payables', note: 'Unpaid bills at 31 Dec 2026', src: 406, imp: 406, ex: 0, to: 'F01' as const },
-  { name: 'Spare parts stock', note: 'Quantities and average cost', src: 2431, imp: 2410, ex: 21, to: 'P01' as const },
+  { name: 'Spare parts stock', note: 'Quantities and average cost', src: 2431, imp: 2410, ex: 21, to: 'ST01' as const },
   { name: 'GL balances', note: 'Monthly totals Jan 2026 – Dec 2026', src: 12, imp: 12, ex: 0, to: 'F01' as const },
 ]

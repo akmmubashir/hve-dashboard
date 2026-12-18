@@ -4,10 +4,10 @@
  * and broadcast; any ERP screen can read or subscribe to them.
  */
 export type FieldEvent =
-  | { kind: 'timesheet'; id: 'TS-0084'; asset: 'JCB-031'; hours: number; operator: string; offline: boolean; at: string }
-  | { kind: 'issue'; id: 'JOB-0093'; asset: 'JCB-031'; faults: string[]; unsafe: boolean; offline: boolean; at: string }
-  | { kind: 'qc'; id: 'JOB-0092'; asset: 'EX-024'; result: 'pass' | 'fail'; operator: string; at: string }
-  | { kind: 'mechanic'; id: 'JOB-0092'; action: 'start' | 'pause' | 'resume' | 'complete' | 'part' | 'removed'; detail?: string; at: string }
+  | { kind: 'timesheet'; id: string; asset: string; hours: number; operator: string; offline: boolean; at: string }
+  | { kind: 'issue'; id: string; asset: string; faults: string[]; unsafe: boolean; offline: boolean; at: string }
+  | { kind: 'qc'; id: string; asset: string; result: 'pass' | 'fail'; operator: string; at: string }
+  | { kind: 'mechanic'; id: string; action: 'start' | 'pause' | 'resume' | 'complete' | 'part' | 'removed'; detail?: string; at: string }
 
 const KEY = 'affa-field-events'
 const CHANNEL = 'affa-field'

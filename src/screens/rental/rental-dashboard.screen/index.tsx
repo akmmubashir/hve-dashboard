@@ -6,7 +6,7 @@ import {
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, Avatar, Modal, Bar, Kebab, Segmented, inputCls } from '../../../shared/affa/ui'
 import { AreaChart } from '../../../shared/affa/charts'
-import { useAffa } from '../../../shared/affa/context'
+import { canOpen, useAffa } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -44,7 +44,7 @@ export default function R01RentalDashboard(props: Props) {
           <KpiCard tint="rental" icon={<FileText className="h-5 w-5" />} label="Active contracts" value={f.directHireConfirmed ? '43' : '42'} basis="Formal 24 · Direct 18" onClick={() => setView('formal')} foot={<span className="text-[12px] text-muted">3 expire this week</span>} />
           <KpiCard tint="primary" icon={<Zap className="h-5 w-5" />} label="Direct hires today" value={f.directHireConfirmed ? '19' : '18'} basis="Hourly 11 · Daily 7" onClick={() => setView('direct')} delta={12.5} deltaSuffix="vs last Wed" />
           <KpiCard tint="workshop" icon={<Clock3 className="h-5 w-5" />} label="Pending timesheets" value={f.timesheetApproved ? '27' : '28'} basis="Oldest 4 days · 1 disputed" onClick={() => setTs('TS-0084')} foot={<span className="text-[12px] text-muted">Awaiting your approval</span>} />
-          <KpiCard tint="alert" icon={<Receipt className="h-5 w-5" />} label="Approved, unbilled" value={f.timesheetApproved ? '133.5 h' : '124 h'} basis="Est. OMR 4,960.000 · Estimated" onClick={() => ctx.navigate('F01', { focus: 'billing' })} foot={<span className="text-[12px] text-muted">With Finance</span>} />
+          <KpiCard tint="alert" icon={<Receipt className="h-5 w-5" />} label="Approved, unbilled" value={f.timesheetApproved ? '133.5 h' : '124 h'} basis="Est. OMR 4,960.000 · Estimated" onClick={() => canOpen(ctx.role, 'F01') ? ctx.navigate('F01', { focus: 'billing' }) : ctx.navigate('R22')} foot={<span className="text-[12px] text-muted">With Finance</span>} />
         </div>
 
         <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

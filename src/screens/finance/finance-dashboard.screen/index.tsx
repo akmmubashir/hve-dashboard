@@ -37,11 +37,11 @@ export default function F01Finance(props: Props) {
 
       <StateGate state={state} emptyTitle="No company selected" emptyText="Finance books are kept per company. Pick a company in the context bar to see its figures.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-          <KpiCard tint="finance" icon={<TrendingUp className="h-5 w-5" />} label="Revenue" value={omr(76700)} basis="Jan 2027 MTD · Recognized" delta={5.8} onClick={() => go('aging')} />
-          <KpiCard tint="workshop" icon={<Wallet className="h-5 w-5" />} label="Expenses" value={omr(55650)} basis="Jan 2027 MTD · Recognized" delta={3.1} deltaGood="down" onClick={() => go('aging')} />
-          <KpiCard tint="finance" icon={<PiggyBank className="h-5 w-5" />} label="Profit" value={omr(21050)} basis="Jan 2027 · 27.4% margin · Recognized" delta={12.6} onClick={() => go('aging')} />
-          <KpiCard tint="fleet" icon={<Landmark className="h-5 w-5" />} label="Cash & bank" value={omr(33400)} basis="Balance 20 Jan · 6 unreconciled" onClick={() => go('bank')} />
-          <KpiCard tint="primary" icon={<Clock3 className="h-5 w-5" />} label="Unbilled usage" value={f.timesheetApproved ? '133.5 h' : '124 h'} basis={`${omr(f.timesheetApproved ? 5112 : 4960)} · Estimated`} onClick={() => go('billing')} />
+          <KpiCard tint="finance" icon={<TrendingUp className="h-5 w-5" />} label="Revenue" value={omr(76700)} basis="Jan 2027 MTD · Recognized" delta={5.8} onClick={() => ctx.navigate('F12')} />
+          <KpiCard tint="workshop" icon={<Wallet className="h-5 w-5" />} label="Expenses" value={omr(55650)} basis="Jan 2027 MTD · Recognized" delta={3.1} deltaGood="down" onClick={() => ctx.navigate('F12')} />
+          <KpiCard tint="finance" icon={<PiggyBank className="h-5 w-5" />} label="Profit" value={omr(21050)} basis="Jan 2027 · 27.4% margin · Recognized" delta={12.6} onClick={() => ctx.navigate('G07')} />
+          <KpiCard tint="fleet" icon={<Landmark className="h-5 w-5" />} label="Cash & bank" value={omr(33400)} basis="Balance 20 Jan · 6 unreconciled" onClick={() => ctx.navigate('F06')} />
+          <KpiCard tint="primary" icon={<Clock3 className="h-5 w-5" />} label="Unbilled usage" value={f.timesheetApproved ? '133.5 h' : '124 h'} basis={`${omr(f.timesheetApproved ? 5112 : 4960)} · Estimated`} onClick={() => ctx.navigate('F02')} />
           <KpiCard tint="alert" icon={<FilePen className="h-5 w-5" />} label="Pending amendments" value={f.amendmentApproved ? '0' : '1'} basis={f.amendmentApproved ? 'INV-2027-0298 approved · ready to post' : f.amendmentSubmitted ? '−OMR 300.000 · with GM' : '−OMR 300.000 · Draft'} onClick={() => ctx.navigate('F10')} />
         </div>
 

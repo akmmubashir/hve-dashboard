@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react'
-import { Search, TriangleAlert, Download } from 'lucide-react'
+import { Search, TriangleAlert, Download, Plus } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Status, Bar, Thumb, StateGate, Segmented, inputCls } from '../../../shared/affa/ui'
 import { THead, FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
-import { omr, IMG } from '../../../shared/affa/data'
+import { omr } from '../../../shared/affa/data'
+import { useVehicles, vehicleStore, upsert, VehicleFormModal } from '../../../shared/affa/registry'
+import { logAudit } from '../../../shared/affa/auditLog'
 
 type Props = Partial<typeof args>
 
@@ -16,28 +18,31 @@ export default function G03Fleet(props: Props) {
   const [branch, setBranch] = useState<string | null>(initial.branch ?? null)
   const [q, setQ] = useState('')
 
-  const rows = useMemo(() => UNITS.filter(u =>
+  const units = useVehicles()
+  const [adding, setAdding] = useState(false)
+  const extra = units.filter(u => u.isNew)
+  const mayAdd = ['gm', 'rm', 'wm', 'admin', 'fm'].includes(ctx.role ?? 'gm')
+  const rows = useMemo(() => units.filter(u =>
     (status === 'all' || u.status === status || (status === 'hiredin' && u.own === 'Hired-in')) &&
     (!branch || u.branch === branch) &&
     (!q || (u.id + u.name + u.where).toLowerCase().includes(q.toLowerCase()))
-  ), [status, branch, q])
+  ), [units, status, branch, q])
 
-  const open = (id: string) => (id === 'EX-024' || id === 'CR-012')
-    ? ctx.navigate('V01', { focus: id })
-    : ctx.toast(`${id} Vehicle 360 is not in this prototype — EX-024 and CR-012 are.`, 'info')
+  const open = (id: string) => ctx.navigate('V01', { focus: id })
+  const n = (v: string) => (COUNTS.find(c => c.value === v)?.n ?? 0) + extra.filter(u => v === 'all' || u.status === v || (v === 'hiredin' && u.own === 'Hired-in')).length
 
   return (
     <Shell role="gm" active="fleet" context="All companies (consolidated)">
       <PageHeader
         title="Fleet"
-        sub="162 units across 4 branches · 153 owned, 9 hired-in. Open a unit for its Vehicle 360."
-        actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => ctx.toast('Export queued — 162 units, current filters, OMR to 3 decimals.', 'info')}>Export</Button>}
+        sub={`${n('all')} units across 4 branches · ${n('all') - n('hiredin')} owned, ${n('hiredin')} hired-in. Open a unit for its Vehicle 360.`}
+        actions={<><Button icon={<Download className="h-4 w-4" />} onClick={() => ctx.toast(`Export queued — ${n('all')} units, current filters, OMR to 3 decimals.`, 'info')}>Export</Button>{mayAdd && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Register vehicle</Button>}</>}
       />
       <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Status', value: 'Live' }, { label: 'Utilization', value: 'Jan 2027 MTD · billable ÷ available' }, { label: 'Profit', value: 'Lifetime · Recognized' }]} />
 
       <StateGate state={state} emptyTitle="No units in your scope" emptyText="No equipment is registered to the companies you can see.">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Segmented size="sm" value={status} onChange={setStatus} options={COUNTS.map(c => ({ value: c.value, label: `${c.label} ${c.n}` }))} />
+          <Segmented size="sm" value={status} onChange={setStatus} options={COUNTS.map(c => ({ value: c.value, label: `${c.label} ${n(c.value)}` }))} />
           <div className="relative ms-auto w-full sm:w-64">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Unit, model or site" className={`${inputCls} ps-9`} />
@@ -68,9 +73,10 @@ export default function G03Fleet(props: Props) {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-line px-5 py-3 text-[12px] text-muted">Showing {rows.length} sample units of {COUNTS.find(c => c.value === status)?.n ?? 162}. Hired-in units carry no lifetime profit — their cost is the hire-in charge.</p>
+          <p className="border-t border-line px-5 py-3 text-[12px] text-muted">Showing {rows.length} sample units of {n(status)}. Hired-in units carry no lifetime profit — their cost is the hire-in charge.</p>
         </Card>
       </StateGate>
+      {adding && <VehicleFormModal onClose={() => setAdding(false)} onSaved={(v, m) => { upsert(vehicleStore, v); logAudit({ who: 'huda', name: 'Fleet register', kind: 'change', action: 'Registered vehicle', rec: v.id, diff: `${v.name} · ${v.branch} · ${v.own}` }); setAdding(false); setStatus('all'); setQ(v.id); ctx.toast(m) }} />}
     </Shell>
   )
 }
@@ -99,21 +105,4 @@ const COUNTS = [
   { value: 'workshop', label: 'In workshop', n: 18 },
   { value: 'breakdown', label: 'Breakdown', n: 3 },
   { value: 'hiredin', label: 'Hired-in', n: 9 },
-]
-
-type Unit = { id: string; name: string; img: string; own: 'Owned' | 'Hired-in'; branch: string; status: string; where: string; util: number; profit: number | null; service: { label: string; overdue?: boolean } }
-
-const UNITS: Unit[] = [
-  { id: 'EX-024', name: 'Excavator CAT 320', img: IMG.excavator, own: 'Owned', branch: 'Sohar', status: 'onrent', where: 'Duqm Marine Works · Duqm SEZ Phase 3', util: 88, profit: 15000, service: { label: '250 h service in 40 h' } },
-  { id: 'CR-012', name: 'Mobile Crane 50T', img: IMG.crane, own: 'Owned', branch: 'Sohar', status: 'workshop', where: 'Workshop Sohar · replacement review', util: 31, profit: -9000, service: { label: 'In workshop' } },
-  { id: 'FL-008', name: 'Forklift 5T', img: IMG.forklift, own: 'Owned', branch: 'Muscat', status: 'onrent', where: 'Al Batinah Contracting LLC · Rusayl', util: 92, profit: 12000, service: { label: '03 Feb 2027' } },
-  { id: 'JCB-031', name: 'Backhoe JCB 3CX', img: IMG.backhoe, own: 'Owned', branch: 'Muscat', status: 'onrent', where: 'Sohar Industrial Builders · Liwa', util: 85, profit: 9400, service: { label: '28 Jan 2027' } },
-  { id: 'RR-007', name: 'Road Roller', img: IMG.roller, own: 'Owned', branch: 'Duqm', status: 'available', where: 'Yard Duqm', util: 54, profit: 4100, service: { label: 'Overdue 3 days', overdue: true } },
-  { id: 'TM-003', name: 'Tar machine', img: IMG.tar, own: 'Owned', branch: 'Duqm', status: 'onrent', where: 'Oman Roads Co. · Duqm–Haima road', util: 71, profit: -1300, service: { label: '12 Feb 2027' } },
-  { id: 'EX-031', name: 'Excavator CAT 320', img: IMG.excavator, own: 'Hired-in', branch: 'Sohar', status: 'onrent', where: 'Sohar Port Authority · Berth 4', util: 96, profit: null, service: { label: 'Owner maintains' } },
-  { id: 'EX-019', name: 'Excavator Komatsu PC200', img: IMG.excavator, own: 'Owned', branch: 'Muscat', status: 'breakdown', where: 'Al Amerat quarry · on-site job JOB-0101', util: 62, profit: 6800, service: { label: 'Breakdown since 18 Jan', overdue: true } },
-  { id: 'CR-020', name: 'Mobile Crane 25T', img: IMG.crane, own: 'Owned', branch: 'Salalah', status: 'onrent', where: 'Salalah Port Services · Raysut', util: 79, profit: 21300, service: { label: '06 Feb 2027' } },
-  { id: 'FL-014', name: 'Forklift 3T', img: IMG.forklift, own: 'Owned', branch: 'Salalah', status: 'available', where: 'Yard Salalah', util: 38, profit: 2900, service: { label: '20 Feb 2027' } },
-  { id: 'JCB-044', name: 'Backhoe JCB 3CX', img: IMG.backhoe, own: 'Owned', branch: 'Sohar', status: 'reserved', where: 'Reserved · Majan Steel from 23 Jan', util: 66, profit: 5200, service: { label: '30 Jan 2027' } },
-  { id: 'RR-011', name: 'Road Roller', img: IMG.roller, own: 'Owned', branch: 'Muscat', status: 'workshop', where: 'Workshop Muscat · drum bearing', util: 47, profit: 3600, service: { label: 'In workshop' } },
 ]

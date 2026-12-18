@@ -105,10 +105,10 @@ export function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 }
 
 /** A summary figure that is also a filter: big number, label, optional note. */
-export function StatButton({ label, value, note, onClick, active, tone = 'ink' }: { label: string; value: React.ReactNode; note?: string; onClick: () => void; active?: boolean; tone?: 'ink' | 'alert' | 'warn' | 'rental' }) {
+export function StatButton({ label, value, note, onClick, active, tone = 'ink' }: { label: string; value: React.ReactNode; note?: string; onClick?: () => void; active?: boolean; tone?: 'ink' | 'alert' | 'warn' | 'rental' }) {
   const color = { ink: 'text-ink', alert: 'text-alert', warn: 'text-workshop-ink', rental: 'text-rental' }[tone]
   return (
-    <button onClick={onClick} className={`min-w-0 rounded-[14px] border px-4 py-3 text-start transition-[background-color,border-color] duration-150 ${active ? 'border-[#BFDBFE] bg-rental-tint' : 'border-line bg-white hover:border-border'}`}>
+    <button disabled={!onClick} onClick={onClick} className={`min-w-0 rounded-[14px] border px-4 py-3 text-start transition-[background-color,border-color] duration-150 ${active ? 'border-[#BFDBFE] bg-rental-tint' : 'border-line bg-white hover:border-border'}`}>
       <p className="text-[12px] font-medium text-muted">{label}</p>
       <p className={`tabular mt-0.5 text-[22px] font-semibold leading-8 ${color}`}>{value}</p>
       {note && <p className="truncate text-[11px] text-muted">{note}</p>}

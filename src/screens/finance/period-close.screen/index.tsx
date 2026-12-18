@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { CircleCheck, Circle, Lock, ArrowRight, TriangleAlert } from 'lucide-react'
 import { Card, CardHeader, Button, Pill, Avatar, Status } from '../../../shared/affa/ui'
 import { useAffa, type ScreenKey } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, CountTabs, FilterNote, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
@@ -11,7 +12,7 @@ export default function F13Close(props: Props) {
   const { state, filter } = { ...args, ...props }
   const ctx = useAffa()
   const [f, setF] = useFilter(filter, ['all', 'open', 'done'])
-  const [ticked, setTicked] = useState<string[]>([])
+  const [ticked, setTicked] = useSaved<string[]>('closeSteps', [])
   const steps = STEPS.map(s => ticked.includes(s.k) ? { ...s, done: true } : s)
   const done = steps.filter(s => s.done).length
   const shown = f === 'all' ? steps : steps.filter(s => (f === 'done' ? s.done : !s.done))

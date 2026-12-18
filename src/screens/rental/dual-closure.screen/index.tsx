@@ -102,7 +102,7 @@ export default function R24DualClosure(props: Props) {
             <div className="mt-auto flex flex-wrap gap-2 pt-5">
               {!charge && <Button icon={<Plus className="h-4 w-4" />} onClick={() => setChargeOpen(true)}>Add damage charge</Button>}
               {charge && !refunded && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => { setRefunded(true); ctx.toast(`Deposit refund ${omr(refund)} sent to Fatma Al Lawati for payment to Duqm Marine Works.${deducted ? ` ${omr(deducted)} kept against the damage.` : ''}`) }}>Release deposit {omr(refund)}</Button>}
-              <Button variant="primary" onClick={() => ctx.navigate('F01', { focus: 'collections' })}>Chase {omr(finalInvoice - 2400)}</Button>
+              <Button variant="primary" onClick={() => ctx.navigate('F03')}>Chase {omr(finalInvoice - 2400)}</Button>
               <Button onClick={() => ctx.navigate('F10')}>Invoice history</Button>
             </div>
           </Card>

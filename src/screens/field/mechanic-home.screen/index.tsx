@@ -5,34 +5,27 @@ import { Card, CardHeader, Pill, Button, Masked, StateGate, Bar } from '../../..
 import { THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
-import { readFieldEvents } from '../../../shared/affa/fieldBridge'
+import { vehicleStore } from '../../../shared/affa/registry'
 import { useMJobs, STAGE_LABEL, STAGE_TONE } from '../../../shared/affa/mechanicJob'
 import { useSettings } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
 
 export default function MechanicHome(props: Props) {
-  const { state, jobStatus } = { ...args, ...props }
+  const { state } = { ...args, ...props }
   const ctx = useAffa()
   const mjobs = useMJobs()
-  const { ownWorkshop } = useSettings()
-  const cur = mjobs.find(j => j.id === 'JOB-0092')!
-  const openJob = (id = 'JOB-0092') => ctx.navigate('MC02', { focus: id })
-  const events = readFieldEvents().filter(e => e.kind === 'mechanic')
-  const last = events.filter(e => e.kind === 'mechanic' && ['start', 'pause', 'resume', 'complete'].includes(e.action)).pop()
-  const status = last && last.kind === 'mechanic' ? ({ start: 'running', resume: 'running', pause: 'paused', complete: 'complete' } as Record<string, string>)[last.action] : jobStatus
-  const partSent = ctx.flags.partRequested || events.some(e => e.kind === 'mechanic' && e.action === 'part')
-  const removed = events.find(e => e.kind === 'mechanic' && e.action === 'removed')
-  const removedCond = removed && removed.kind === 'mechanic' ? removed.detail?.split(' · ')[1] : undefined
-  const phone = (label: string) => ctx.toast(`${label} opens in the AFFA Field App on Anil’s phone.`, 'info')
+  const { ownWorkshop, opQc } = useSettings()
+  const live = mjobs.filter(j => !['declined', 'closed'].includes(j.stage))
+  const cur = live.find(j => j.stage === 'working') ?? live[0]
+  const openJob = (id = cur?.id ?? 'JOB-0092') => ctx.navigate('MC02', { focus: id })
+  const gone = mjobs.flatMap(j => j.removed.map(r => ({ ...r, job: j.id, asset: j.asset })))
+  const phone = (_: string) => window.open('field/', '_blank')
 
   useEffect(() => {
     if (ctx.focus) document.getElementById(ctx.focus)?.scrollIntoView({ block: 'start' })
   }, [ctx.focus])
   const active = ctx.focus === 'parts' ? 'parts' : ctx.focus === 'hours' ? 'hours' : 'home'
-
-  const tone = status === 'running' ? 'blue' : status === 'paused' ? 'amber' : status === 'complete' ? 'green' : 'grey'
-  const label = status === 'running' ? 'Working · labour timed' : status === 'paused' ? 'Paused · waiting for parts' : status === 'complete' ? 'Completed · awaiting operator QC' : 'Not started today'
 
   return (
     <Shell role="mech" active={active} context="AFFA Heavy Equipment · Sohar">
@@ -42,17 +35,17 @@ export default function MechanicHome(props: Props) {
         actions={<Button icon={<Smartphone className="h-4 w-4" />} onClick={() => phone('M03 Mechanic job')}>Open field app</Button>}
       />
       {!ownWorkshop && <p className="mb-6 rounded-[14px] bg-workshop-tint px-4 py-3 text-[14px] text-workshop-ink">Mechanic jobs are off — Policy settings → Workshop is set to <b>Outside repair only</b>.</p>}
-      <StateGate state={ownWorkshop ? state : 'empty'} emptyTitle="No jobs assigned" emptyText="Rajesh Kumar hasn’t assigned you a job card today. New assignments appear here and on your phone.">
+      <StateGate state={ownWorkshop && cur ? state : 'empty'} emptyTitle="No jobs assigned" emptyText="Rajesh Kumar hasn’t assigned you a job card today. New assignments appear here and on your phone.">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
             {/* Current job */}
             <Card pad={false} className="overflow-hidden">
               <div className="grid sm:grid-cols-[240px_minmax(0,1fr)]">
-                <img src={IMG.excavator} alt="EX-024 excavator" className="h-44 w-full object-cover sm:h-full" />
+                <img src={vehicleStore.get().find(v => v.id === cur.asset)?.img ?? IMG.excavator} alt={cur.asset} className="h-44 w-full object-cover sm:h-full" />
                 <div className="p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center gap-2"><p className="text-[13px] font-semibold text-workshop-ink">Current job · JOB-0092</p><Pill tone="red">P1 · Unsafe</Pill></div>
-                  <h2 className="mt-1 text-[26px] font-semibold leading-8 tracking-tight">EX-024 · Hydraulic pump & seals</h2>
-                  <p className="mt-2 flex items-center gap-1.5 text-[14px]"><MapPin className="h-4 w-4 text-muted" />On-site · Duqm SEZ Phase 3</p>
+                  <div className="flex flex-wrap items-center gap-2"><p className="text-[13px] font-semibold text-workshop-ink">Current job · {cur.id}</p><Pill tone={cur.p === 'P1' ? 'red' : 'amber'}>{cur.p}</Pill></div>
+                  <h2 className="mt-1 text-[26px] font-semibold leading-8 tracking-tight">{cur.asset} · {cur.work}</h2>
+                  <p className="mt-2 flex items-center gap-1.5 text-[14px]"><MapPin className="h-4 w-4 text-muted" />{cur.site}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <Pill tone={STAGE_TONE[cur.stage]} icon={<Timer className="h-3.5 w-3.5" />}>{STAGE_LABEL[cur.stage]}{cur.stage === 'paused' && cur.pauseReason ? ` · ${cur.pauseReason}` : ''}</Pill>
                     <span className="flex items-center gap-2 text-[13px] text-muted"><span className="w-24"><Bar value={cur.tasks.filter(t => t.done).length} max={cur.tasks.length} color="#D97706" /></span>{cur.tasks.filter(t => t.done).length} of {cur.tasks.length} tasks</span>
@@ -61,7 +54,7 @@ export default function MechanicHome(props: Props) {
                     <Button variant="primary" icon={<Wrench className="h-4 w-4" />} onClick={() => openJob()}>Open job</Button>
                     <Button icon={<Smartphone className="h-4 w-4" />} onClick={() => phone('M03 Mechanic job')}>Same job on phone</Button>
                   </div>
-                  <p className="mt-4 flex items-start gap-1.5 text-[12px] text-muted"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Completing the job doesn’t release EX-024 — Mohammed Al Rashdi runs the operator QC test.</p>
+                  <p className="mt-4 flex items-start gap-1.5 text-[12px] text-muted"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{opQc ? `Completing the job doesn’t release ${cur.asset}: ${cur.operator} tests it first.` : `Completing the job releases ${cur.asset}.`}</p>
                 </div>
               </div>
             </Card>
@@ -75,8 +68,8 @@ export default function MechanicHome(props: Props) {
                   <tbody>
                     {mjobs.filter(j => j.stage !== 'declined').map(j => (
                       <tr key={j.id} onClick={() => openJob(j.id)} className="h-12 cursor-pointer border-b border-line last:border-b-0 hover:bg-page">
-                        <td className="px-5 font-medium">{j.id}</td>
-                        <td className="px-5">{j.asset}</td>
+                        <td className="whitespace-nowrap px-5 font-medium">{j.id}</td>
+                        <td className="whitespace-nowrap px-5">{j.asset}</td>
                         <td className="px-5 text-muted">{j.work}</td>
                         <td className="px-5"><Pill tone={j.p === 'P1' ? 'red' : j.p === 'P2' ? 'amber' : 'grey'}>{j.p}</Pill></td>
                         <td className="px-5"><Pill tone={STAGE_TONE[j.stage]}>{STAGE_LABEL[j.stage]}</Pill></td>
@@ -106,11 +99,14 @@ export default function MechanicHome(props: Props) {
             <Card>
               <CardHeader title="Removed parts" sub="Custody handed to the yard — scrap value hidden for your role" action={<Button size="sm" icon={<Recycle className="h-3.5 w-3.5" />} onClick={() => openJob()}>Register part</Button>} />
               <ul className="divide-y divide-line">
-                <li className="flex flex-wrap items-center gap-3 py-3">
-                  <img src={IMG.pump} alt="" className="h-10 w-12 rounded-[8px] object-cover" />
-                  <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">Hydraulic pump (old) · 38 kg</p><p className="text-[12px] text-muted">EX-024 · {removed ? 'SCP-00084 · custody Yard B Sohar' : 'not registered yet — required before job closes'}</p></div>
-                  {removed ? <Pill tone={removedCond === 'Scrap' ? 'grey' : 'green'}>{removedCond ?? 'Registered'}</Pill> : <Pill tone="amber">To register</Pill>}
-                </li>
+                {gone.map(r => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <span className="grid h-10 w-12 place-items-center rounded-[8px] bg-page text-muted"><Recycle className="h-4 w-4" /></span>
+                    <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{r.part} · {r.kg} kg</p><p className="text-[12px] text-muted">{r.asset} · {r.id} · handed to Yard B Sohar</p></div>
+                    <Pill tone="grey">{r.cond}</Pill>
+                  </li>
+                ))}
+                {live.some(j => j.id === 'JOB-0092') && !gone.some(r => r.job === 'JOB-0092') && <li className="flex flex-wrap items-center gap-3 py-3"><img src={IMG.pump} alt="" className="h-10 w-12 rounded-[8px] object-cover" /><div className="min-w-0 flex-1"><p className="text-[14px] font-medium">Hydraulic pump (old)</p><p className="text-[12px] text-muted">EX-024 · register it before the job can close</p></div><Pill tone="amber">To register</Pill></li>}
                 <li className="flex flex-wrap items-center gap-3 py-3">
                   <span className="grid h-10 w-12 place-items-center rounded-[8px] bg-page text-muted"><Wrench className="h-4 w-4" /></span>
                   <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">Mast chain (worn) · FL-008</p><p className="text-[12px] text-muted">JOB-0081 · SCP-00079 · 14 Jan</p></div>
@@ -159,12 +155,10 @@ export default function MechanicHome(props: Props) {
 
 export const args = {
   state: 'ready',
-  jobStatus: 'running',
 }
 
 export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'empty', 'error'] },
-  jobStatus: { control: 'select', options: ['idle', 'running', 'paused', 'complete'] },
 }
 
 const JOBS = [

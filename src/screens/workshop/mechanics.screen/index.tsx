@@ -5,6 +5,7 @@ import { Card, KpiCard, Pill, StateGate, Button, Segmented, Avatar, Bar, Breadcr
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
+import { useBoard } from '../../../shared/affa/jobBoard'
 import { useAffa } from '../../../shared/affa/context'
 
 type Props = Partial<typeof args>
@@ -25,6 +26,8 @@ export default function W05Mechanics(props: Props) {
   const shown = ALL.filter(x => m(x, filter))
   const n = (f: F) => ALL.filter(x => m(x, f)).length
   const d = ALL.find(x => x.key === sel) ?? MECHS[0]
+  const { all: board } = useBoard()
+  const jobsOf = (x: Mech) => board.filter(j => (!!x.who && j.who === x.who) || j.who === x.name || j.ext === x.name)
 
   return (
     <Shell role="wm" active="mechanics" context="AFFA Heavy Equipment LLC · Sohar">
@@ -51,7 +54,7 @@ export default function W05Mechanics(props: Props) {
                       <td className="px-5"><span className="flex items-center gap-2.5"><Avatar who={x.who} name={x.name} color={x.color} size={30} /><span>{x.name}<span className="block text-[12px] text-muted">{x.ext ? 'External contractor' : x.grade}</span></span></span></td>
                       <td className="px-5 text-[13px] text-muted">{x.skills}</td>
                       <td className="px-5"><span className="flex items-center gap-2"><span className="w-20"><Bar value={x.h} max={9} color={x.h > 8 ? '#DC2626' : '#D97706'} /></span><span className="tabular text-[12px]">{x.h} h</span></span></td>
-                      <td className="tabular px-5">{x.jobs.length}</td>
+                      <td className="tabular px-5">{jobsOf(x).length}</td>
                       <td className="px-5 text-[13px] text-muted">{x.loc}</td>
                       <td className="px-5">{x.st === 'leave' ? <Pill tone="grey">On leave</Pill> : x.h > 8 ? <Pill tone="red">Overloaded</Pill> : x.h >= 7 ? <Pill tone="amber">Busy</Pill> : <Pill tone="green">Available</Pill>}</td>
                     </tr>
@@ -67,10 +70,10 @@ export default function W05Mechanics(props: Props) {
               {[['This week', `${d.week} h`], ['First-time fix', d.ftf], ['Repeat faults', d.rep]].map(([k, v]) => <div key={k} className="rounded-[12px] bg-page p-2.5"><p className="text-[11px] text-muted">{k}</p><p className="tabular text-[16px] font-semibold">{v}</p></div>)}
             </div>
             <p className="mt-4 text-[12px] font-medium text-muted">Job cards</p>
-            {d.jobs.length === 0 && <p className="mt-1 text-[13px] text-muted">No jobs assigned.</p>}
-            {d.jobs.map(j => (
-              <button key={j[0]} onClick={() => ctx.navigate('W14', { focus: j[0] })} className="mt-2 flex w-full items-center justify-between gap-2 rounded-[12px] border border-line px-3 py-2 text-start hover:bg-page">
-                <span className="text-[13px]"><b>{j[0]}</b> · {j[1]}</span><Pill tone={j[2] === 'P1' ? 'red' : j[2] === 'P2' ? 'amber' : 'grey'}>{j[2]}</Pill>
+            {jobsOf(d).length === 0 && <p className="mt-1 text-[13px] text-muted">No jobs assigned.</p>}
+            {jobsOf(d).map(j => (
+              <button key={j.id} onClick={() => ctx.navigate('W14', { focus: j.id })} className="mt-2 flex w-full items-center justify-between gap-2 rounded-[12px] border border-line px-3 py-2 text-start hover:bg-page">
+                <span className="text-[13px]"><b>{j.id}</b> · {j.asset} {j.name}</span><Pill tone={j.prio === 'P1' ? 'red' : j.prio === 'P2' ? 'amber' : 'grey'}>{j.prio}</Pill>
               </button>
             ))}
             {d.cert && <p className="mt-4 rounded-[10px] bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink">{d.cert}</p>}

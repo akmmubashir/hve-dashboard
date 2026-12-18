@@ -3,10 +3,13 @@ import { Phone, Plus } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, StateGate, Bar, type Tone } from '../../../shared/affa/ui'
 import { CountChips, SearchBox, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
-import { CUSTOMERS, ORDER_ROWS, type Customer } from '../../../shared/affa/rentalData'
+import { ORDER_ROWS, type Customer } from '../../../shared/affa/rentalData'
 import { TradeHireModal } from '../../../shared/affa/thirdPartyHire'
+import { useCustomers, customerStore, upsert, CustomerFormModal, type CustomerRec } from '../../../shared/affa/registry'
+import { useSettings } from '../../../shared/affa/settings'
+import { raise } from '../../../shared/affa/approvals'
 
 type Props = Partial<typeof args>
 type F = 'mine' | 'all' | 'watch' | 'hold' | 'overdue'
@@ -16,14 +19,17 @@ export default function R03Customers(props: Props) {
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
-  const [sel, setSel] = useState<Customer | null>(null)
+  const st = useSettings()
+  const CUSTOMERS = useCustomers()
+  const [form, setForm] = useState<{ c?: CustomerRec } | null>(null)
+  const [sel, setSel] = useState<CustomerRec | null>(null)
   const [trade, setTrade] = useState<string | null>(null)
   const test: Record<F, (c: Customer) => boolean> = { all: () => true, mine: c => c.exec === 'Ahmed Al Balushi', watch: c => c.credit === 'watch', hold: c => c.credit === 'hold', overdue: c => c.overdue > 0 }
   const shown = CUSTOMERS.filter(test[filter]).filter(c => !q || (c.name + c.cr + c.city).toLowerCase().includes(q.toLowerCase()))
 
   return (
     <Shell role="re" active="customers" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader title="Customers" sub="Credit position before you quote: limit, used and overdue come from Finance, live" actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('New customer form — CR number and VAT number are checked before saving.', 'info')}>New customer</Button>} />
+      <PageHeader title="Customers" sub="Credit position before you quote: limit, used and overdue come from Finance, live" actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setForm({})}>New customer</Button>} />
       <StateGate state={state} emptyTitle="No customers yet" emptyText="Customers you create or are assigned appear here.">
         <Card pad={false}>
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-6 sm:pb-4">
@@ -47,7 +53,7 @@ export default function R03Customers(props: Props) {
                       <td className="px-4 text-muted">{c.city}</td>
                       <td className="tabular px-4">{c.active}</td>
                       <td className="px-4"><Pill tone={CR[c.credit].tone}>{CR[c.credit].label}</Pill></td>
-                      <td className="w-56 px-4"><div className="flex items-center gap-2"><Bar value={c.used} max={c.limit} color={c.used > c.limit ? '#DC2626' : c.used / c.limit > 0.8 ? '#D97706' : '#2563EB'} /><span className="tabular whitespace-nowrap text-[12px] text-muted">{Math.round((c.used / c.limit) * 100)}%</span></div></td>
+                      <td className="w-56 px-4"><div className="flex items-center gap-2"><Bar value={c.used} max={c.limit} color={c.used > c.limit ? '#DC2626' : c.used / c.limit > 0.8 ? '#D97706' : '#2563EB'} /><span className="tabular whitespace-nowrap text-[12px] text-muted">{(c.limit ? Math.round((c.used / c.limit) * 100) : 0)}%</span></div></td>
                       <td className="tabular px-4 pe-6 text-end">{c.overdue ? <span className="font-medium text-alert">{omr(c.overdue)}</span> : <span className="text-faint">—</span>}</td>
                     </tr>
                   ))}
@@ -61,9 +67,11 @@ export default function R03Customers(props: Props) {
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel?.name ?? ''} sub={sel ? `${sel.cr} · customer since ${sel.since}` : ''}
         footer={sel && <>
           <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Calling ${sel.contact}…`, 'info')}>Call</Button>
-          {sel.trade
+          <Button onClick={() => { setForm({ c: sel }); setSel(null) }}>Edit</Button>
+          <Button onClick={() => ctx.navigate('CU01', { focus: `customer:${sel.id}` })}>Customer 360</Button>
+          {sel.trade && st.trade
             ? <Button variant="primary" onClick={() => { setTrade(sel.name); setSel(null) }}>New trade hire</Button>
-            : <Button variant="primary" disabled={sel.credit === 'hold'} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>New rental</Button>}
+            : <Button variant="primary" disabled={sel.credit === 'hold' && st.creditBreach === 'block'} onClick={() => ctx.navigate('R16', { focus: `customer:${sel.id}` })}>New rental</Button>}
         </>}>
         {sel && <div className="space-y-4">
           {sel.trade && <p className="rounded-[12px] bg-primary-tint px-4 py-3 text-[13px]">Trade customer — another rental firm that re-hires AFFA machines to its own end users. Trade rate card applies; the end user and site must be declared on every hire.</p>}
@@ -81,6 +89,11 @@ export default function R03Customers(props: Props) {
           </div>
         </div>}
       </Drawer>
+      {form && <CustomerFormModal initial={form.c} onClose={() => setForm(null)} onSaved={(c, m, asked) => {
+        upsert(customerStore, c); setForm(null); setFilter('all'); setQ(c.name)
+        if (asked) raise({ ...asker(ctx.role), type: 'Credit limit', title: `Credit limit for ${c.name}`, approver: 'fm', amount: asked, amountLabel: omr(asked), route: 'Credit limits are set by the Finance Manager.', reason: form.c ? `Now ${omr(c.limit)}.` : 'New customer.', evidence: 'Customer 360', to: 'CU01', focus: `customer:${c.id}`, link: `limit:${c.id}:${asked}`, approved: `Approved. ${c.name} can use ${omr(asked)} credit.`, rejected: form.c ? `Rejected. The limit stays ${omr(c.limit)}.` : `Rejected. ${c.name} pays in advance.` })
+        ctx.toast(m)
+      }} />}
       {trade && <TradeHireModal customer={trade} onClose={() => setTrade(null)} onDone={m => { setTrade(null); ctx.toast(m) }} />}
     </Shell>
   )

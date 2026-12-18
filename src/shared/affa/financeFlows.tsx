@@ -5,11 +5,12 @@ import { Info, Upload, CircleCheck, ArrowRightLeft } from 'lucide-react'
 import { Button, Field, inputCls, Modal, Segmented } from './ui'
 import { omr } from './data'
 import { COMPANIES } from './finance'
+import { useSettings } from './settings'
 
-/** Finance Manager write-off limit (Policy settings → Finance). Above it the GM approves. */
-export const WRITE_OFF_LIMIT = 500
+/** Write-off. The Finance Manager's own limit is in Policy settings → Finance; above it the GM approves. */
 
 export function WriteOffModal({ customer, items, onClose, onDone }: { customer: string; items: [string, string, number][]; onClose: () => void; onDone: (ids: string[], total: number, toGm: boolean) => void }) {
+  const WRITE_OFF_LIMIT = useSettings().writeOffLimit
   const [sel, setSel] = useState<string[]>([])
   const [reason, setReason] = useState('Customer liquidated / insolvent')
   const [evidence, setEvidence] = useState(false)
@@ -66,9 +67,10 @@ type Kind = 'receipt' | 'payment' | 'transfer' | 'expense'
 /** Record a receipt, payment, cash↔bank transfer or petty-cash expense. Foreign-currency receipts post the exchange difference. */
 export function CashEntryModal({ initial = 'receipt', onClose, onDone }: { initial?: Kind; onClose: () => void; onDone: (msg: string) => void }) {
   const [kind, setKind] = useState<Kind>(initial)
-  const [cur, setCur] = useState('USD')
-  const [amount, setAmount] = useState({ receipt: '8330', payment: '940.500', transfer: '300', expense: '18.500' }[initial])
-  const [rate, setRate] = useState(String(FX.USD))
+  const multi = useSettings().multiCurrency
+  const [cur, setCur] = useState(multi ? 'USD' : 'OMR')
+  const [amount, setAmount] = useState({ receipt: multi ? '8330' : '3200', payment: '940.500', transfer: '300', expense: '18.500' }[initial])
+  const [rate, setRate] = useState(multi ? String(FX.USD) : '1')
   const [from, setFrom] = useState(ACCTS[2])
   const [to, setTo] = useState(ACCTS[0])
   const [receipt, setReceipt] = useState(false)
@@ -102,8 +104,8 @@ export function CashEntryModal({ initial = 'receipt', onClose, onDone }: { initi
             <Field label="Into"><select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</select></Field>
           </div>
           <div>
-            <p className="mb-1.5 text-[12px] font-medium text-muted">Currency received <span className="text-faint">· multi-currency is on in Settings</span></p>
-            <Segmented size="sm" value={cur} onChange={pickCur} options={Object.keys(FX).map(c => ({ value: c, label: c }))} />
+            <p className="mb-1.5 text-[12px] font-medium text-muted">Currency received {!multi && <span className="text-faint">· other currencies are off in Policy settings</span>}</p>
+            <Segmented size="sm" value={cur} onChange={pickCur} options={Object.keys(FX).filter(c => multi || c === 'OMR').map(c => ({ value: c, label: c }))} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={`Amount (${cur})`}><input value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} /></Field>

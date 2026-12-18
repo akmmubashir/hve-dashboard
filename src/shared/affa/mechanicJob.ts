@@ -35,9 +35,12 @@ const INITIAL: MJob[] = [
   },
 ]
 
-export const mjobStore = createStore<MJob[]>(INITIAL)
+export const mjobStore = createStore<MJob[]>(INITIAL, 'mjobs')
 export const useMJobs = () => useStore(mjobStore)
 export const updateJob = (id: string, f: (j: MJob) => MJob) => mjobStore.set(js => js.map(j => (j.id === id ? f(j) : j)))
+
+/** The operator's test failed: the job goes back to the mechanic with its last task open again. */
+export const failTest = (id: string, note: string) => updateJob(id, j => ({ ...j, stage: 'qcFailed', qcNote: note, tasks: j.tasks.map((t, i) => (i === j.tasks.length - 1 ? { ...t, done: false } : t)) }))
 
 export const STAGE_LABEL: Record<Stage, string> = {
   assigned: 'New · accept it', accepted: 'Accepted · not started', working: 'Working · timer running', paused: 'Paused', complete: 'Done · waiting operator QC',

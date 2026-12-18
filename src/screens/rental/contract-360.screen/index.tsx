@@ -3,10 +3,12 @@ import {
   PenSquare, Replace, CalendarPlus, Undo2, Receipt, Banknote, Hourglass, Wallet, Percent, Gauge, Camera,
   HardHat, TriangleAlert, Link2, FileText, Download, Clock3, CircleCheck, ArrowRight, Wrench, CalendarX,
 } from 'lucide-react'
-import { ReplaceModal, ExtendModal, CancelModal, EarlyReturnModal, type Amendment } from '../../../shared/affa/contractChanges'
+import { ReplaceModal, ExtendModal, CancelModal, EarlyReturnModal, amendStore, type Amendment } from '../../../shared/affa/contractChanges'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Button, Status, Pill, Avatar, Tabs, Thumb, StateGate, Breadcrumbs, Bar, Imported } from '../../../shared/affa/ui'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
+import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
+import { useStore } from '../../../shared/affa/store'
 import { omr, IMG } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -19,8 +21,20 @@ export default function R19Contract360(props: Props) {
   const [tab, setTab] = useState(ctx.tab ?? tabArg)
   const dh = ctx.flags.directHireConfirmed
   const [change, setChange] = useState<'replace' | 'extend' | 'cancel' | 'early' | null>(null)
-  const [added, setAdded] = useState<Amendment[]>([])
-  const submitChange = (a: Amendment, msg: string) => { setAdded(x => [{ ...a, v: `v${4 + x.length}` }, ...x]); setChange(null); setTab('Amendments'); ctx.toast(msg) }
+  const reqs = useApprovals()
+  // Each change shows the state of its own approval request.
+  const added: Amendment[] = useStore(amendStore).map(a => {
+    const r = reqs.find(x => x.id === a.req)
+    if (!r) return a
+    const last = r.trail[r.trail.length - 1]
+    return { ...a, status: r.status === 'waiting' || r.status === 'correction' ? 'pending' : r.status, by: r.status === 'waiting' ? `Waiting on ${APPROVER_NAME[r.approver]} · ${r.id}` : r.status === 'correction' ? last : last.replace(/ (approved|rejected).*/, '') }
+  })
+  const submitChange = (a: Amendment, msg: string) => { 
+    const renewal = a.title.startsWith('Renewal')
+    const r = raise({ ...asker(ctx.role), type: 'Contract change', title: `${a.title} · CT-2027-0142`, branch: 'Duqm', approver: 'rm', next: renewal ? 'gm' : undefined, amount: 0, amountLabel: `From ${a.eff}`, route: 'Changes to an active contract go to the Rental Manager; new rates also go to the GM.', reason: a.after, evidence: 'Contract CT-2027-0142', to: 'R19', tab: 'Amendments', approved: `Approved. “${a.title}” applies from ${a.eff}.`, rejected: `Rejected. CT-2027-0142 stays as it was: ${a.before}.` })
+    amendStore.set(x => [{ ...a, v: `v${4 + x.length}`, req: r.id }, ...x]); setChange(null); setTab('Amendments')
+    ctx.toast(`${msg} Request ${r.id} is with ${APPROVER_NAME[r.approver]}.`)
+  }
 
   if (dh && ctx.focus === 'DH-0391') return <DirectHireRecord />
 
@@ -52,7 +66,7 @@ export default function R19Contract360(props: Props) {
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
           <KpiCard tint="rental" icon={<Receipt className="h-5 w-5" />} label="Invoiced" value={omr(20000)} basis="Contract to date · Invoiced" onClick={() => setTab('Billing')} />
           <KpiCard tint="finance" icon={<Banknote className="h-5 w-5" />} label="Collected" value={omr(15000)} basis="Receipts allocated" onClick={() => setTab('Billing')} />
-          <KpiCard tint="alert" icon={<Hourglass className="h-5 w-5" />} label="Outstanding" value={omr(5000)} basis="INV-2027-0298 draft not included" onClick={() => ctx.navigate('F01')} />
+          <KpiCard tint="alert" icon={<Hourglass className="h-5 w-5" />} label="Outstanding" value={omr(5000)} basis="INV-2027-0298 draft not included" onClick={() => ctx.navigate('F03')} />
           <KpiCard tint="workshop" icon={<Wallet className="h-5 w-5" />} label="Recognized cost" value={omr(13000)} basis="Excl. depreciation OMR 2,000.000" onClick={() => setTab('Breakdowns')} />
           <KpiCard tint="fleet" icon={<Percent className="h-5 w-5" />} label="Margin" value="25.0%" basis="Operating profit OMR 5,000.000" onClick={() => setTab('Billing')} />
         </div>
@@ -97,7 +111,7 @@ export default function R19Contract360(props: Props) {
                   <li key={a.v} className="relative">
                     <span className="absolute -start-[33px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-white ring-2 ring-primary"><span className="h-2 w-2 rounded-full bg-primary" /></span>
                     <div className="flex flex-wrap items-center gap-2"><p className="text-[14px] font-semibold">{a.v} · {a.title}</p><Status s={a.status} /></div>
-                    <p className="text-[12px] text-muted">Effective {a.eff} · approved by {a.by}</p>
+                    <p className="text-[12px] text-muted">Effective {a.eff} · {a.status === 'pending' ? a.by : `${a.status === 'rejected' ? 'rejected' : 'approved'} by ${a.by}`}</p>
                     <div className="mt-2 grid max-w-2xl grid-cols-2 gap-2 text-[13px]">
                       <div className="rounded-[10px] bg-alert-tint/60 px-3 py-2"><p className="text-[11px] font-medium text-muted">Before</p><p className="line-through decoration-[#FCA5A5]">{a.before}</p></div>
                       <div className="rounded-[10px] bg-finance-tint px-3 py-2"><p className="text-[11px] font-medium text-muted">After</p><p className="font-medium">{a.after}</p></div>

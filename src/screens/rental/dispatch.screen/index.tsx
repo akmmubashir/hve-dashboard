@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Avatar, StateGate, Thumb, type Tone } from '../../../shared/affa/ui'
 import { CountChips, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
 import { FORMAL } from '../../../shared/affa/formalKit'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
@@ -15,7 +16,7 @@ export default function R14Dispatch(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
-  const [done, setDone] = useState<string[]>([])
+  const [done, setDone] = useSaved<string[]>('dispatched', [])
   const [sel, setSel] = useState<Job | null>(null)
   // Flow 8: CT-2027-0151 joins the board once its vehicles are allocated. A mandatory deposit blocks it until Finance records the receipt.
   const formalJobs: Job[] = ctx.flags.formalStage === 'allocated' ? formalDispatch(ctx.flags.depositMandatory) : []

@@ -3,6 +3,7 @@ import { Link2, Plus, CircleCheck, Landmark, Wallet } from 'lucide-react'
 import { CashEntryModal } from '../../../shared/affa/financeFlows'
 import { Card, CardHeader, Button, Pill } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, CountTabs, Basis, FilterNote, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
@@ -13,7 +14,7 @@ export default function F06CashBank(props: Props) {
   const ctx = useAffa()
   const [acct, setAcct] = useState('BM-0123')
   const [f, setF] = useFilter(filter, ['open', 'unmatched', 'nojournal', 'differs', 'done'])
-  const [done, setDone] = useState<string[]>([])
+  const [done, setDone] = useSaved<string[]>('bankMatched', [])
   const [pick, setPick] = useState<string | null>('SL-1')
   const [entry, setEntry] = useState<'receipt' | 'payment' | 'transfer' | 'expense' | null>(null)
 

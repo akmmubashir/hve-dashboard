@@ -3,9 +3,11 @@ import { ChevronLeft, ChevronRight, TriangleAlert, Plus } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, StateGate, Thumb, Segmented } from '../../../shared/affa/ui'
 import { CountChips, Drawer, Facts } from '../../../shared/affa/rentalKit'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
 import { ASSETS, type AssetId } from '../../../shared/affa/data'
 import { HireInModal } from '../../../shared/affa/thirdPartyHire'
+import { useSettings } from '../../../shared/affa/settings'
+import { raise, APPROVER_NAME } from '../../../shared/affa/approvals'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'conflict' | 'idle' | 'workshop'
@@ -14,6 +16,7 @@ export default function R10AllocationCalendar(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
   const [hireIn, setHireIn] = useState(false)
+  const st = useSettings()
   const [filter, setFilter] = useState<F>(filterArg as F)
   const [week, setWeek] = useState<'this' | 'next'>('this')
   const [sel, setSel] = useState<Booking | null>(null)
@@ -31,15 +34,15 @@ export default function R10AllocationCalendar(props: Props) {
       <PageHeader
         title="Allocation calendar"
         sub="Which machine is where, day by day. Week starts Sunday; Friday and Saturday are the weekend."
-        actions={<><Button onClick={() => setHireIn(true)}>Hire in from supplier</Button><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>Book a machine</Button></>}
+        actions={<>{st.hireIn && <Button onClick={() => setHireIn(true)}>Hire in from supplier</Button>}<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>Book a machine</Button></>}
       />
       <StateGate state={state} emptyTitle="No machines in this branch" emptyText="Add fleet to Sohar in Master data to plan allocations.">
         <Card pad={false}>
           <div className="flex flex-col gap-3 p-4 sm:p-6 sm:pb-4 lg:flex-row lg:items-center">
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="ghost" aria-label="Previous week" onClick={() => setWeek('this')}><ChevronLeft className="h-4 w-4 rtl:rotate-180" /></Button>
+              <Button size="sm" variant="ghost" aria-label="Previous week" disabled={week === 'this'} onClick={() => setWeek('this')}><ChevronLeft className="h-4 w-4 rtl:rotate-180" /></Button>
               <span className="tabular whitespace-nowrap text-[15px] font-semibold">{week === 'this' ? 'Sun 17 – Sat 23 Jan 2027' : 'Sun 24 – Sat 30 Jan 2027'}</span>
-              <Button size="sm" variant="ghost" aria-label="Next week" onClick={() => setWeek('next')}><ChevronRight className="h-4 w-4 rtl:rotate-180" /></Button>
+              <Button size="sm" variant="ghost" aria-label="Next week" disabled={week === 'next'} onClick={() => setWeek('next')}><ChevronRight className="h-4 w-4 rtl:rotate-180" /></Button>
               <Segmented size="sm" value={week} onChange={setWeek} options={[{ value: 'this', label: 'This week' }, { value: 'next', label: 'Next week' }]} />
             </div>
             <div className="lg:ms-auto">
@@ -105,7 +108,12 @@ export default function R10AllocationCalendar(props: Props) {
           <Facts rows={[['Type', <Pill key="k" tone={sel.kind === 'workshop' ? 'amber' : 'blue'}>{sel.kind === 'workshop' ? 'Workshop block' : sel.kind === 'direct' ? 'Direct hire' : 'Formal contract'}</Pill>], ['Days', `${DAYS[sel.from]} → ${DAYS[sel.to]}`], ['Operator', sel.op ?? 'Equipment only']]} />
         </div>}
       </Drawer>
-      {hireIn && <HireInModal onClose={() => setHireIn(false)} onDone={m => { setHireIn(false); ctx.toast(m) }} />}
+      {hireIn && <HireInModal onClose={() => setHireIn(false)} onDone={(m, low) => {
+        setHireIn(false)
+        if (!low) { ctx.toast(m); return }
+        const r = raise({ ...asker(ctx.role), type: 'Hire-in below margin', title: `Hire in an 80T crane from ${low.supplier} at ${low.margin.toFixed(1)}% margin`, approver: 'rm', amount: low.cost, amountLabel: `${low.margin.toFixed(1)}% margin`, route: `Hire-ins below ${st.marginFloor}% margin need approval (Policy settings).`, reason: 'No crane above 50T in the fleet for Sohar Port Extension, 25 Jan – 24 Feb.', evidence: 'Allocation calendar', to: 'R10', approved: `Approved. PO-0231 goes to ${low.supplier}; CR-H080 joins the fleet as hired-in.`, rejected: 'Rejected. The crane is not hired in; look for another supplier or rate.' })
+        ctx.toast(`Margin ${low.margin.toFixed(1)}% is below ${st.marginFloor}%. ${r.id} is with ${APPROVER_NAME[r.approver]}; no purchase order goes out until it is approved.`, 'info')
+      }} />}
     </Shell>
   )
 }

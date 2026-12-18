@@ -3,10 +3,16 @@ import { Plus, Phone, TriangleAlert, Check, UserCog, Ban, HardHat, SplitSquareHo
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Avatar, StateGate, Modal, Field, inputCls, Segmented, Toggle, type Tone } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
+import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
+import { createStore, useStore } from '../../../shared/affa/store'
 import { OPERATORS, OP_COLOR, type Operator } from '../../../shared/affa/rentalData'
 import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
-import { useSettings } from '../../../shared/affa/settings'
+import { useSettings, APPROVER } from '../../../shared/affa/settings'
+
+type Change = { c: Record<string, Partial<Operator>>; req?: string }
+/** Operator changes, oldest first. One that needs approval applies only once it is approved. */
+const changeStore = createStore<Change[]>([], 'opChanges')
 
 type Props = Partial<typeof args>
 type F = 'all' | 'onsite' | 'available' | 'missing' | 'licence'
@@ -18,7 +24,10 @@ export default function R11Operators(props: Props) {
   const [sel, setSel] = useState<Operator | null>(null)
   const [swap, setSwap] = useState<Operator | null>(null)
   // Operator changes made on this screen: who is off, who covers which machine.
-  const [changes, setChanges] = useState<Record<string, Partial<Operator>>>({})
+  const reqs = useApprovals()
+  const log = useStore(changeStore)
+  const changes: Record<string, Partial<Operator>> = Object.assign({}, ...log.filter(x => !x.req || reqs.find(r => r.id === x.req)?.status === 'approved').map(x => x.c))
+  const waiting = log.filter(x => x.req && reqs.find(r => r.id === x.req)?.status === 'waiting')
   const people = usePeople()
   const st = useSettings()
   const [adding, setAdding] = useState(false)
@@ -45,6 +54,7 @@ export default function R11Operators(props: Props) {
               { value: 'licence', label: 'Licence expiring < 60 days', count: ops.filter(test.licence).length, tone: 'warn' },
             ]} />
           </div>
+          {waiting.length > 0 && <p className="mx-4 mb-4 rounded-[12px] bg-workshop-tint px-4 py-2.5 text-[13px] text-workshop-ink sm:mx-6">{waiting.length} operator change{waiting.length === 1 ? '' : 's'} waiting for approval. The board changes once approved.</p>}
           {shown.length === 0 ? <NoMatch text="No operators in this view." onClear={() => setFilter('all')} /> : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-[14px]">
@@ -77,7 +87,14 @@ export default function R11Operators(props: Props) {
         </>}>
         {sel && <Facts rows={[['Licence', `${sel.licence} · expires ${sel.licenceExpiry}`], ['Machine', sel.machine], ['Skills', sel.skills.join(', ')], ['Hours this month', `${sel.hoursMonth} h`], ['Phone', sel.phone]]} />}
       </Drawer>
-      {swap && <ChangeOperator from={swap} ops={ops} onClose={() => setSwap(null)} onDone={(c, msg) => { if (ctx.role === 'rm' || ctx.role === 'gm') setChanges(x => ({ ...x, ...c })); setSwap(null); ctx.toast(msg, ctx.role === 'rm' || ctx.role === 'gm' ? 'success' : 'info') }} />}
+      {swap && <ChangeOperator from={swap} ops={ops} onClose={() => setSwap(null)} onDone={(c, title, direct) => {
+        if (direct) { changeStore.set(x => [...x, { c }]); ctx.toast(`Approved: ${title} Customer rate unchanged; timesheets go under the new operator.`) }
+        else {
+          const r = raise({ ...asker(ctx.role), type: 'Operator change', title: title.split('.')[0], approver: st.reassignApprover, amount: 0, amountLabel: swap.machine, route: `Operator changes go to the ${APPROVER[st.reassignApprover]} (Policy settings).`, reason: title, evidence: 'Operators', to: 'R11', approved: `Approved. ${title}`, rejected: `Rejected. ${swap.name} stays on ${swap.machine}.` })
+          changeStore.set(x => [...x, { c, req: r.id }]); ctx.toast(`Sent to ${APPROVER_NAME[r.approver]} for approval: ${title}`, 'info')
+        }
+        setSwap(null)
+      }} />}
       {adding && <UserFormModal fixedRole="op" onClose={() => setAdding(false)} onSaved={(p, m) => { peopleStore.set(ps => [p, ...ps]); setAdding(false); setFilter('available'); ctx.toast(m) }} />}
     </Shell>
   )
@@ -86,22 +103,23 @@ export default function R11Operators(props: Props) {
 const REASONS = ['Sick', 'Leave', 'Emergency', 'Customer request', 'Skill mismatch'] as const
 
 /** Replace the operator on a machine for a period: sickness, leave, emergency. Candidates are filtered by the machine’s skill (AD05: skill match required). */
-function ChangeOperator({ from, ops, onClose, onDone }: { from: Operator; ops: Operator[]; onClose: () => void; onDone: (c: Record<string, Partial<Operator>>, msg: string) => void }) {
+function ChangeOperator({ from, ops, onClose, onDone }: { from: Operator; ops: Operator[]; onClose: () => void; onDone: (c: Record<string, Partial<Operator>>, title: string, direct: boolean) => void }) {
   const ctx = useAffa()
+  const st = useSettings()
   const skill = MACHINE_SKILL[from.machine] ?? from.skills[0]
   const [reason, setReason] = useState<(typeof REASONS)[number]>('Sick')
   const [period, setPeriod] = useState<'today' | 'range' | 'permanent'>('today')
   const [pick, setPick] = useState<string>('')
-  const [notify, setNotify] = useState(true)
+  const [notify, setNotify] = useState(st.notifyCustomer)
   const [err, setErr] = useState(false)
-  const rm = ctx.role === 'rm' || ctx.role === 'gm'
+  const rm = ctx.role === st.reassignApprover || ctx.role === 'gm'
 
   const cands = [
     ...ops.filter(o => o.who !== from.who).map(o => {
       const skilled = o.skills.includes(skill)
       const sameSite = o.status === 'onsite' && o.site === from.site
-      const ok = skilled && (o.status === 'available' || o.status === 'standby' || sameSite)
-      const note = !skilled ? `No ${skill.toLowerCase()} certificate` : o.status === 'leave' ? o.site : sameSite ? `Same site, on ${o.machine} — split the day (4 h + 4 h)` : o.status === 'onsite' ? `On ${o.machine} at ${o.site}` : o.status === 'standby' ? `Standby at ${o.site} · ${o.machine}` : `Free · ${o.site}`
+      const ok = (skilled || st.certMatch !== 'block') && (o.status === 'available' || o.status === 'standby' || (sameSite && st.multiMachine === 'split'))
+      const note = !skilled ? `No ${skill.toLowerCase()} certificate${st.certMatch === 'warn' ? ' — check before you confirm' : ''}` : o.status === 'leave' ? o.site : sameSite && st.multiMachine === 'split' ? `Same site, on ${o.machine} — split the day (4 h + 4 h)` : o.status === 'onsite' ? `On ${o.machine} at ${o.site}` : o.status === 'standby' ? `Standby at ${o.site} · ${o.machine}` : `Free · ${o.site}`
       return { key: o.who, name: o.name, color: OP_COLOR[o.who], ok, split: ok && sameSite, note }
     }),
     { key: 'agency', name: 'Hired operator — Muscat Manpower Services', color: '#64748B', ok: true, split: false, note: `${skill} certified · OMR 18.000/h, internal cost only` },
@@ -116,7 +134,7 @@ function ChangeOperator({ from, ops, onClose, onDone }: { from: Operator; ops: O
       const o = ops.find(x => x.who === chosen.key)!
       c[o.who] = { status: 'onsite', site: from.site, machine: chosen.split ? `${o.machine} + ${from.machine} (4 h each)` : from.machine }
     }
-    onDone(c, `${rm ? 'Approved' : 'Sent to Salim Al Harthy for approval'}: ${chosen.name} covers ${from.machine} ${until}.${notify ? ' Customer site contact notified.' : ''} Customer rate unchanged; timesheets go under the new operator.`)
+    onDone(c, `${chosen.name} covers ${from.machine} ${until}.${notify ? ' Customer site contact is told.' : ''}`, rm)
   }
 
   return (
@@ -133,7 +151,7 @@ function ChangeOperator({ from, ops, onClose, onDone }: { from: Operator; ops: O
           </div>
         </div>
         <div>
-          <p className="mb-1.5 text-[12px] font-medium text-muted">Replacement <span className="text-faint">· needs the {skill.toLowerCase()} skill; one machine per operator unless on the same site</span></p>
+          <p className="mb-1.5 text-[12px] font-medium text-muted">Replacement <span className="text-faint">· needs the {skill.toLowerCase()} skill; {st.multiMachine === 'split' ? 'one machine per operator unless on the same site' : 'one machine per operator a day'}</span></p>
           {err && <p className="mb-2 text-[12px] font-medium text-alert">Pick an available, certified operator.</p>}
           <div className="space-y-2">
             {cands.map(c => (
@@ -145,8 +163,8 @@ function ChangeOperator({ from, ops, onClose, onDone }: { from: Operator; ops: O
             ))}
           </div>
         </div>
-        <label className="flex items-center justify-between gap-3 rounded-[12px] border border-line p-3 text-[13px]"><span>Tell the customer’s site contact <span className="text-muted">(Settings default: on)</span></span><Toggle on={notify} onChange={setNotify} /></label>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Who approves an operator change is set in Policy settings (default: Rental Manager). The customer’s rate does not change; operator cost and hours move to the replacement.</p>
+        <label className="flex items-center justify-between gap-3 rounded-[12px] border border-line p-3 text-[13px]"><span>Tell the customer’s site contact <span className="text-muted">(Settings default: {st.notifyCustomer ? 'on' : 'off'})</span></span><Toggle on={notify} onChange={setNotify} /></label>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Who approves an operator change is set in Policy settings (now: {APPROVER[st.reassignApprover]}). The customer’s rate does not change; operator cost and hours move to the replacement.</p>
       </div>
     </Modal>
   )

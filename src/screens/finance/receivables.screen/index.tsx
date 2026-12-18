@@ -3,11 +3,17 @@ import { Phone, Send, ShieldAlert, Eraser } from 'lucide-react'
 import { WriteOffModal } from '../../../shared/affa/financeFlows'
 import { Card, Button, Pill, Avatar } from '../../../shared/affa/ui'
 import { StackBar } from '../../../shared/affa/charts'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
+import { useSettings } from '../../../shared/affa/settings'
+import { createStore, useStore } from '../../../shared/affa/store'
+import { raise, useApprovals } from '../../../shared/affa/approvals'
+import { logAudit } from '../../../shared/affa/auditLog'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
 type Props = Partial<typeof args>
+/** Written-off invoices: 'posted', or the approval request the write-off waits for. */
+const writeOffStore = createStore<Record<string, string>>({}, 'writeoffs')
 
 export default function F04Receivables(props: Props) {
   const { state, filter } = { ...args, ...props }
@@ -16,7 +22,12 @@ export default function F04Receivables(props: Props) {
   const [open, setOpen] = useState<Cust | null>(null)
   const [wo, setWo] = useState<Cust | null>(null)
   // Invoices written off here (or waiting on the GM): shown with their status in the statement.
-  const [woDone, setWoDone] = useState<Record<string, 'posted' | 'gm'>>({})
+  const st = useSettings()
+  const reqs = useApprovals()
+  const woDone: Record<string, 'posted' | 'gm' | undefined> = Object.fromEntries(Object.entries(useStore(writeOffStore)).map(([inv, v]) => {
+    const r = reqs.find(x => x.id === v)
+    return [inv, v === 'posted' || r?.status === 'approved' ? 'posted' : r && r.status !== 'rejected' ? 'gm' : undefined]
+  }))
   const total = CUSTOMERS.reduce((a, c) => a + c.b.reduce((x, y) => x + y, 0), 0)
   const idx = BUCKETS.findIndex(b => b.k === f)
   const shown = idx < 0 ? CUSTOMERS : CUSTOMERS.filter(c => c.b[idx] > 0)
@@ -62,8 +73,8 @@ export default function F04Receivables(props: Props) {
         footer={open && <>
           <Button icon={<Phone className="h-4 w-4" />} onClick={() => ctx.toast(`Call to ${open.name} logged on the account.`, 'info')}>Log call</Button>
           <Button icon={<Send className="h-4 w-4" />} onClick={() => ctx.toast(`Statement emailed to accounts at ${open.name}.`)}>Send statement</Button>
-          <Button variant="ghost" icon={<Eraser className="h-4 w-4" />} onClick={() => { setWo(open); setOpen(null) }}>Write off</Button>
-          {open.credit !== 'Hold' && <Button variant="danger" icon={<ShieldAlert className="h-4 w-4" />} onClick={() => ctx.toast(`Credit hold on ${open.name} sent to Nasser Al Said for approval. New orders blocked once approved.`, 'warn')}>Request credit hold</Button>}
+          {st.writeOff && <Button variant="ghost" icon={<Eraser className="h-4 w-4" />} onClick={() => { setWo(open); setOpen(null) }}>Write off</Button>}
+          {open.credit !== 'Hold' && <Button variant="danger" icon={<ShieldAlert className="h-4 w-4" />} onClick={() => { raise({ ...asker(ctx.role), type: 'Credit hold', title: `Put ${open.name} on credit hold`, approver: 'gm', amount: open.b.reduce((a, x) => a + x, 0), amountLabel: `${omr(open.b.reduce((a, x) => a + x, 0))} open`, route: 'Credit holds are confirmed by the GM.', reason: `${open.credit} customer with overdue invoices. Last payment ${open.last}.`, evidence: 'Customer statement', to: 'F04', approved: `Approved. New orders for ${open.name} are blocked.`, rejected: `Rejected. ${open.name} can still rent.` }); ctx.toast(`Credit hold on ${open.name} sent to Nasser Al Said for approval. New orders blocked once approved.`, 'warn') }}>Request credit hold</Button>}
         </>}>
         {open && <>
           <KV rows={[['Credit limit', omr(open.limit)], ['Balance', omr(open.b.reduce((a, x) => a + x, 0))], ['Last payment', open.last], ['Status', open.credit]]} />
@@ -75,7 +86,14 @@ export default function F04Receivables(props: Props) {
           </ul>
         </>}
       </Drawer>
-      {wo && <WriteOffModal customer={wo.name} items={wo.items} onClose={() => setWo(null)} onDone={(ids, total, toGm) => { setWoDone(x => ({ ...x, ...Object.fromEntries(ids.map(i => [i, toGm ? 'gm' : 'posted'])) })); setWo(null); ctx.toast(toGm ? `Write-off ${omr(total)} on ${wo.name} sent to Nasser Al Said (above the OMR 500.000 limit). Balance stays in receivables until approved.` : `Write-off ${omr(total)} posted for ${wo.name}. Customer blocked for new rentals.`, toGm ? 'info' : 'success') }} />}
+      {wo && <WriteOffModal customer={wo.name} items={wo.items} onClose={() => setWo(null)} onDone={(ids, total, toGm) => {
+        let mark = 'posted'
+        if (toGm) mark = raise({ ...asker(ctx.role), type: 'Write-off', title: `Write off ${omr(total)} for ${wo.name}`, approver: 'gm', amount: total, amountLabel: omr(total), route: `Write-offs above ${omr(st.writeOffLimit)} go to the GM (Policy settings).`, reason: `Can’t be collected: ${ids.join(', ')}. Evidence attached.`, evidence: 'Customer statement', to: 'F04', approved: `Approved. ${omr(total)} posted to bad debt and ${wo.name} is blocked for new rentals.`, rejected: `Rejected. ${omr(total)} stays in receivables and Finance keeps collecting.` }).id
+        writeOffStore.set(x => ({ ...x, ...Object.fromEntries(ids.map(i => [i, mark])) }))
+        logAudit({ who: 'fatma', name: 'Fatma Al Lawati', kind: 'change', action: toGm ? 'Asked for a write-off' : 'Posted write-off', rec: ids.join(', '), diff: `${wo.name} · ${omr(total)}` })
+        setWo(null)
+        ctx.toast(toGm ? `Write-off ${omr(total)} on ${wo.name} sent to Nasser Al Said (above the ${omr(st.writeOffLimit)} limit). Balance stays in receivables until approved.` : `Write-off ${omr(total)} posted for ${wo.name}. Customer blocked for new rentals.`, toGm ? 'info' : 'success')
+      }} />}
     </FinFrame>
   )
 }

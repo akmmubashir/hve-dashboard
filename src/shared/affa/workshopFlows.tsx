@@ -1,28 +1,38 @@
 // Workshop flows: new job card intake, work by an outside mechanic, warranty claims, repairable parts.
 import React, { useState } from 'react'
 import { CircleCheck, Info, Upload } from 'lucide-react'
-import { Button, Field, inputCls, Modal, Segmented } from './ui'
+import { Button, Field, inputCls, Modal, Pill, Segmented } from './ui'
 import { useAffa, ROLE_LABEL } from './context'
 import { useSettings } from './settings'
 import { omr } from './data'
+import { addJob, nameOf } from './jobBoard'
+import { usePeople } from './people'
+import { useVehicles } from './registry'
+import { raise } from './approvals'
+import { asker } from './context'
 
 export const VENDORS = ['Sohar Auto Works', 'Al Duqm Mech. Services', 'Gulf Hydraulics', 'Batinah Crane Services']
-const ASSETS = ['EX-024 · Excavator CAT 320', 'JCB-031 · Backhoe JCB 3CX', 'RR-007 · Road roller', 'CR-012 · Mobile crane 50T', 'FL-008 · Forklift 5T', 'TM-003 · Tar machine']
 
 /** W12 intake: open a job card from a call, a return inspection or a service due. */
 export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) => void }) {
-  const [asset, setAsset] = useState(ASSETS[3])
+  const units = useVehicles()
+  const ASSETS = units.map(v => `${v.id} · ${v.name}`)
+  const mechs = usePeople().filter(p => p.role === 'mech' && p.status === 'active')
+  const [asset, setAsset] = useState(ASSETS[0])
+  const [from, setFrom] = useState('Call from site')
   const { ownWorkshop } = useSettings()
   const [who, setWho] = useState(ownWorkshop ? 'joseph' : 'Sohar Auto Works')
   const [where, setWhere] = useState<'shop' | 'site'>('shop')
   const [prio, setPrio] = useState<'P1' | 'P2' | 'P3'>('P2')
   const [problem, setProblem] = useState('')
   const [err, setErr] = useState(false)
-  const onRent = asset.startsWith('EX-024') || asset.startsWith('RR-007') || asset.startsWith('JCB-031')
+  const onRent = units.find(v => v.id === asset.split(' ')[0])?.status === 'onrent'
   const submit = () => {
     if (!problem.trim()) { setErr(true); return }
     const id = asset.split(' ')[0]
-    onDone(`JOB-0095 opened for ${id} · ${prio} · ${where === 'site' ? 'on-site' : 'workshop'} · ${!ownWorkshop ? `sent to ${who}` : who === 'external' ? 'outside mechanic' : `assigned ${who[0].toUpperCase() + who.slice(1)}`}.${onRent ? ' Downtime on the contract starts once you confirm the breakdown.' : ''} ${id} can’t be booked until the job closes.`)
+    const ext = !ownWorkshop ? who : who === 'external' ? VENDORS[0] : undefined
+    const j = addJob({ asset: id, name: problem.trim(), who: ext ? undefined : who, ext, prio, site: where === 'site', from, note: problem.trim() })
+    onDone(`${j.id} opened for ${id} · ${prio} · ${where === 'site' ? 'on-site' : 'workshop'} · ${!ownWorkshop ? `sent to ${who}` : who === 'external' ? 'outside mechanic' : `assigned ${nameOf(who)}`}.${onRent ? ' Downtime on the contract starts once you confirm the breakdown.' : ''} ${id} can’t be booked until the job closes.`)
   }
   return (
     <Modal open onClose={onClose} title="New job card" sub="A machine with an open job card can’t be assigned to a rental" width={620}
@@ -30,7 +40,7 @@ export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDo
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Machine" required><select value={asset} onChange={e => setAsset(e.target.value)} className={inputCls}>{ASSETS.map(a => <option key={a}>{a}</option>)}</select></Field>
-          <Field label="Came from"><select className={inputCls}>{['Call from site', 'Return inspection', 'Service due', 'Workshop check'].map(o => <option key={o}>{o}</option>)}</select></Field>
+          <Field label="Came from"><select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{['Call from site', 'Return inspection', 'Service due', 'Workshop check'].map(o => <option key={o}>{o}</option>)}</select></Field>
         </div>
         <Field label="Problem" required error={err && !problem.trim() ? 'Describe what is wrong.' : undefined}>
           <textarea value={problem} onChange={e => setProblem(e.target.value)} rows={3} placeholder="e.g. slew brake slipping under load" className={`${inputCls} h-auto py-2`} />
@@ -39,7 +49,7 @@ export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDo
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Priority</p><Segmented size="sm" value={prio} onChange={setPrio} options={[{ value: 'P1', label: 'P1 · today' }, { value: 'P2', label: 'P2' }, { value: 'P3', label: 'P3' }]} /></div>
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Where</p><Segmented size="sm" value={where} onChange={setWhere} options={[{ value: 'shop', label: 'Workshop' }, { value: 'site', label: 'On site' }]} /></div>
         </div>
-        <Field label={ownWorkshop ? 'Assign to' : 'Send to outside workshop'} hint={ownWorkshop ? undefined : 'Outside repair only (Policy settings) — you record their status, they do the work'}><select value={who} onChange={e => setWho(e.target.value)} className={inputCls}>{(ownWorkshop ? [['anil', 'Anil · 2 jobs'], ['faisal', 'Faisal · 3 jobs'], ['joseph', 'Joseph · 1 job'], ['external', 'Outside mechanic']] : VENDORS.map(v => [v, v])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+        <Field label={ownWorkshop ? 'Assign to' : 'Send to outside workshop'} hint={ownWorkshop ? undefined : 'Outside repair only (Policy settings) — you record their status, they do the work'}><select value={who} onChange={e => setWho(e.target.value)} className={inputCls}>{(ownWorkshop ? [...mechs.map(p => [p.key || p.name, p.name]), ['external', 'Outside mechanic']] : VENDORS.map(v => [v, v])).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
         {onRent && <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{asset.split(' ')[0]} is on rent. The Rental Manager is told; repair priority and any replacement machine are their call, not the system’s.</p>}
       </div>
     </Modal>
@@ -48,7 +58,7 @@ export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDo
 
 /** Work at an outside workshop or by an outside mechanic. AFFA does not run the repair — the Workshop Manager (or whoever holds that role) only records its status, quote and invoice. Every entry keeps who added it. */
 export const OUT_STEPS = ['Sent to workshop', 'Diagnosing', 'Quote received', 'Repairing', 'Finished'] as const
-export function ExternalRepairModal({ job, asset, vendor, onClose, onDone }: { job: string; asset: string; vendor: string; onClose: () => void; onDone: (msg: string) => void }) {
+export function ExternalRepairModal({ job, asset, vendor, onClose, onDone }: { job: string; asset: string; vendor: string; onClose: () => void; onDone: (msg: string, finished?: boolean) => void }) {
   const ctx = useAffa()
   const me = ctx.role ? ROLE_LABEL[ctx.role].person : 'Rajesh Kumar'
   const [step, setStep] = useState(job === 'JOB-0091' ? 4 : 1)
@@ -57,16 +67,19 @@ export function ExternalRepairModal({ job, asset, vendor, onClose, onDone }: { j
   const [inv, setInv] = useState(false)
   const [err, setErr] = useState('')
   const q = Number(quote) || 0
-  const overLimit = q > 200
+  const { extraWorkLimit, emergencyLimit, opQc } = useSettings()
+  const limit = Math.max(extraWorkLimit, emergencyLimit)
+  const overLimit = q > limit
   const submit = () => {
     if (step >= 2 && step < 4 && step === 2 && !quote) return setErr('Enter the quote.')
     if (step === 4 && !inv) return setErr('Attach the invoice — it is the cost evidence.')
     const s = OUT_STEPS[step]
+    if (step === 2 && overLimit) raise({ ...asker(ctx.role), type: 'Outside repair', title: `${vendor} quote for ${asset}`, approver: 'gm', amount: q, amountLabel: omr(q), route: `Above the Workshop Manager’s limit of ${omr(limit)}.`, reason: `${job} · outside repair`, evidence: 'Supplier quote', to: 'W03', focus: job, link: `repair:${job}`, approved: `Approved. ${vendor} can start on ${asset}.`, rejected: `Rejected. Ask another workshop to quote for ${job}.` })
     onDone(step === 4
-      ? `${job}: ${vendor} finished — ${omr(q)} to ${asset} repair cost, logged by ${me}. ${asset} waits for operator QC before release.`
+      ? `${job}: ${vendor} finished — ${omr(q)} to ${asset} repair cost, logged by ${me}. ${opQc ? `${asset} waits for the operator’s test before release` : `${asset} is ready to release`}.`
       : step === 2
-        ? `${job}: ${vendor} quoted ${omr(q)}${overLimit ? ' — above your OMR 200.000 limit, sent to the Branch GM' : approved ? ', approved by you' : ''}. Logged by ${me}.`
-        : `${job}: status “${s}” logged by ${me}. Downtime keeps running on the contract.`)
+        ? `${job}: ${vendor} quoted ${omr(q)}${overLimit ? `. That is above your ${omr(limit)} limit, so it went to the GM` : approved ? ', approved by you' : ''}. Logged by ${me}.`
+        : `${job}: status “${s}” logged by ${me}. Downtime keeps running on the contract.`, step === 4)
   }
   return (
     <Modal open onClose={onClose} title={`${job} · outside repair`} sub={`${asset} · ${vendor} · you record the status; the repair happens outside AFFA`} width={640}
@@ -81,7 +94,7 @@ export function ExternalRepairModal({ job, asset, vendor, onClose, onDone }: { j
         {step >= 2 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={step === 4 ? 'Final charge (OMR)' : 'Quote (OMR)'} error={err && !quote ? err : undefined}><input value={quote} onChange={e => setQuote(e.target.value)} className={inputCls} /></Field>
-            {step === 2 && <div className="flex items-end">{overLimit ? <Pill tone="amber">Above your OMR 200.000 limit → Branch GM</Pill> : <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} />Approve quote (within your limit)</label>}</div>}
+            {step === 2 && <div className="flex items-end">{overLimit ? <Pill tone="amber">Above your {omr(limit)} limit: goes to the GM</Pill> : <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={approved} onChange={e => setApproved(e.target.checked)} />Approve quote (within your limit)</label>}</div>}
           </div>
         )}
         {step === 4 && (

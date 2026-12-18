@@ -5,8 +5,9 @@ import { Card, CardHeader, Button, Pill, Status, Avatar, Modal, StateGate, Bread
 import { useAffa } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
 import { WarrantyClaimModal, ExternalRepairModal } from '../../../shared/affa/workshopFlows'
+import { releasedStore } from '../../../shared/affa/jobBoard'
 import { useSettings } from '../../../shared/affa/settings'
-import { useMJobs, updateJob, STAGE_LABEL, STAGE_TONE, fmtH } from '../../../shared/affa/mechanicJob'
+import { useMJobs, updateJob, failTest, STAGE_LABEL, STAGE_TONE, fmtH } from '../../../shared/affa/mechanicJob'
 
 type Props = Partial<typeof args>
 type TaskState = 'todo' | 'running' | 'paused' | 'done'
@@ -14,24 +15,33 @@ type TaskState = 'todo' | 'running' | 'paused' | 'done'
 export default function W14JobCard(props: Props) {
   const { state, stage } = { ...args, ...props }
   const ctx = useAffa()
-  const [tasks, setTasks] = useState<TaskState[]>(stage === 'repair' ? ['done', 'done', 'paused', 'todo'] : ['done', 'done', 'done', 'done'])
   const [pauseFor, setPauseFor] = useState<number | null>(null)
   const [returned, setReturned] = useState(false)
-  const { ownWorkshop } = useSettings()
+  const { ownWorkshop, opQc } = useSettings()
   const mj = useMJobs().find(x => x.id === 'JOB-0092')!
+  // One record: what the mechanic, the operator and this screen do all change the same job.
+  const repairDone = mj.stage === 'complete' || mj.stage === 'closed'
+  const qc: 'waiting' | 'passed' | 'failed' = mj.stage === 'closed' ? 'passed' : mj.stage === 'qcFailed' ? 'failed' : 'waiting'
+  const [local, setLocal] = useState<TaskState[]>(['todo', 'todo', 'paused', 'todo'])
+  const tasks: TaskState[] = TASKS.map((_, i) => (repairDone || mj.tasks[i]?.done ? 'done' : local[i] === 'done' ? 'todo' : local[i]))
   const [outOpen, setOutOpen] = useState(false)
   const [outStatus, setOutStatus] = useState('Repairing · Gulf Hydraulics overhauling the pump')
   const [claim, setClaim] = useState<'none' | 'open' | 'sent'>('none')
   const [req, setReq] = useState(ctx.flags.partRequested)
   const [checks, setChecks] = useState<(boolean | null)[]>(stage === 'passed' ? [true, true, true, true, true] : stage === 'failed' ? [true, true, false, true, true] : [null, null, null, null, null])
   const [signed, setSigned] = useState(stage === 'passed')
-  const [qc, setQc] = useState<'waiting' | 'passed' | 'failed'>(ctx.flags.qcPassed || stage === 'passed' ? 'passed' : stage === 'failed' ? 'failed' : 'waiting')
 
-  const repairDone = tasks.every(t => t === 'done')
   const allChecked = checks.every(c => c !== null)
   const anyFail = checks.some(c => c === false)
 
-  const setTask = (i: number, s: TaskState) => setTasks(t => t.map((x, j) => (j === i ? s : x)))
+  const setTask = (i: number, s: TaskState, why?: string) => {
+    setLocal(t => t.map((x, j) => (j === i ? s : x)))
+    updateJob('JOB-0092', j => {
+      const list = j.tasks.map((t, k) => (k === i ? { ...t, done: s === 'done' } : t))
+      const all = list.every(t => t.done)
+      return { ...j, tasks: list, stage: all ? (opQc ? 'complete' : 'closed') : s === 'paused' ? 'paused' : 'working', pauseReason: s === 'paused' ? why : undefined }
+    })
+  }
 
   return (
     <Shell role="wm" active="board" context="AFFA Heavy Equipment LLC · Duqm (on-site)">
@@ -41,7 +51,7 @@ export default function W14JobCard(props: Props) {
           {qc === 'passed' ? <Status s="approved" label="Ready for rental" /> : repairDone ? <Status s="pending" label="Quality check" /> : <Status s="workshop" label="In repair" />}
           <Pill tone="red">P1</Pill></span>}
         sub={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">On-site · Duqm SEZ Phase 3 <button onClick={() => ctx.navigate('R19')} className="inline-flex items-center gap-1 text-primary hover:underline"><Link2 className="h-3.5 w-3.5" />CT-2027-0142</button> <button onClick={() => ctx.navigate('V01')} className="text-primary hover:underline">EX-024 Vehicle 360</button></span>}
-        actions={<Button variant="primary" disabled={qc !== 'passed'} icon={<Lock className="h-4 w-4" />} onClick={() => ctx.toast('JOB-0092 closed. Costs posted to EX-024 and CT-2027-0142.')}>Close job card</Button>}
+        actions={<Button variant="primary" disabled={qc !== 'passed'} icon={<Lock className="h-4 w-4" />} onClick={() => { releasedStore.set(x => [...x, 'JOB-0092']); ctx.toast('JOB-0092 closed. Costs posted to EX-024 and CT-2027-0142.'); ctx.navigate('W03') }}>Close job card</Button>}
       />
 
       {qc !== 'passed' && (
@@ -109,7 +119,7 @@ export default function W14JobCard(props: Props) {
             <Card>
               <CardHeader title="Tasks" sub={<span>Pausing needs a structured reason · <b>Anil:</b> <Pill tone={STAGE_TONE[mj.stage]}>{STAGE_LABEL[mj.stage]}{mj.pauseReason && mj.stage === 'paused' ? ` · ${mj.pauseReason}` : ''}</Pill> {fmtH(mj.minutes)} logged</span>} />
               <div className="divide-y divide-line">
-                {TASKS.map((t, i) => (
+                {TASKS.map((name, i) => mj.tasks[i]?.name ?? name).map((t, i) => (
                   <div key={t} className="flex flex-wrap items-center gap-3 py-3">
                     {tasks[i] === 'done' ? <CircleCheck className="h-5 w-5 text-finance" /> : <Circle className={`h-5 w-5 ${tasks[i] === 'running' ? 'text-primary' : 'text-faint'}`} />}
                     <div className="min-w-0 flex-1"><p className={`text-[14px] ${tasks[i] === 'done' ? 'text-muted line-through' : 'font-medium'}`}>{t}</p>
@@ -133,7 +143,7 @@ export default function W14JobCard(props: Props) {
             <Card pad={false}>
               <div className="p-6 pb-3"><CardHeader title="Parts" sub="Stock checked before any purchase" /></div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] text-[13px]">
+                <table className="w-full min-w-[640px] text-[13px]">
                   <thead><tr className="border-y border-line bg-page/60 text-[12px] text-muted">{['Part no.', 'Description', 'Brand / serial', 'Qty', 'Stock', ''].map(h => <th key={h} className="px-4 py-2.5 text-start font-medium first:ps-6">{h}</th>)}</tr></thead>
                   <tbody>
                     <PartRow no="A10VO-45" d="Hydraulic main pump" b="Rexroth · SN R9021877" q="1" stock={<><Pill tone="amber">Partial · PO-0217</Pill><Pill tone="green" className="ms-1" icon={<BadgeCheck className="h-3 w-3" />}>12-mo warranty</Pill></>} />
@@ -159,6 +169,7 @@ export default function W14JobCard(props: Props) {
                     <div className="mt-1.5 flex flex-wrap gap-1.5"><Pill tone="red">Scrap</Pill><Pill tone="slate">Custody: Yard B Sohar</Pill></div>
                   </div>
                 </div>
+                {mj.removed.map(r => <p key={r.id} className="mt-3 flex items-center justify-between gap-3 text-[13px]"><span>{r.part} · {r.kg} kg · {r.id}</span><Pill tone="grey">{r.cond}</Pill></p>)}
                 <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-dashed border-border p-3 text-[13px] text-muted"><Camera className="h-4 w-4" />Old boom hose — Repairable? photo pending (Anil)</div>
                 <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line p-3 text-[13px]">
                   <BadgeCheck className="h-4 w-4 text-finance" />
@@ -212,12 +223,12 @@ export default function W14JobCard(props: Props) {
                 <div className="mt-4 rounded-[12px] bg-finance-tint p-3 text-[13px] text-finance-ink"><p className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" />Passed · Ready for rental</p><p className="mt-1">Salim Al Harthy notified. EX-024 shows Available in Rental.</p>
                   <Button size="sm" className="mt-2" onClick={() => { ctx.setRole('rm'); ctx.navigate('R01') }}>See in Rental dashboard</Button></div>
               ) : qc === 'failed' ? (
-                <div className="mt-4 rounded-[12px] bg-alert-tint p-3 text-[13px] text-[#991B1B]"><p className="flex items-center gap-2 font-semibold"><RotateCcw className="h-4 w-4" />Failed — job reopened</p><p className="mt-1">“Boom drift under load” sent back to Anil as rework. EX-024 stays Unsafe.</p>
-                  {repairDone && <Button size="sm" className="mt-2" icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={() => { setQc('waiting'); setChecks([null, null, null, null, null]); setSigned(false); ctx.toast('Rework finished. Operator re-test requested — call Mohammed Al Rashdi.', 'info') }}>Request operator re-test</Button>}</div>
+                <div className="mt-4 rounded-[12px] bg-alert-tint p-3 text-[13px] text-[#991B1B]"><p className="flex items-center gap-2 font-semibold"><RotateCcw className="h-4 w-4" />Failed — job reopened</p><p className="mt-1">{mj.qcNote ?? 'Sent back to Anil as rework'}. EX-024 stays Unsafe.</p>
+                  <p className="mt-1">The test opens again when the rework is finished.</p></div>
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  <Button variant="danger" disabled={!allChecked || !anyFail} onClick={() => { setQc('failed'); setTasks(t => t.map((x, i) => (i === 3 ? 'todo' : x))); ctx.toast('QC failed. JOB-0092 reopened for rework.', 'warn') }}>Fail · reopen</Button>
-                  <Button variant="success" disabled={!allChecked || anyFail || !signed} onClick={() => { setQc('passed'); ctx.setFlag('qcPassed', true); ctx.toast('QC passed. EX-024 Ready for rental — Rental Manager notified.') }}>Pass · release</Button>
+                  <Button variant="danger" disabled={!allChecked || !anyFail} onClick={() => { failTest('JOB-0092', `Mohammed Al Rashdi: ${QC.filter((_, i) => checks[i] === false).join(', ').toLowerCase()} failed`); setChecks([null, null, null, null, null]); setSigned(false); ctx.toast('QC failed. JOB-0092 reopened for rework.', 'warn') }}>Fail · reopen</Button>
+                  <Button variant="success" disabled={!allChecked || anyFail || !signed} onClick={() => { updateJob('JOB-0092', j => ({ ...j, stage: 'closed', qcNote: undefined })); ctx.toast('QC passed. EX-024 Ready for rental — Rental Manager notified.') }}>Pass · release</Button>
                 </div>
               )}
               <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted"><UserRoundCog className="h-3.5 w-3.5" />Operator can also approve from the field app.</p>
@@ -229,7 +240,7 @@ export default function W14JobCard(props: Props) {
       <Modal open={pauseFor !== null} onClose={() => setPauseFor(null)} title="Why are you pausing?" sub="Pick one — this drives the job board blocker">
         <div className="grid gap-2 sm:grid-cols-2">
           {['Waiting for parts', 'Inspection', 'External repair', 'Other (approved)'].map(r => (
-            <button key={r} onClick={() => { if (pauseFor !== null) setTask(pauseFor, 'paused'); setPauseFor(null); ctx.toast(`Paused — ${r}. Timer stopped.`, 'info') }} className="h-14 rounded-[12px] border border-border px-4 text-start text-[14px] font-medium hover:bg-page">{r}</button>
+            <button key={r} onClick={() => { if (pauseFor !== null) setTask(pauseFor, 'paused', r); setPauseFor(null); ctx.toast(`Paused — ${r}. Timer stopped.`, 'info') }} className="h-14 rounded-[12px] border border-border px-4 text-start text-[14px] font-medium hover:bg-page">{r}</button>
           ))}
         </div>
       </Modal>

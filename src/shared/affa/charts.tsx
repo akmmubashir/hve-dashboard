@@ -117,10 +117,6 @@ export function MiniCalendar({ marks = [], selected = 21 }: { marks?: number[]; 
     <div dir="ltr">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-[16px] font-semibold">January 2027</p>
-        <div className="flex gap-1">
-          <button aria-label="Previous month" className="rounded-lg p-1 text-muted hover:bg-page"><ChevronLeft className="h-4 w-4" /></button>
-          <button aria-label="Next month" className="rounded-lg p-1 text-muted hover:bg-page"><ChevronRight className="h-4 w-4" /></button>
-        </div>
       </div>
       <div className="grid grid-cols-7 gap-y-1 text-center">
         {days.map((d, i) => <span key={d} className={`py-1 text-[11px] font-medium ${i >= 5 ? 'text-faint' : 'text-muted'}`}>{d}</span>)}

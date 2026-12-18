@@ -5,7 +5,7 @@ import { Card, CardHeader, Button, Pill, Modal, Field, inputCls, Segmented, Stat
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
 import { useSettings } from '../../../shared/affa/settings'
-import { useMJobs, updateJob, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
+import { useMJobs, updateJob, failTest, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
 
 type Props = Partial<typeof args>
 const STEPS = ['Assigned', 'Accepted', 'Working', 'Done', 'Operator QC', 'Closed']
@@ -147,12 +147,12 @@ export default function MC02MechanicWork(props: Props) {
             </Card>
 
             <Card>
-              <CardHeader title="Complete job" sub="Then the operator tests it" />
+              <CardHeader title="Complete job" sub={st.opQc ? 'Then the operator tests it' : 'Operator test is off in Policy settings'} />
               {blockers.length > 0 && canWork ? (
                 <ul className="mb-3 space-y-1.5 text-[13px]">{blockers.map(b => <li key={b} className="flex gap-2 text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b}</li>)}</ul>
               ) : canWork && <p className="mb-3 flex gap-2 text-[13px] text-finance-ink"><CircleCheck className="mt-0.5 h-4 w-4" />Ready to hand over</p>}
-              <Button variant="primary" className="w-full" disabled={!canWork || blockers.length > 0 || waitingExtra} onClick={() => setModal('complete')}>Complete and send for QC</Button>
-              {j.stage === 'complete' && <Button className="mt-2 w-full" onClick={() => { up(x => ({ ...x, stage: 'qcFailed', qcNote: j.asset === 'EX-024' ? `${j.operator}: boom drifts down 5 cm in 10 min under load` : `${j.operator}: mast jerks when lifting 5T` })); ctx.toast('Prototype: operator QC failed — job reopened for rework.', 'warn') }}>Prototype: operator fails QC</Button>}
+              <Button variant="primary" className="w-full" disabled={!canWork || blockers.length > 0 || waitingExtra} onClick={() => setModal('complete')}>{st.opQc ? 'Complete and send for QC' : 'Complete job'}</Button>
+              {j.stage === 'complete' && <Button className="mt-2 w-full" onClick={() => { failTest(j.id, j.asset === 'EX-024' ? `${j.operator}: boom drifts down 5 cm in 10 min under load` : `${j.operator}: mast jerks when lifting 5T`); ctx.toast('Prototype: operator QC failed — job reopened for rework.', 'warn') }}>Prototype: operator fails QC</Button>}
             </Card>
             <p className="rounded-[14px] bg-page px-4 py-3 text-[12px] text-muted"><Info className="me-1 inline h-3.5 w-3.5" />You see only your own jobs. Costs, supplier prices and other mechanics’ records are hidden for your role.</p>
           </aside>
@@ -166,13 +166,13 @@ export default function MC02MechanicWork(props: Props) {
       {modal === 'extra' && <ExtraModal limit={st.extraWorkLimit} onClose={() => setModal(null)} onDone={(name, est) => { const wait = est > st.extraWorkLimit; up(x => ({ ...x, tasks: [...x.tasks, { name, done: false, extra: { est, status: wait ? 'waiting' : 'approved' } }] })); setModal(null); ctx.toast(wait ? `Extra work (est. OMR ${est.toFixed(3)}) sent to Rajesh — above the OMR ${st.extraWorkLimit.toFixed(3)} limit in settings.` : 'Extra task added — within your limit, go ahead.') }} />}
       {modal === 'complete' && (
         <Modal open onClose={() => setModal(null)} title={`Complete ${j.id}`} sub="Hand over for the operator quality check" width={520}
-          footer={<><Button onClick={() => setModal(null)}>Cancel</Button><Button variant="primary" onClick={() => { up(x => ({ ...x, stage: 'complete' })); setModal(null); ctx.toast(`${j.id} done in ${fmtH(j.minutes)}. Operator QC requested — Rajesh will call ${j.operator} to test ${j.asset}.`) }}>Send for QC</Button></>}>
+          footer={<><Button onClick={() => setModal(null)}>Cancel</Button><Button variant="primary" onClick={() => { up(x => ({ ...x, stage: st.opQc ? 'complete' : 'closed' })); setModal(null); ctx.toast(st.opQc ? `${j.id} done in ${fmtH(j.minutes)}. Operator QC requested — Rajesh will call ${j.operator} to test ${j.asset}.` : `${j.id} done in ${fmtH(j.minutes)} and closed. ${j.asset} is ready for rental.`) }}>{st.opQc ? 'Send for QC' : 'Close job'}</Button></>}>
           <div className="space-y-2 text-[14px]">
             <p className="flex justify-between"><span className="text-muted">Labour</span><b className="tabular">{fmtH(j.minutes)}</b></p>
             <p className="flex justify-between"><span className="text-muted">Tasks</span><b>{j.tasks.length} done</b></p>
             <p className="flex justify-between"><span className="text-muted">Parts fitted</span><b>{j.parts.length}</b></p>
             <p className="flex justify-between"><span className="text-muted">Removed parts</span><b>{j.removed.length}</b></p>
-            <p className="pt-2 text-[12px] text-muted">The job card closes only after the operator passes the test. If it fails, it comes back to you.</p>
+            <p className="pt-2 text-[12px] text-muted">{st.opQc ? 'The job card closes only after the operator passes the test. If it fails, it comes back to you.' : 'The operator test is off in Policy settings, so the job closes now.'}</p>
           </div>
         </Modal>
       )}

@@ -177,6 +177,7 @@ const PROFILE: Record<string, { emp: string; email: string; reportsTo: string; l
   fm: { emp: 'AF-0021', email: 'fatma.lawati@affa.om', reportsTo: 'Nasser Al Said', limit: 'OMR 10,000.000', discount: 'Up to 5%' },
   admin: { emp: 'AF-0033', email: 'huda.kindi@affa.om', reportsTo: 'Nasser Al Said', limit: 'None — configures rules only', discount: 'None' },
   op: { emp: 'AF-0412', email: 'm.rashdi@affa.om', reportsTo: 'Salim Al Harthy', limit: 'None', discount: 'None' },
+  aud: { emp: 'External', email: 'khamis@auditfirm.om', reportsTo: 'Board of Directors', limit: 'None — read-only', discount: 'None' },
   mech: { emp: 'AF-0377', email: 'anil@affa.om', reportsTo: 'Rajesh Kumar', limit: 'None', discount: 'None' },
 }
 

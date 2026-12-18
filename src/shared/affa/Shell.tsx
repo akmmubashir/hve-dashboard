@@ -7,11 +7,20 @@ import {
   Boxes, ArrowLeftRight, Banknote, BookOpen, Landmark, Percent, PiggyBank, LockKeyhole, Settings2,
   Database, ScrollText, Search, Bell, ChevronDown, Menu, PanelLeftClose, Languages, Check, ArrowLeft,
   CalendarDays, CircleCheck, Info, TriangleAlert, LogOut, X, Repeat2,
+  Activity, TrendingUp, HandCoins, ClipboardCheck, Contact, RotateCcw, Eye, Lock,
 } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
-import { useAffa, ROLE_HOME, ROLE_LABEL, ROUTE_SCREENS, type Role, type ScreenKey } from './context'
+import { useAffa, canOpen, ROLE_HOME, ROLE_LABEL, ROUTE_SCREENS, type Role, type ScreenKey } from './context'
 import { Avatar } from './ui'
+import { useBoard } from './jobBoard'
 import { useSettings } from './settings'
+import { resetDemo, useStore } from './store'
+import { useApprovals, inboxCount, gmDoneStore } from './approvals'
+import { useVehicles, useCustomers, useSuppliers } from './registry'
+import { usePeople, ROLE_NAMES } from './people'
+import { ORDER_ROWS } from './rentalData'
+import { useParts } from './parts'
+import { AssistantButton } from './assistant'
 import { COMPANY_TREE, accessFor, canUse, homeScope, loadScope, saveScope, scopeLabel, type Scope } from './scope'
 
 type NavItem = { key: string; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; to?: ScreenKey; badge?: number; focus?: string }
@@ -21,21 +30,27 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'overview', en: 'Overview', ar: 'نظرة عامة', Icon: LayoutDashboard, to: 'G06' },
     { key: 'companies', en: 'Companies & branches', ar: 'الشركات والفروع', Icon: Building2, to: 'G02' },
     { key: 'fleet', en: 'Fleet', ar: 'الأسطول', Icon: Truck, to: 'G03' },
+    { key: 'health', en: 'Fleet health', ar: 'صحة الأسطول', Icon: Activity, to: 'W09' },
     { key: 'contracts', en: 'Contracts', ar: 'العقود', Icon: FileText, to: 'R08' },
+    { key: 'profit', en: 'Profitability', ar: 'الربحية', Icon: TrendingUp, to: 'G07' },
     { key: 'finance', en: 'Finance', ar: 'المالية', Icon: Wallet, to: 'F01' },
-    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04', badge: 7 },
+    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'risks', en: 'Risks', ar: 'المخاطر', Icon: ShieldAlert, to: 'G05' },
     { key: 'reports', en: 'Reports', ar: 'التقارير', Icon: BarChart3, to: 'F12' },
+    { key: 'policy', en: 'Policy settings', ar: 'إعدادات السياسات', Icon: Settings2, to: 'AD05' },
   ],
   rm: [
     { key: 'dashboard', en: 'Rental dashboard', ar: 'لوحة التأجير', Icon: LayoutDashboard, to: 'R01' },
+    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'team', en: 'Team', ar: 'الفريق', Icon: Users, to: 'R02' },
-    { key: 'enquiries', en: 'Enquiries', ar: 'الاستفسارات', Icon: Inbox, to: 'R05', badge: 14 },
+    { key: 'enquiries', en: 'Enquiries', ar: 'الاستفسارات', Icon: Inbox, to: 'R05' },
     { key: 'contracts', en: 'Contracts', ar: 'العقود', Icon: FileText, to: 'R08', focus: 'formal' },
     { key: 'direct', en: 'Direct hires', ar: 'التأجير المباشر', Icon: Truck, to: 'R08', focus: 'direct' },
     { key: 'calendar', en: 'Allocation calendar', ar: 'تقويم التخصيص', Icon: CalendarRange, to: 'R10' },
+    { key: 'fleet', en: 'Fleet', ar: 'الأسطول', Icon: Truck, to: 'G03' },
+    { key: 'customers', en: 'Customers', ar: 'العملاء', Icon: UserRound, to: 'R03' },
     { key: 'operators', en: 'Operators', ar: 'المشغلون', Icon: HardHat, to: 'R11' },
-    { key: 'timesheets', en: 'Timesheets', ar: 'سجلات الدوام', Icon: Clock3, to: 'R12', badge: 28 },
+    { key: 'timesheets', en: 'Timesheets', ar: 'سجلات الدوام', Icon: Clock3, to: 'R12' },
     { key: 'returns', en: 'Returns', ar: 'المرتجعات', Icon: Undo2, to: 'R20' },
     { key: 'billing', en: 'Billing exceptions', ar: 'استثناءات الفوترة', Icon: Receipt, to: 'R22' },
   ],
@@ -49,28 +64,37 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'timesheets', en: 'Timesheets', ar: 'سجلات الدوام', Icon: Clock3, to: 'R12' },
     { key: 'meter', en: 'Meter readings', ar: 'قراءات العداد', Icon: Gauge, to: 'R15' },
     { key: 'returns', en: 'Returns', ar: 'المرتجعات', Icon: Undo2, to: 'R20' },
+    { key: 'approvals', en: 'My requests', ar: 'طلباتي', Icon: CheckSquare, to: 'G04' },
+    { key: 'expenses', en: 'Expense claims', ar: 'مطالبات المصروفات', Icon: HandCoins, to: 'F15' },
   ],
   wm: [
     { key: 'dashboard', en: 'Workshop dashboard', ar: 'لوحة الورشة', Icon: LayoutDashboard, to: 'W01' },
-    { key: 'board', en: 'Job board', ar: 'لوحة المهام', Icon: KanbanSquare, to: 'W03', badge: 24 },
+    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
+    { key: 'board', en: 'Job board', ar: 'لوحة المهام', Icon: KanbanSquare, to: 'W03' },
     { key: 'mechanics', en: 'Mechanics', ar: 'الميكانيكيون', Icon: Users, to: 'W05' },
     { key: 'history', en: 'Vehicle history', ar: 'سجل المركبات', Icon: History, to: 'W08' },
+    { key: 'health', en: 'Fleet health', ar: 'صحة الأسطول', Icon: Activity, to: 'W09' },
     { key: 'pm', en: 'Preventive maintenance', ar: 'الصيانة الوقائية', Icon: CalendarClock, to: 'W10', badge: 5 },
     { key: 'parts', en: 'Spare parts', ar: 'قطع الغيار', Icon: Cog, to: 'ST01' },
     { key: 'scrap', en: 'Scrap', ar: 'الخردة', Icon: Recycle, to: 'S02' },
+    { key: 'expenses', en: 'Expense claims', ar: 'مطالبات المصروفات', Icon: HandCoins, to: 'F15' },
   ],
   ps: [
     { key: 'dashboard', en: 'Purchase & store', ar: 'المشتريات والمخزن', Icon: LayoutDashboard, to: 'P01' },
+    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'requisitions', en: 'Requisitions', ar: 'طلبات الشراء', Icon: FileSearch, to: 'P02' },
     { key: 'quotations', en: 'Quotations', ar: 'عروض الأسعار', Icon: ScrollText, to: 'P04' },
     { key: 'po', en: 'Purchase orders', ar: 'أوامر الشراء', Icon: ShoppingCart, to: 'P06' },
+    { key: 'suppliers', en: 'Suppliers', ar: 'الموردون', Icon: Contact, to: 'P09' },
     { key: 'grn', en: 'Goods received', ar: 'البضائع المستلمة', Icon: PackageCheck, to: 'P08' },
     { key: 'stock', en: 'Stock', ar: 'المخزون', Icon: Boxes, to: 'ST01' },
+    { key: 'count', en: 'Stock count', ar: 'جرد المخزون', Icon: ClipboardCheck, to: 'ST06' },
     { key: 'transfers', en: 'Transfers', ar: 'التحويلات', Icon: ArrowLeftRight, to: 'ST05' },
     { key: 'scrap', en: 'Scrap inventory', ar: 'مخزون الخردة', Icon: Recycle, to: 'S02' },
   ],
   fm: [
     { key: 'dashboard', en: 'Finance dashboard', ar: 'اللوحة المالية', Icon: LayoutDashboard, to: 'F01' },
+    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'billing', en: 'Billing queue', ar: 'قائمة الفوترة', Icon: Receipt, to: 'F02' },
     { key: 'invoices', en: 'Invoices', ar: 'الفواتير', Icon: FileText, to: 'F03' },
     { key: 'ar', en: 'Receivables', ar: 'الذمم المدينة', Icon: Banknote, to: 'F04' },
@@ -79,7 +103,10 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'ledger', en: 'Ledger', ar: 'دفتر الأستاذ', Icon: BookOpen, to: 'F07' },
     { key: 'assets', en: 'Fixed assets', ar: 'الأصول الثابتة', Icon: Truck, to: 'F08' },
     { key: 'tax', en: 'Tax (Oman VAT)', ar: 'الضريبة', Icon: Percent, to: 'F09' },
+    { key: 'payroll', en: 'Payroll accounting', ar: 'محاسبة الرواتب', Icon: Users, to: 'F14' },
+    { key: 'expenses', en: 'Expense claims', ar: 'مطالبات المصروفات', Icon: HandCoins, to: 'F15' },
     { key: 'budgets', en: 'Budgets', ar: 'الميزانيات', Icon: PiggyBank, to: 'F11' },
+    { key: 'profit', en: 'Profitability', ar: 'الربحية', Icon: TrendingUp, to: 'G07' },
     { key: 'reports', en: 'Reports', ar: 'التقارير', Icon: BarChart3, to: 'F12' },
     { key: 'close', en: 'Period close', ar: 'إقفال الفترة', Icon: LockKeyhole, to: 'F13' },
   ],
@@ -87,10 +114,27 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'companies', en: 'Companies & branches', ar: 'الشركات والفروع', Icon: Building2, to: 'G02' },
     { key: 'users', en: 'Users & roles', ar: 'المستخدمون والأدوار', Icon: Users, to: 'AD02' },
     { key: 'rules', en: 'Approval rules', ar: 'قواعد الموافقة', Icon: CheckSquare, to: 'AD03' },
+    { key: 'fleet', en: 'Vehicles', ar: 'المركبات', Icon: Truck, to: 'G03' },
+    { key: 'customers', en: 'Customers', ar: 'العملاء', Icon: UserRound, to: 'R03' },
+    { key: 'suppliers', en: 'Suppliers', ar: 'الموردون', Icon: Contact, to: 'P09' },
     { key: 'master', en: 'Master data & rates', ar: 'البيانات والأسعار', Icon: Database, to: 'AD04' },
     { key: 'policy', en: 'Policy settings', ar: 'إعدادات السياسات', Icon: Settings2, to: 'AD05' },
     { key: 'audit', en: 'Audit', ar: 'التدقيق', Icon: ScrollText, to: 'AD06' },
     { key: 'migration', en: 'Migration status', ar: 'حالة الترحيل', Icon: Repeat2, to: 'AD07' },
+  ],
+  aud: [
+    { key: 'reports', en: 'Reports', ar: 'التقارير', Icon: BarChart3, to: 'F12' },
+    { key: 'ledger', en: 'Ledger', ar: 'دفتر الأستاذ', Icon: BookOpen, to: 'F07' },
+    { key: 'invoices', en: 'Invoices', ar: 'الفواتير', Icon: FileText, to: 'F03' },
+    { key: 'ar', en: 'Receivables', ar: 'الذمم المدينة', Icon: Banknote, to: 'F04' },
+    { key: 'ap', en: 'Payables', ar: 'الذمم الدائنة', Icon: Wallet, to: 'F05' },
+    { key: 'cash', en: 'Cash & bank', ar: 'النقد والبنك', Icon: Landmark, to: 'F06' },
+    { key: 'assets', en: 'Fixed assets', ar: 'الأصول الثابتة', Icon: Truck, to: 'F08' },
+    { key: 'tax', en: 'Tax (Oman VAT)', ar: 'الضريبة', Icon: Percent, to: 'F09' },
+    { key: 'payroll', en: 'Payroll accounting', ar: 'محاسبة الرواتب', Icon: Users, to: 'F14' },
+    { key: 'expenses', en: 'Expense claims', ar: 'مطالبات المصروفات', Icon: HandCoins, to: 'F15' },
+    { key: 'close', en: 'Period close', ar: 'إقفال الفترة', Icon: LockKeyhole, to: 'F13' },
+    { key: 'audit', en: 'Audit trail', ar: 'سجل التدقيق', Icon: ScrollText, to: 'AD06' },
   ],
   op: [
     { key: 'home', en: 'My work', ar: 'عملي', Icon: LayoutDashboard, to: 'OP01' },
@@ -104,13 +148,43 @@ const NAV: Record<Role, NavItem[]> = {
   ],
 }
 
-const SEARCH = [
-  { group: 'Vehicles', items: [{ id: 'EX-024', sub: 'Excavator CAT 320 · On rent · Duqm SEZ Phase 3', to: 'V01' as ScreenKey }, { id: 'CR-012', sub: 'Mobile Crane 50T · In workshop · Replacement review', to: 'V01' as ScreenKey }] },
-  { group: 'Contracts', items: [{ id: 'CT-2027-0142', sub: 'Duqm Marine Works · Monthly · 2 lines', to: 'R19' as ScreenKey }, { id: 'DH-0381', sub: 'Al Batinah Contracting LLC · Direct hire', to: 'R19' as ScreenKey }] },
-  { group: 'Invoices', items: [{ id: 'INV-2027-0298', sub: 'Duqm Marine Works · Draft amendment', to: 'F10' as ScreenKey }] },
-  { group: 'Jobs', items: [{ id: 'JOB-0092', sub: 'EX-024 hydraulic leak · On-site · Sohar Port', to: 'W14' as ScreenKey }] },
-  { group: 'Customers', items: [{ id: 'Al Batinah Contracting LLC', sub: '6 active orders · Credit OK', to: 'R03' as ScreenKey }] },
+type Hit = { id: string; sub: string; to: ScreenKey; focus?: string; tab?: string }
+/** Records that live only on their own screen. */
+const FIXED: { group: string; items: Hit[] }[] = [
+  { group: 'Invoices', items: [{ id: 'INV-2027-0298', sub: 'Duqm Marine Works · Draft amendment', to: 'F10' }, { id: 'INV-2026-1201', sub: 'Duqm Marine Works · 21 days late', to: 'F03' }] },
+  { group: 'Jobs', items: [{ id: 'JOB-0092', sub: 'EX-024 hydraulic leak · on-site', to: 'W14', focus: 'JOB-0092' }, { id: 'JOB-0086', sub: 'CR-012 boom slew bearing · workshop', to: 'W14', focus: 'JOB-0086' }] },
+  { group: 'Purchase orders', items: [{ id: 'PO-0217', sub: 'Gulf Hydraulics LLC · partially received', to: 'P06', focus: 'PO-0217' }, { id: 'PO-0215', sub: 'Track tensioner spring · overdue', to: 'P06', focus: 'PO-0215' }] },
 ]
+function useSearch(role: Role, q: string) {
+  const vehicles = useVehicles(), customers = useCustomers(), suppliers = useSuppliers(), people = usePeople(), parts = useParts()
+  const groups: { group: string; items: Hit[] }[] = [
+    { group: 'Screens', items: q ? NAV[role].filter(n => n.to).map(n => ({ id: n.en, sub: 'Open page', to: n.to!, focus: n.focus })) : [] },
+    { group: 'Vehicles', items: vehicles.map(v => ({ id: v.id, sub: `${v.name} · ${v.where}`, to: 'V01' as ScreenKey, focus: v.id })) },
+    { group: 'Contracts & hires', items: ORDER_ROWS.map(o => ({ id: o.id, sub: `${o.customer} · ${o.site}`, to: 'R08' as ScreenKey })).map(h => (h.id === 'CT-2027-0142' ? { ...h, to: 'R19' as ScreenKey } : h)) },
+    { group: 'Customers', items: customers.map(c => ({ id: c.name, sub: `${c.id} · ${c.cr} · ${c.city}`, to: 'CU01' as ScreenKey, focus: `customer:${c.id}` })) },
+    { group: 'Suppliers', items: suppliers.map(x => ({ id: x.name, sub: `${x.id} · ${x.kind}`, to: 'CU01' as ScreenKey, focus: `supplier:${x.id}` })) },
+    ...FIXED,
+    { group: 'Parts', items: parts.map(x => ({ id: x.no, sub: `${x.name} · ${x.qty} on hand`, to: 'ST01' as ScreenKey, focus: x.no })) },
+    { group: 'People', items: people.map(x => ({ id: x.name, sub: `${ROLE_NAMES[x.role]} · ${x.branch}`, to: 'CU01' as ScreenKey, focus: `employee:${x.id}` })) },
+  ]
+  const t = q.trim().toLowerCase()
+  return groups.map(g => ({ ...g, items: g.items.filter(i => canOpen(role, i.to) && (!t || (i.id + ' ' + i.sub).toLowerCase().includes(t))).slice(0, t ? 5 : 2) })).filter(g => g.items.length)
+}
+
+/** Shown instead of a screen the role may not open (typed address, old link). */
+export function Denied({ role }: { role: Role }) {
+  const ctx = useAffa()
+  return (
+    <Shell role={role} active="">
+      <div className="mx-auto mt-16 max-w-md rounded-[20px] border border-line bg-white p-8 text-center">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-page text-muted"><Lock className="h-6 w-6" /></span>
+        <h1 className="mt-4 text-[20px] font-semibold">You don’t have access to this page</h1>
+        <p className="mt-2 text-[14px] text-muted">Your role is {ROLE_LABEL[role].en}. An administrator can change your role in Users & roles.</p>
+        <button onClick={() => ctx.navigate(ROLE_HOME[role])} className="mt-5 h-10 rounded-[10px] bg-primary px-4 text-[14px] font-medium text-white">Go to my home page</button>
+      </div>
+    </Shell>
+  )
+}
 
 export function Shell({ role: roleProp, active, context, children, title }: { role: Role; active: string; context?: string; children: React.ReactNode; title?: string }) {
   const ctx = useAffa()
@@ -124,7 +198,20 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
   const here = ROUTE_SCREENS[useLocation().pathname]
   const st = useSettings()
   // Outside-repair companies have no mechanics: hide their page and the Mechanic role.
-  const items = NAV[role].filter(i => st.ownWorkshop || i.key !== 'mechanics')
+  const reqs = useApprovals()
+  const gmDone = useStore(gmDoneStore)
+  const waiting = inboxCount(role, reqs, gmDone, ctx.flags)
+  const jobs = useBoard().all.length
+  const items = NAV[role].filter(i => st.ownWorkshop || i.key !== 'mechanics').map(i => (i.key === 'approvals' ? { ...i, badge: waiting || undefined } : i.key === 'board' ? { ...i, badge: jobs || undefined } : i.key === 'timesheets' && role === 'rm' ? { ...i, badge: ctx.flags.timesheetApproved ? 27 : 28 } : i))
+  // Auditors read everything in their scope and change nothing: stop any button that would save.
+  const readOnly = role === 'aud' ? (e: React.MouseEvent) => {
+    const b = (e.target as HTMLElement).closest('button')
+    if (!b || b.disabled) return
+    const t = (b.textContent ?? '').trim(), v = b.dataset.variant
+    const reads = /^(open|view|see|export|print|download|cancel|close|back|clear|next|previous|all|run|trace)/i.test(t)
+    const writes = (v === 'primary' || v === 'danger' || v === 'success') || /^(new|add|edit|approve|reject|post|record|match|reconcile|send|lock|reopen|request|create|import|write|change|amend|replace|extend|cancel line|early return|return|dispose|log|run depreciation|upload|call)/i.test(t)
+    if (writes && !(reads && !/^(run dep|cancel line)/i.test(t))) { e.preventDefault(); e.stopPropagation(); ctx.toast('Auditors have read-only access. Ask the Finance Manager to make this change.', 'warn') }
+  } : undefined
   const activeKey = items.find(i => i.to === here && i.focus && i.focus === ctx.focus)?.key
     ?? (items.some(i => i.key === active && (!i.focus || i.to !== here || !ctx.focus)) ? active : items.find(i => i.to === here && !i.focus)?.key ?? active)
 
@@ -186,7 +273,8 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
       </AnimatePresence>
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar role={role} context={ctx.scope ? scopeLabel(ctx.scope) : context ?? me.company} onMenu={() => setMobileNav(true)} onCollapse={() => setCollapsed(c => !c)} />
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        {role === 'aud' && <p className="flex shrink-0 items-center gap-2 border-b border-line bg-fleet-tint px-4 py-2 text-[13px] text-fleet sm:px-6 lg:px-8"><Eye className="h-4 w-4" />Read-only access for audit. You can open, trace and export; nothing can be changed.</p>}
+        <main className="relative min-h-0 flex-1 overflow-y-auto" onClickCapture={readOnly}>
           <div className="mx-auto w-full max-w-[1560px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
         </main>
       </div>
@@ -207,14 +295,31 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
     document.addEventListener('mousedown', h)
     return () => document.removeEventListener('mousedown', h)
   }, [])
-  const results = SEARCH.map(g => ({ ...g, items: g.items.filter(i => !q || (i.id + i.sub).toLowerCase().includes(q.toLowerCase())) })).filter(g => g.items.length)
+  const results = useSearch(role, q)
+  const reqs = useApprovals()
+  const gmDone = useStore(gmDoneStore)
+  const waiting = inboxCount(role, reqs, gmDone, ctx.flags)
+  const me = ROLE_LABEL[role].person
+  const field = role === 'op' || role === 'mech'
+  const approves = !field && role !== 'admin' && role !== 'aud'
+  const notes: { t: string; to: ScreenKey; focus?: string; tab?: string }[] = [
+    ...(approves && waiting ? [{ t: `${waiting} request${waiting === 1 ? '' : 's'} waiting for your decision`, to: 'G04' as ScreenKey }] : []),
+    ...reqs.filter(r => r.by === me && r.status !== 'waiting').slice(0, 3).map(r => ({ t: `${r.title}: ${r.status === 'approved' ? 'approved' : r.status === 'rejected' ? 'rejected' : 'correction asked'}`, to: 'G04' as ScreenKey, tab: 'asked' })),
+    ...([
+      ['TS-0091 disputed: operator 10 h vs customer 8 h', 'R12', ['rm', 're'], 'disputed'],
+      ['JOB-0092 waiting on PO-0217 (ETA 2 days)', 'W14', ['wm', 'ps', 'rm']],
+      ['INV-2027-0298 amendment awaiting GM', 'F10', ['fm', 'gm']],
+      ['EX-024 insurance expires 14 Feb', 'V01', ['wm', 'admin', 'gm'], 'EX-024'],
+      ['Draft January payroll is ready to check', 'F14', ['fm']],
+    ] as [string, ScreenKey, Role[], string?][]).filter(n => n[2].includes(role)).map(n => ({ t: n[0], to: n[1], focus: n[3] })),
+  ]
 
   return (
     <header ref={ref} className="relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-white/90 px-4 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
       <button onClick={onMenu} aria-label="Open menu" className="rounded-lg p-2 text-muted hover:bg-page lg:hidden"><Menu className="h-5 w-5" /></button>
       <button onClick={onCollapse} aria-label="Collapse sidebar" className="hidden rounded-lg p-2 text-muted hover:bg-page lg:block"><PanelLeftClose className="h-5 w-5 rtl:rotate-180" /></button>
 
-      <div className="relative min-w-0 flex-1 md:max-w-[440px]">
+      <div className={`relative min-w-0 flex-1 md:max-w-[440px] ${field ? 'invisible' : ''}`}>
         <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
         <input
           value={q}
@@ -223,14 +328,14 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
           placeholder={ar ? 'ابحث عن مركبة، عقد، عميل، فاتورة، مهمة…' : 'Search vehicle, contract, customer, invoice, job…'}
           className="h-10 w-full rounded-[12px] border border-border bg-page ps-9 pe-3 text-[14px] outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10"
         />
-        <Dropdown open={open === 'search'} className="start-0 w-[min(440px,90vw)]">
+        <Dropdown open={open === 'search'} className="start-0 max-h-[70vh] w-[min(440px,90vw)] overflow-y-auto">
           {results.length === 0 ? (
             <p className="p-4 text-[13px] text-muted">No records match “{q}” in your scope.</p>
           ) : results.map(g => (
             <div key={g.group} className="border-b border-line p-2 last:border-b-0">
               <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-faint">{g.group}</p>
               {g.items.map(i => (
-                <button key={i.id} onClick={() => { setOpen(null); ctx.navigate(i.to) }} className="flex w-full flex-col items-start rounded-lg px-2 py-1.5 text-start hover:bg-page">
+                <button key={i.id} onClick={() => { setOpen(null); setQ(''); ctx.navigate(i.to, { focus: i.focus }) }} className="flex w-full flex-col items-start rounded-lg px-2 py-1.5 text-start hover:bg-page">
                   <span className="text-[13px] font-semibold">{i.id}</span>
                   <span className="text-[12px] text-muted">{i.sub}</span>
                 </button>
@@ -258,21 +363,17 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
         <div className="relative">
           <button onClick={() => setOpen(open === 'bell' ? null : 'bell')} aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-[12px] text-muted hover:bg-page">
             <Bell className="h-5 w-5" />
-            <span className="absolute end-2.5 top-2.5 h-2 w-2 rounded-full bg-alert ring-2 ring-white" />
+            {notes.length > 0 && <span className="absolute end-2.5 top-2.5 h-2 w-2 rounded-full bg-alert ring-2 ring-white" />}
           </button>
           <Dropdown open={open === 'bell'} className="end-0 w-80 p-2">
-            {[
-              ['TS-0091 disputed: operator 10 h vs customer 8 h', 'R01'],
-              ['JOB-0092 waiting on PO-0217 (ETA 2 days)', 'W14'],
-              ['INV-2027-0298 amendment awaiting GM', 'F10'],
-            ].map(([t, to]) => (
-              <button key={t} onClick={() => { setOpen(null); ctx.navigate(to as ScreenKey) }} className="w-full rounded-lg px-2.5 py-2 text-start text-[13px] hover:bg-page">{t}</button>
-            ))}
+            {notes.length === 0 && <p className="px-2.5 py-3 text-[13px] text-muted">Nothing new.</p>}
+            {notes.map(n => <button key={n.t} onClick={() => { setOpen(null); ctx.navigate(n.to, { focus: n.focus, tab: n.tab }) }} className="w-full rounded-lg px-2.5 py-2 text-start text-[13px] hover:bg-page">{n.t}</button>)}
           </Dropdown>
         </div>
-        <button onClick={() => ctx.navigate(ROLE_HOME[role])} aria-label="Approvals inbox" className="relative hidden h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-medium text-muted hover:bg-page sm:flex">
-          <Inbox className="h-5 w-5" /><span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">7</span>
-        </button>
+        {approves && <button onClick={() => ctx.navigate('G04')} aria-label="Approvals inbox" className="relative hidden h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-medium text-muted hover:bg-page sm:flex">
+          <Inbox className="h-5 w-5" /><span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">{waiting}</span>
+        </button>}
+        {!field && role !== 'aud' && <AssistantButton role={role} />}
         <button onClick={() => ctx.setLang(ar ? 'en' : 'ar')} className="flex h-10 items-center gap-1 rounded-[12px] border border-border px-2.5 text-[12px] font-semibold" aria-label="Switch language">
           <Languages className="h-4 w-4 text-muted" />
           <span className={!ar ? 'text-primary' : 'text-faint'}>EN</span><span className="text-faint">|</span><span className={ar ? 'text-primary' : 'text-faint'}>عربي</span>
@@ -282,7 +383,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
             <Avatar who={ROLE_LABEL[role].personKey} size={36} />
             <ChevronDown className="hidden h-4 w-4 text-muted sm:block" />
           </button>
-          <Dropdown open={open === 'me'} className="end-0 w-72 p-2">
+          <Dropdown open={open === 'me'} className="end-0 max-h-[80vh] w-72 overflow-y-auto p-2">
             <button onClick={() => { setOpen(null); ctx.navigate('PROFILE') }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
               <UserRound className="h-4 w-4 text-muted" />
               <span className="min-w-0 flex-1">
@@ -292,7 +393,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
             </button>
             <div className="my-1 border-t border-line" />
             <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-faint">Preview as role</p>
-            {(Object.keys(ROLE_LABEL) as Role[]).filter(r => st.ownWorkshop || r !== 'mech').map(r => (
+            {(Object.keys(ROLE_LABEL) as Role[]).filter(r => (st.ownWorkshop || r !== 'mech') && (st.auditorRole || r !== 'aud')).map(r => (
               <button key={r} onClick={() => { setOpen(null); ctx.setRole(r); ctx.setScope?.(loadScope(r) ?? homeScope(r)); ctx.navigate(ROLE_HOME[r]) }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
                 <Avatar who={ROLE_LABEL[r].personKey} size={28} />
                 <span className="min-w-0 flex-1">
@@ -303,6 +404,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
               </button>
             ))}
             <p className="mt-1 border-t border-line px-2.5 pt-2 text-[11px] leading-4 text-muted">Previewing a role never grants its approval limits to you.</p>
+            <button onClick={() => { if (window.confirm('Reset all sample data? Everything you added or changed in this browser is removed.')) resetDemo() }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-muted hover:bg-page hover:text-ink"><RotateCcw className="h-4 w-4" />Reset demo data</button>
             <button onClick={() => { setOpen(null); ctx.signOut?.() }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-muted hover:bg-page hover:text-ink"><LogOut className="h-4 w-4" />Sign out</button>
           </Dropdown>
         </div>
@@ -418,7 +520,7 @@ export function PageHeader({ title, sub, actions, crumbs }: { title: React.React
             {crumbs}
           </div>
         )}
-        <h1 className="text-[24px] font-semibold leading-8 tracking-tight">{title}</h1>
+        {title && <h1 className="text-[24px] font-semibold leading-8 tracking-tight">{title}</h1>}
         {sub && <div className="mt-1 text-[14px] text-muted">{sub}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

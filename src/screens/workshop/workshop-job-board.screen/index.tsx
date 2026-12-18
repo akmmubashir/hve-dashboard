@@ -2,13 +2,15 @@ import React, { useState } from 'react'
 import { Wrench, ClipboardList, Users, PackageX, CalendarX, Recycle, Ban, MapPin, Warehouse, UserRoundCog, Flame, Repeat, Filter, TriangleAlert, Plus } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Pill, Avatar, Bar, StateGate, Button, Segmented, Thumb } from '../../../shared/affa/ui'
-import { NewJobCardModal } from '../../../shared/affa/workshopFlows'
+import { NewJobCardModal, VENDORS } from '../../../shared/affa/workshopFlows'
 import { useAffa } from '../../../shared/affa/context'
+import { useSettings } from '../../../shared/affa/settings'
+import { useBoard, sortBlockedFirst, JobCard, nameOf, type BoardJob } from '../../../shared/affa/jobBoard'
+import { JobOpener } from '../../../shared/affa/jobSheet'
+
 import { omr, IMG } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
-
-type Job = { id: string; asset: string; name: string; who?: string; ext?: string; age: number; prio: 'P1' | 'P2' | 'P3'; site: boolean; blocker?: string; isNew?: boolean }
 
 export default function W01Workshop(props: Props) {
   const { state, blockedOnly } = { ...args, ...props }
@@ -16,41 +18,30 @@ export default function W01Workshop(props: Props) {
   const [newJob, setNewJob] = useState(false)
   const [filter, setFilter] = useState<'all' | 'blocked'>(blockedOnly ? 'blocked' : 'all')
   const qc = ctx.flags.qcPassed
-  const [inspected, setInspected] = useState(false)
-  const job93: Job = inspected
-    ? { id: 'JOB-0093', asset: 'JCB-031', name: 'Hydraulic hose — inspected, P1', who: 'faisal', age: 0, prio: 'P1', site: true, isNew: true }
-    : { id: 'JOB-0093', asset: 'JCB-031', name: 'Hydraulic hose — reported from mobile', age: 0, prio: 'P1', site: true, isNew: true, blocker: 'Unsafe — not inspected' }
+  const { ownWorkshop } = useSettings()
+  const [sel, setSel] = useState<BoardJob | null>(null)
+  const { cols, all, blocked } = useBoard()
+  const prio = (p: string) => all.filter(j => j.prio === p).length
+  const inCol = (k: string) => cols.find(c => c.key === k)!.jobs
+  const why = [[inCol('parts').length, 'waiting for parts'], [inCol('qc').length, 'waiting for an operator test'], [inCol('insp').filter(j => j.blocker).length, 'not inspected']].filter(x => x[0]).map(x => x.join(' ')).join(' · ')
 
-  const cols: { key: string; title: string; jobs: Job[] }[] = [
-    { key: 'insp', title: 'Inspection', jobs: [
-      ...(inspected ? [] : [job93]),
-      { id: 'JOB-0090', asset: 'FL-008', name: 'Brake check (service due)', age: 1, prio: 'P3', site: false },
-    ] },
-    { key: 'asg', title: 'Assigned', jobs: [...(inspected ? [job93] : []), { id: 'JOB-0089', asset: 'TM-003', name: 'Burner ignition fault', who: 'joseph', age: 2, prio: 'P2', site: false }] },
-    { key: 'rep', title: 'In repair', jobs: [
-      { id: 'JOB-0086', asset: 'CR-012', name: 'Boom slew bearing (repeat)', who: 'faisal', age: 9, prio: 'P1', site: false, blocker: 'Repeat fault ×3' },
-      { id: 'JOB-0091', asset: 'RR-007', name: 'Small oil leak at site', ext: 'Al Duqm Mech. Services', age: 1, prio: 'P3', site: true },
-    ] },
-    { key: 'parts', title: 'Waiting parts', jobs: [
-      ...(qc ? [] : [{ id: 'JOB-0092', asset: 'EX-024', name: 'Hydraulic pump & seals', who: 'anil', age: 8, prio: 'P1' as const, site: true, blocker: 'PO-0217 ETA 2 days' }]),
-      { id: 'JOB-0087', asset: 'EX-031', name: 'Track tensioner', who: 'joseph', age: 5, prio: 'P2', site: false, blocker: 'Supplier confirm' },
-    ] },
-    { key: 'qc', title: 'Quality check (operator)', jobs: [{ id: 'JOB-0084', asset: 'JCB-027', name: 'Gearbox service', who: 'faisal', age: 3, prio: 'P2', site: false, blocker: 'Waiting operator test' }] },
-    { key: 'ready', title: 'Ready to release', jobs: qc ? [{ id: 'JOB-0092', asset: 'EX-024', name: 'QC passed · Mohammed Al Rashdi', who: 'anil', age: 8, prio: 'P1', site: true }] : [] },
-  ]
-  const shown = cols.map(c => ({ ...c, jobs: filter === 'blocked' ? c.jobs.filter(j => j.blocker) : c.jobs }))
+  // Outside repair only: every job sits with an outside workshop and the manager records its status.
+  const placed = ownWorkshop ? cols : cols.map(c => ({ ...c, title: c.key === 'asg' ? 'Sent out' : c.title, jobs: c.jobs.map((j, i) => ({ ...j, who: undefined, ext: j.ext ?? VENDORS[(i + c.key.length) % VENDORS.length] })) }))
+  const shown = placed.map(c => ({ ...c, jobs: sortBlockedFirst(filter === 'blocked' ? c.jobs.filter(j => j.blocker) : c.jobs) }))
+  const perVendor = VENDORS.map(v => ({ v, n: placed.flatMap(c => c.jobs).filter(j => j.ext === v).length })).filter(x => x.n)
 
   return (
     <Shell role="wm" active="dashboard" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader title="Workshop" sub="Rajesh Kumar · what is blocked and why, then who is free" actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setNewJob(true)}>New job card</Button>} />
+      <PageHeader title="Workshop" sub={ownWorkshop ? 'Rajesh Kumar · what is blocked and why, then who is free' : 'Rajesh Kumar · machines at outside workshops, and what each one waits for'} actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setNewJob(true)}>New job card</Button>} />
       <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branch', value: 'Sohar + on-site' }, { label: 'Period', value: 'Today · 20 Jan 2027' }]} />
 
       <StateGate state={state}>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
           <KpiCard tint="workshop" icon={<Wrench className="h-5 w-5" />} label="In workshop" value={qc ? '17' : '18'} basis="Incl. 5 on-site repairs" onClick={() => setFilter('all')} />
-          <KpiCard tint="workshop" icon={<ClipboardList className="h-5 w-5" />} label="Active job cards" value="24" basis="P1: 4 · P2: 11 · P3: 9" onClick={() => setFilter('all')} />
-          <KpiCard tint="finance" icon={<Users className="h-5 w-5" />} label="Mechanics available" value="8 / 12" basis="2 external today" onClick={() => ctx.navigate('W05', { tab: 'available' })} />
-          <KpiCard tint="alert" icon={<PackageX className="h-5 w-5" />} label="Waiting for parts" value="6" basis="2 block active contracts" onClick={() => setFilter('blocked')} />
+          <KpiCard tint="workshop" icon={<ClipboardList className="h-5 w-5" />} label="Active job cards" value={`${all.length}`} basis={`P1: ${prio('P1')} · P2: ${prio('P2')} · P3: ${prio('P3')}`} onClick={() => setFilter('all')} />
+          {ownWorkshop ? <KpiCard tint="finance" icon={<Users className="h-5 w-5" />} label="Mechanics available" value="8 / 12" basis="2 external today" onClick={() => ctx.navigate('W05', { tab: 'available' })} />
+            : <KpiCard tint="finance" icon={<UserRoundCog className="h-5 w-5" />} label="Outside workshops" value={`${perVendor.length}`} basis={`${perVendor.reduce((a, x) => a + x.n, 0)} machines with them`} onClick={() => ctx.navigate('W03')} />}
+          <KpiCard tint="alert" icon={<PackageX className="h-5 w-5" />} label="Waiting for parts" value={`${inCol('parts').length}`} basis="Sohar + on-site" onClick={() => setFilter('blocked')} />
           <KpiCard tint="alert" icon={<CalendarX className="h-5 w-5" />} label="Overdue services" value="5" basis="Oldest CR-012 · 140 h over" onClick={() => ctx.navigate('W10', { tab: 'overdue' })} />
           <KpiCard tint="fleet" icon={<Recycle className="h-5 w-5" />} label="Scrap items" value="148" basis="8 pending disposal · 2.9 t" onClick={() => ctx.navigate('P01', { focus: 'scrap' })} />
         </div>
@@ -59,10 +50,10 @@ export default function W01Workshop(props: Props) {
           <div className="flex flex-wrap items-center gap-3 p-6 pb-4">
             <div className="me-auto">
               <h3 className="text-[16px] font-semibold">Job board</h3>
-              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-muted"><TriangleAlert className="h-3.5 w-3.5 text-alert" /><b className="text-ink">6 jobs blocked:</b> 3 parts · 1 supplier · 1 operator QC · 1 not yet inspected</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-muted"><TriangleAlert className="h-3.5 w-3.5 text-alert" /><b className="text-ink">{blocked} of {all.length} jobs blocked:</b> {why}</p>
             </div>
             <Segmented size="sm" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All jobs' }, { value: 'blocked', label: 'Blocked only' }]} />
-            <Button size="sm" icon={<Filter className="h-3.5 w-3.5" />} onClick={() => ctx.navigate('W03')}>Mechanic · Vehicle · Priority</Button>
+            <Button size="sm" icon={<Filter className="h-3.5 w-3.5" />} onClick={() => ctx.navigate('W03')}>{ownWorkshop ? 'Mechanic · Vehicle · Priority' : 'Update status'}</Button>
           </div>
           <div className="no-scrollbar flex gap-4 overflow-x-auto px-6 pb-6">
             {shown.map(c => (
@@ -74,28 +65,7 @@ export default function W01Workshop(props: Props) {
                 <div className="space-y-2.5">
                   {c.jobs.length === 0 && <p className="rounded-[12px] border border-dashed border-border p-4 text-center text-[12px] text-muted">No jobs here</p>}
                   {c.jobs.map(j => (
-                    <div key={j.id} className="relative">
-                    <button onClick={() => j.id === 'JOB-0093' && !inspected ? ctx.toast('JOB-0093 from Sunil Thomas (M04): hose burst, marked Unsafe, 2 photos. Inspect before assigning.', 'warn') : ctx.navigate('W14', { focus: j.id })} className={`w-full rounded-[12px] border bg-white p-3 text-start shadow-sm transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-md ${j.isNew ? 'border-[#C7D2FE] ring-2 ring-primary/15' : 'border-line'}`}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0"><p className="text-[14px] font-semibold">{j.asset}</p><p className="text-[11px] text-muted">{j.id}</p></div>
-                        <Pill tone={j.prio === 'P1' ? 'red' : j.prio === 'P2' ? 'amber' : 'grey'}>{j.prio}</Pill>
-                      </div>
-                      <p className="mt-1.5 text-[13px] leading-5">{j.name}</p>
-                      {j.blocker && <p className="mt-2"><Pill tone="red" icon={<Ban className="h-3 w-3" />}>{j.blocker}</Pill></p>}
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                        {j.site ? <Pill tone="blue" icon={<MapPin className="h-3 w-3" />}>On-site</Pill> : <Pill tone="slate" icon={<Warehouse className="h-3 w-3" />}>Workshop</Pill>}
-                        {j.ext && <Pill tone="violet" icon={<UserRoundCog className="h-3 w-3" />}>External</Pill>}
-                        {j.isNew && <Pill tone="indigo">New · mobile</Pill>}
-                      </div>
-                      <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2.5 text-[12px] text-muted">
-                        {j.who ? <span className="flex items-center gap-1.5"><Avatar who={j.who} size={22} />{j.who[0].toUpperCase() + j.who.slice(1)}</span> : j.ext ? <span className="truncate">{j.ext}</span> : <span>Unassigned</span>}
-                        <span className="tabular">{j.age === 0 ? 'Today' : `${j.age} d`}</span>
-                      </div>
-                    </button>
-                    {j.id === 'JOB-0093' && !inspected && (
-                      <Button size="sm" variant="primary" className="mt-1.5 w-full" onClick={() => { setInspected(true); ctx.toast('JOB-0093 inspected: P1, on-site, assigned Faisal. JCB-031 stays Unsafe until operator QC.') }}>Inspect & assign Faisal</Button>
-                    )}
-                    </div>
+                    <JobCard key={j.id} j={j} onOpen={() => setSel(j)} />
                   ))}
                 </div>
               </div>
@@ -105,13 +75,14 @@ export default function W01Workshop(props: Props) {
 
         <div className="mt-6 grid gap-6 xl:grid-cols-3">
           <Card>
-            <CardHeader title="Mechanic workload" sub="Planned hours today of 9 h shift" />
+            <CardHeader title={ownWorkshop ? 'Mechanic workload' : 'Outside workshops'} sub={ownWorkshop ? 'Planned hours today of 9 h shift' : 'Machines each one has now'} />
             <div className="space-y-3.5">
-              {MECHS.map(m => (
+              {!ownWorkshop && perVendor.map(x => <button key={x.v} onClick={() => ctx.navigate('W03')} className="flex w-full items-center gap-3 rounded-[10px] text-start hover:bg-page"><Avatar name={x.v} color="#7C3AED" size={30} /><span className="min-w-0 flex-1 truncate text-[13px] font-medium">{x.v}</span><span className="tabular text-[13px] text-muted">{x.n} machine{x.n === 1 ? '' : 's'}</span></button>)}
+              {ownWorkshop && MECHS.map(m => (
                 <div key={m.who} className="flex items-center gap-3">
                   <Avatar who={m.who} name={m.name} color={m.color} size={30} />
                   <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex justify-between text-[13px]"><span className="font-medium">{m.name}</span><span className="tabular text-muted">{m.h} h · {m.jobs} jobs</span></div>
+                    <div className="mb-1 flex justify-between text-[13px]"><span className="font-medium">{m.name}</span><span className="tabular text-muted">{m.h} h · {all.filter(j => j.who === m.who).length} jobs</span></div>
                     <Bar value={m.h} max={9} color={m.h > 8 ? '#DC2626' : '#D97706'} />
                   </div>
                 </div>
@@ -131,7 +102,7 @@ export default function W01Workshop(props: Props) {
             </div>
           </Card>
           <Card>
-            <CardHeader title="Fleet health" sub="This year · cost per operating hour" onViewAll={() => ctx.navigate('V01')} />
+            <CardHeader title="Fleet health" sub="This year · cost per operating hour" onViewAll={() => ctx.navigate('W09')} />
             <div className="divide-y divide-line">
               {HEALTH.map(h => (
                 <button key={h.id} onClick={() => ctx.navigate('V01', { focus: h.id })} className="flex w-full items-center gap-3 py-2.5 text-start">
@@ -144,6 +115,7 @@ export default function W01Workshop(props: Props) {
           </Card>
         </div>
       </StateGate>
+      {sel && <JobOpener key={sel.id} job={sel} onClose={() => setSel(null)} />}
       {newJob && <NewJobCardModal onClose={() => setNewJob(false)} onDone={m => { setNewJob(false); ctx.toast(m) }} />}
     </Shell>
   )

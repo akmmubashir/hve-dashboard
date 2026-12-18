@@ -1,10 +1,12 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Plus, TriangleAlert, X } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Segmented, StateGate } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
-import { jobColumns, sortBlockedFirst, JobCard, type Job } from '../../../shared/affa/jobBoard'
-import { NewJobCardModal, ExternalRepairModal, VENDORS } from '../../../shared/affa/workshopFlows'
+import { useBoard, sortBlockedFirst, JobCard, type BoardJob as Job } from '../../../shared/affa/jobBoard'
+import { NewJobCardModal, VENDORS } from '../../../shared/affa/workshopFlows'
+import { JobOpener } from '../../../shared/affa/jobSheet'
+import { usePeople } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
@@ -16,13 +18,20 @@ export default function W03JobBoard(props: Props) {
   const [mech, setMech] = useState<string>(mechArg)
   const [prio, setPrio] = useState<string>(prioArg)
   const [where, setWhere] = useState<'any' | 'site' | 'shop'>('any')
-  const [inspected, setInspected] = useState(false)
   const [newJob, setNewJob] = useState(false)
-  const [extJob, setExtJob] = useState<Job | null>(null)
+  const [sel, setSel] = useState<Job | null>(null)
+  const board = useBoard()
+  const mechs = usePeople().filter(p => p.role === 'mech' && p.status === 'active')
+  // A link from another screen opens its job card here.
+  useEffect(() => {
+    if (!ctx.focus?.startsWith('JOB-')) return
+    const j = board.all.find(x => x.id === ctx.focus)
+    if (j) setSel(j); else ctx.toast(`${ctx.focus} is closed. Its record is in the vehicle history.`, 'info')
+  }, [])
 
   const { ownWorkshop } = useSettings()
   // Outside repair only: every job sits with an outside workshop; there are no mechanics to assign.
-  const cols = jobColumns({ qcPassed: ctx.flags.qcPassed, inspected }).map(c => ownWorkshop ? c : { ...c, jobs: c.jobs.map((j, i) => ({ ...j, who: undefined, ext: j.ext ?? VENDORS[i % VENDORS.length] })) })
+  const cols = board.cols.map(c => ownWorkshop ? c : { ...c, jobs: c.jobs.map((j, i) => ({ ...j, who: undefined, ext: j.ext ?? VENDORS[i % VENDORS.length] })) })
   const match = (j: Job) =>
     (show === 'all' || !!j.blocker) &&
     (mech === 'all' || (mech === 'external' ? !!j.ext : mech === 'unassigned' ? !j.who && !j.ext : j.who === mech)) &&
@@ -35,10 +44,7 @@ export default function W03JobBoard(props: Props) {
   const filtered = show !== 'all' || mech !== 'all' || prio !== 'all' || where !== 'any'
   const clear = () => { setShow('all'); setMech('all'); setPrio('all'); setWhere('any') }
 
-  const open = (j: Job) =>
-    j.ext || !ownWorkshop ? setExtJob(j) : j.id === 'JOB-0093' && !inspected
-      ? ctx.toast('JOB-0093 from Sunil Thomas (M04): hose burst, marked Unsafe, 2 photos. Inspect before assigning.', 'warn')
-      : ctx.navigate('W14', { focus: j.id })
+  const open = setSel
 
   return (
     <Shell role="wm" active="board" context="AFFA Heavy Equipment LLC · Sohar">
@@ -60,9 +66,7 @@ export default function W03JobBoard(props: Props) {
 {ownWorkshop && (
           <select value={mech} onChange={e => setMech(e.target.value)} aria-label="Mechanic" className="h-8 rounded-[10px] border border-border bg-white px-2.5 text-[12px] font-medium outline-none focus:border-workshop">
             <option value="all">All mechanics</option>
-            <option value="anil">Anil</option>
-            <option value="faisal">Faisal</option>
-            <option value="joseph">Joseph</option>
+            {mechs.map(p => <option key={p.id} value={p.key || p.name}>{p.name}</option>)}
             <option value="external">External</option>
             <option value="unassigned">Unassigned</option>
           </select>
@@ -98,9 +102,6 @@ export default function W03JobBoard(props: Props) {
                     {c.jobs.map(j => (
                       <div key={j.id}>
                         <JobCard j={j} onOpen={() => open(j)} />
-                        {j.id === 'JOB-0093' && !inspected && (
-                          <Button size="sm" className="mt-1.5 w-full border-workshop bg-workshop text-white hover:bg-workshop-ink" onClick={() => { setInspected(true); ctx.toast('JOB-0093 inspected: P1, on-site, assigned Faisal. JCB-031 stays Unsafe until operator QC.') }}>Inspect & assign Faisal</Button>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -111,7 +112,7 @@ export default function W03JobBoard(props: Props) {
         </Card>
       </StateGate>
       {newJob && <NewJobCardModal onClose={() => setNewJob(false)} onDone={m => { setNewJob(false); ctx.toast(m) }} />}
-      {extJob && <ExternalRepairModal job={extJob.id} asset={extJob.asset} vendor={extJob.ext!} onClose={() => setExtJob(null)} onDone={m => { setExtJob(null); ctx.toast(m) }} />}
+      {sel && <JobOpener key={sel.id} job={sel} onClose={() => setSel(null)} />}
     </Shell>
   )
 }

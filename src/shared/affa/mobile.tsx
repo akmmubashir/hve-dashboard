@@ -2,12 +2,14 @@ import React, { createContext, useContext } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, CloudOff, Cloud, Languages, CircleCheck, Minus, Plus } from 'lucide-react'
 import { Avatar } from './ui'
+import { IMG } from './data'
+import type { Person } from './people'
 
-export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03'
+export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'IN'
 
 /** The URL path each field-app screen lives at. */
 export const M_ROUTES: Record<MKey, string> = {
-  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job',
+  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', IN: '/sign-in',
 }
 
 export const ROUTE_M: Record<string, MKey> = Object.fromEntries(
@@ -15,6 +17,10 @@ export const ROUTE_M: Record<string, MKey> = Object.fromEntries(
 )
 
 export type MobileCtx = {
+  /** Who is signed in on this phone. */
+  me: Person | null
+  signIn: (p: Person) => void
+  signOut: () => void
   lang: 'en' | 'ar'
   online: boolean
   go: (k: MKey) => void
@@ -27,6 +33,7 @@ export type MobileCtx = {
 }
 
 const fallback: MobileCtx = {
+  me: null, signIn: () => {}, signOut: () => {},
   lang: 'en', online: true, go: () => {}, back: () => {}, setLang: () => {}, toast: () => {}, toastMsg: null,
   submitted: { ts: false, issue: false, qc: false }, mark: () => {},
 }
@@ -34,17 +41,29 @@ const fallback: MobileCtx = {
 export const MobileContext = createContext<MobileCtx | null>(null)
 export const useMobile = () => useContext(MobileContext) ?? fallback
 
+/** Today's machine for an operator. Operators without one can sign in but have nothing to submit. */
+export type Assignment = { asset: string; name: string; img: string; site: string; customer: string; order: string; ts: string; job: string; start: number; end: number; signer: string; note: string }
+const ASSIGNMENTS: Record<string, Assignment> = {
+  'Sunil Thomas': { asset: 'JCB-031', name: 'Backhoe 3CX', img: IMG.backhoe, site: 'Sohar Port Expansion', customer: 'Al Batinah Contracting LLC', order: 'DH-0381', ts: 'TS-0084', job: 'JOB-0093', start: 2318, end: 2327.5, signer: 'Rashid Al Saadi', note: 'Hose near the boom leaking oil, pressure low when lifting.' },
+  'Mohammed Al Rashdi': { asset: 'EX-024', name: 'Excavator CAT 320', img: IMG.excavator, site: 'Duqm SEZ Phase 3', customer: 'Duqm Marine Works', order: 'CT-2027-0142', ts: 'TS-0085', job: 'JOB-0094', start: 4781, end: 4790.5, signer: 'Hamad Al Junaibi', note: '' },
+}
+export const assignmentOf = (p: Person | null): Assignment | undefined => ASSIGNMENTS[p?.name ?? 'Sunil Thomas']
+
 /** Phone screen frame: high-contrast header, offline banner, scrolling body, sticky footer actions. */
-export function MobileShell({ title, sub, who = 'sunil', back, children, footer }: { title: string; sub?: string; who?: string; back?: boolean; children: React.ReactNode; footer?: React.ReactNode }) {
+export function MobileShell({ title, sub, back, onBack, children, footer }: { title: string; sub?: string; back?: boolean; onBack?: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
   const m = useMobile()
   const ar = m.lang === 'ar'
+  const [menu, setMenu] = React.useState(false)
   return (
     <div dir={ar ? 'rtl' : 'ltr'} className="mx-auto flex h-screen w-full max-w-[520px] flex-col bg-page text-ink">
       <header className="shrink-0 bg-white px-4 pb-3 pt-4 shadow-[0_1px_0_#E5E7EB]">
         <div className="flex items-center gap-3">
-          {back ? (
-            <button onClick={m.back} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-page"><ArrowLeft className="h-5 w-5 rtl:rotate-180" /></button>
-          ) : <Avatar who={who} size={44} />}
+          {back || onBack ? (
+            <button onClick={onBack ?? m.back} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-page"><ArrowLeft className="h-5 w-5 rtl:rotate-180" /></button>
+          ) : <div className="relative">
+            <button onClick={() => setMenu(!menu)} aria-label="Account" className="block rounded-full"><Avatar who={m.me?.key || undefined} name={m.me?.name ?? 'Sunil Thomas'} size={44} /></button>
+            {menu && <div className="absolute start-0 top-12 z-30 w-56 rounded-[14px] border border-line bg-white p-2 shadow-xl"><p className="px-3 py-2 text-[14px]"><b>{m.me?.name}</b><span className="block text-muted">{m.me?.phone}</span></p><button onClick={m.signOut} className="flex min-h-12 w-full items-center rounded-[10px] px-3 text-[15px] font-semibold text-alert hover:bg-page">Sign out</button></div>}
+          </div>}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[20px] font-bold leading-6">{title}</h1>
             {sub && <p className="truncate text-[14px] text-muted">{sub}</p>}

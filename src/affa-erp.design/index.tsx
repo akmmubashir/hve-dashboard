@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import G06GMDashboard from '../screens/gm/gm-dashboard.screen'
@@ -61,14 +61,25 @@ import AD07Migration from '../screens/admin/migration-status.screen'
 import OP01OperatorHome from '../screens/field/operator-home.screen'
 import MC01MechanicHome from '../screens/field/mechanic-home.screen'
 import MC02MechanicWork from '../screens/field/mechanic-work.screen'
+import CU01Profile360 from '../screens/shared/profile-360.screen'
+import G07Profitability from '../screens/gm/profitability.screen'
+import W09FleetHealth from '../screens/workshop/fleet-health.screen'
+import P09Suppliers from '../screens/purchase/suppliers.screen'
+import ST06StockCount from '../screens/purchase/stock-count.screen'
+import F14Payroll from '../screens/finance/payroll.screen'
+import F15Expenses from '../screens/finance/expense-claims.screen'
 import Login from '../screens/auth/login.screen'
 import Profile from '../screens/auth/profile.screen'
 
 import { readFieldEvents, onFieldEvent, type FieldEvent } from '../shared/affa/fieldBridge'
 import {
-  Provider, defaultFlags, ROLE_HOME, SCREEN_ROUTES, ROUTE_SCREENS,
+  Provider, canOpen, defaultFlags, ROLE_HOME, SCREEN_ROUTES, ROUTE_SCREENS,
   type AffaCtx, type Flags, type Lang, type NavOpts, type Role, type ScreenKey,
 } from '../shared/affa/context'
+import { Denied } from '../shared/affa/Shell'
+import { useSettings } from '../shared/affa/settings'
+import { loadSaved, save } from '../shared/affa/store'
+import { useMJobs } from '../shared/affa/mechanicJob'
 import { homeScope, loadScope, type Scope } from '../shared/affa/scope'
 
 /** The size every screen draws at, unless one exports its own. */
@@ -81,16 +92,29 @@ const OWNER: Record<ScreenKey, Role> = {
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
   OP01: 'op', MC01: 'mech', MC02: 'mech',
+  CU01: 're', G07: 'gm', W09: 'wm', P09: 'ps', ST06: 'ps', F14: 'fm', F15: 'fm',
 }
+
+/** Who is signed in lasts until this tab is closed, so a reload keeps the same person. */
+const ROLE_KEY = 'affa:role'
+const savedRole = (): Role | null => { try { const r = sessionStorage.getItem(ROLE_KEY); return r && r in ROLE_HOME ? (r as Role) : null } catch { return null } }
 
 export default function AffaErp() {
   const location = useLocation()
   const goTo = useNavigate()
 
-  const [role, setRole] = useState<Role | null>(null)
-  const [scope, setScopeState] = useState<Scope | undefined>(undefined)
+  const [role, setRoleState] = useState<Role | null>(savedRole)
+  const roleRef = useRef(role)
+  const setRole = useCallback((r: Role | null) => {
+    roleRef.current = r
+    setRoleState(r)
+    try { r ? sessionStorage.setItem(ROLE_KEY, r) : sessionStorage.removeItem(ROLE_KEY) } catch { /* storage unavailable */ }
+  }, [])
+  const settings = useSettings()
+  const [scope, setScopeState] = useState<Scope | undefined>(() => (role ? loadScope(role) ?? homeScope(role) : undefined))
   const [lang, setLang] = useState<Lang>('en')
-  const [flags, setFlags] = useState<Flags>(defaultFlags)
+  const [flags, setFlags] = useState<Flags>(() => loadSaved('flags', defaultFlags))
+  useEffect(() => save('flags', flags), [flags])
   const [toastMsg, setToast] = useState<AffaCtx['toastMsg']>(null)
   const [steps, setSteps] = useState(0)
 
@@ -108,15 +132,19 @@ export default function AffaErp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const toast = useCallback((msg: string, tone: 'success' | 'info' | 'warn' = 'success') => setToast({ msg, tone, id: Date.now() }), [])
   const navigate = useCallback((key: ScreenKey, opts?: NavOpts) => {
+    // roleRef, not role: a click may switch role and open a page in one go.
+    if (roleRef.current && !canOpen(roleRef.current, key)) { toast('Your role can’t open that page. An administrator can change this in Users & roles.', 'warn'); return }
+    // Only JOB-0092 has the full job card; every other job opens from the board.
+    const to = key === 'W14' && opts?.focus?.startsWith('JOB-') && opts.focus !== 'JOB-0092' ? 'W03' : key
     setSteps(s => s + 1)
-    goTo(SCREEN_ROUTES[key], { state: opts ?? null })
-  }, [goTo])
+    goTo(SCREEN_ROUTES[to], { state: opts ?? null })
+  }, [goTo, toast])
   const back = useCallback(() => {
     setSteps(s => Math.max(0, s - 1))
     goTo(-1)
   }, [goTo])
-  const toast = useCallback((msg: string, tone: 'success' | 'info' | 'warn' = 'success') => setToast({ msg, tone, id: Date.now() }), [])
   const setFlag = useCallback(<K extends keyof Flags>(k: K, v: Flags[K]) => setFlags(f => ({ ...f, [k]: v })), [])
   const setScope = useCallback((s: Scope) => setScopeState(s), [])
   const signIn = useCallback((r: Role) => {
@@ -135,13 +163,17 @@ export default function AffaErp() {
   // Field app submissions (M02 timesheet, M04 issue, operator QC) land here live.
   useEffect(() => {
     const apply = (e: FieldEvent, announce: boolean) => {
-      if (e.kind === 'issue' && !e.offline) { setFlags(f => ({ ...f, issueReported: true })); if (announce) toast(`${e.id} received from the field — ${e.asset} in Inspection.`, 'info') }
-      if (e.kind === 'qc') { setFlags(f => ({ ...f, qcPassed: e.result === 'pass' })); if (announce) toast(e.result === 'pass' ? 'EX-024 passed operator QC — Ready for rental.' : 'EX-024 failed operator QC — JOB-0092 reopened.', e.result === 'pass' ? 'success' : 'warn') }
+      if (e.kind === 'issue' && !e.offline) { if (e.id === 'JOB-0093') setFlags(f => ({ ...f, issueReported: true })); if (announce) toast(`${e.id} received from the field — ${e.asset} in Inspection.`, 'info') }
+      if (e.kind === 'qc') { if (announce) toast(e.result === 'pass' ? `${e.asset} passed the operator’s test and is ready for rental.` : `${e.asset} failed the operator’s test. ${e.id} is reopened.`, e.result === 'pass' ? 'success' : 'warn') }
       if (e.kind === 'timesheet' && !e.offline && announce) toast(`${e.id} · ${e.hours} h received from ${e.operator} — in Pending timesheets.`, 'info')
     }
     readFieldEvents().forEach(e => apply(e, false))
     return onFieldEvent(e => apply(e, true))
   }, [toast])
+
+  // EX-024 is ready for rental exactly while its job card is closed.
+  const passed = useMJobs().find(j => j.id === 'JOB-0092')?.stage === 'closed'
+  useEffect(() => setFlags(f => (f.qcPassed === passed ? f : { ...f, qcPassed: passed })), [passed])
 
   const navState = (location.state ?? null) as NavOpts | null
 
@@ -154,12 +186,12 @@ export default function AffaErp() {
   const screens: Record<ScreenKey, React.ReactNode> = {
     G06: <G06GMDashboard />,
     R01: <R01RentalDashboard />,
-    R16: <R16DirectHire chooser={navState?.focus === 'chooser'} depositMode={flags.depositMandatory ? 'mandatory' : 'optional'} />,
+    R16: <R16DirectHire chooser={navState?.focus === 'chooser'} depositMode={settings.deposit} />,
     R19: <R19Contract360 />,
     R24: <R24DualClosure />,
     R02: <R02Team />, R05: <R05Enquiries />, R08: <R08Orders />, R10: <R10Calendar />, R11: <R11Operators />, R12: <R12Timesheets />,
     R20: <R20Returns />, R22: <R22Billing />, R03: <R03Customers />, R14: <R14Dispatch />, R15: <R15Meter />,
-    R13: <R13FormalQuote />, R18: <R18ContractBuilder depositMode={flags.depositMandatory ? 'mandatory' : 'optional'} />,
+    R13: <R13FormalQuote />, R18: <R18ContractBuilder depositMode={settings.deposit} />,
     W01: <W01Workshop />,
     W03: <W03JobBoard />,
     R04: <R04MyWork />,
@@ -193,6 +225,7 @@ export default function AffaErp() {
     G02: <G02Companies />, G03: <G03Fleet />, G04: <G04Approvals />, G05: <G05Risks />,
     AD02: <AD02Users />, AD03: <AD03Rules />, AD04: <AD04Master />, AD06: <AD06Audit />, AD07: <AD07Migration />,
     OP01: <OP01OperatorHome />, MC01: <MC01MechanicHome />, MC02: <MC02MechanicWork />,
+    CU01: <CU01Profile360 />, G07: <G07Profitability />, W09: <W09FleetHealth />, P09: <P09Suppliers />, ST06: <ST06StockCount />, F14: <F14Payroll />, F15: <F15Expenses />,
   }
 
   const home = role ? SCREEN_ROUTES[ROLE_HOME[role]] : SCREEN_ROUTES.LOGIN
@@ -205,7 +238,7 @@ export default function AffaErp() {
         {(Object.keys(screens) as ScreenKey[]).map(key => (
           // Keyed on location.key: opening the same page again with a different focus (Contracts → Direct hires,
           // My jobs → Parts requests) remounts it, so the new focus is applied instead of the click doing nothing.
-          <Route key={key} path={SCREEN_ROUTES[key]} element={role ? <React.Fragment key={location.key}>{screens[key]}</React.Fragment> : <Navigate to={SCREEN_ROUTES.LOGIN} replace />} />
+          <Route key={key} path={SCREEN_ROUTES[key]} element={role ? <React.Fragment key={location.key}>{canOpen(role, key) ? screens[key] : <Denied role={role} />}</React.Fragment> : <Navigate to={SCREEN_ROUTES.LOGIN} replace />} />
         ))}
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>

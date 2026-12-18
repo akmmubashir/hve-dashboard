@@ -5,20 +5,31 @@ import { Card, Button, Status, Pill, Avatar, StateGate } from '../../../shared/a
 import { CountChips, SearchBox, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
+import { useSettings } from '../../../shared/affa/settings'
+import { createStore, useStore } from '../../../shared/affa/store'
 
 type Props = Partial<typeof args>
+type Done = 'approved' | 'rejected' | 'correction' | 'checked'
+const tsStore = createStore<Record<string, Done>>({}, 'timesheets')
 type F = 'pending' | 'disputed' | 'missing' | 'approved' | 'all'
 
 export default function R12Timesheets(props: Props) {
   const { state, filter: filterArg, openTs } = { ...args, ...props }
   const ctx = useAffa()
-  const re = ctx.role === 're'
+  const st = useSettings()
+  // The Rental Executive only checks and forwards, unless Policy settings lets them approve.
+  const re = ctx.role === 're' && st.timesheetApprover !== 're'
+  const done = useStore(tsStore)
+  const mark = (id: string, d: Done) => tsStore.set(x => ({ ...x, [id]: d }))
   const approved84 = ctx.flags.timesheetApproved
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(openTs ? 'TS-0084' : null)
 
-  const rows = TS.map(t => (t.id === 'TS-0084' && approved84 ? { ...t, status: 'approved' as const } : t))
+  const rows: Ts[] = TS.map(t => {
+    const d = t.id === 'TS-0084' && approved84 ? 'approved' : done[t.id]
+    return d === 'approved' ? { ...t, status: 'approved' as const } : d === 'rejected' || d === 'correction' ? { ...t, status: 'rejected' as Ts['status'], label: d === 'correction' ? 'Correction asked' : 'Rejected' } : d === 'checked' ? { ...t, label: 'Checked · with approver' } : t
+  })
   const test: Record<F, (t: Ts) => boolean> = { all: () => true, pending: t => t.status === 'pending', disputed: t => t.status === 'conflict', missing: t => t.status === 'overdue', approved: t => t.status === 'approved' }
   const shown = rows.filter(test[filter]).filter(t => !q || (t.id + t.op + t.asset + t.customer).toLowerCase().includes(q.toLowerCase()))
   const cur = rows.find(t => t.id === open)
@@ -34,11 +45,11 @@ export default function R12Timesheets(props: Props) {
         <Card pad={false}>
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-6 sm:pb-4">
             <CountChips<F> value={filter} onChange={setFilter} items={[
-              { value: 'pending', label: 'Awaiting approval', count: rows.filter(test.pending).length + 24, tone: 'warn' },
+              { value: 'pending', label: 'Awaiting approval', count: rows.filter(test.pending).length + 25, tone: 'warn' },
               { value: 'disputed', label: 'Disputed', count: rows.filter(test.disputed).length, tone: 'alert' },
               { value: 'missing', label: 'Missing', count: rows.filter(test.missing).length, tone: 'alert' },
               { value: 'approved', label: 'Approved this week', count: rows.filter(test.approved).length + 41 },
-              { value: 'all', label: 'All', count: rows.length + 65 },
+              { value: 'all', label: 'All', count: rows.length + 66 },
             ]} />
             <SearchBox value={q} onChange={setQ} placeholder="TS no., operator, asset" className="w-full sm:ms-auto sm:w-56" />
           </div>
@@ -72,12 +83,12 @@ export default function R12Timesheets(props: Props) {
         title={cur ? `${cur.id} · ${cur.asset}` : ''}
         sub={cur ? `${cur.op} · ${cur.customer} · ${cur.date}` : ''}
         footer={cur && cur.status === 'pending' ? (re ? (
-          <Button variant="primary" icon={<Forward className="h-4 w-4" />} onClick={() => { setOpen(null); ctx.toast(`${cur.id} checked and forwarded to Salim Al Harthy.`) }}>Mark checked · forward</Button>
+          <Button variant="primary" icon={<Forward className="h-4 w-4" />} onClick={() => { mark(cur.id, 'checked'); setOpen(null); ctx.toast(`${cur.id} checked and forwarded to Salim Al Harthy.`) }}>Mark checked · forward</Button>
         ) : (
           <>
-            <Button icon={<MessageSquareWarning className="h-4 w-4" />} onClick={() => { setOpen(null); ctx.toast(`Correction requested — ${cur.op} sees it in Pending submissions.`, 'info') }}>Request correction</Button>
-            <Button variant="danger" onClick={() => { setOpen(null); ctx.toast(`${cur.id} returned to ${cur.op} with your reason.`, 'warn') }}>Reject</Button>
-            <Button variant="primary" icon={<Lock className="h-4 w-4" />} onClick={() => { if (cur.id === 'TS-0084') ctx.setFlag('timesheetApproved', true); setOpen(null); ctx.toast(`${cur.id} approved and locked. ${cur.hours} h sent to the Finance billing queue.`) }}>Approve · lock & send {cur.hours} h</Button>
+            <Button icon={<MessageSquareWarning className="h-4 w-4" />} onClick={() => { mark(cur.id, 'correction'); setOpen(null); ctx.toast(`Correction requested — ${cur.op} sees it in Pending submissions.`, 'info') }}>Request correction</Button>
+            <Button variant="danger" onClick={() => { mark(cur.id, 'rejected'); setOpen(null); ctx.toast(`${cur.id} returned to ${cur.op} with your reason.`, 'warn') }}>Reject</Button>
+            <Button variant="primary" icon={<Lock className="h-4 w-4" />} onClick={() => { if (cur.id === 'TS-0084') ctx.setFlag('timesheetApproved', true); mark(cur.id, 'approved'); setOpen(null); ctx.toast(`${cur.id} approved and locked. ${cur.hours} h sent to the Finance billing queue.`) }}>Approve · lock & send {cur.hours} h</Button>
           </>
         )) : cur?.status === 'conflict' ? <Button variant="primary" onClick={() => ctx.navigate('R01')}>Resolve on dashboard</Button> : undefined}
       >

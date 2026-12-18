@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import { Info, Lock, TriangleAlert } from 'lucide-react'
 import { Button, Field, inputCls, Modal, Pill, Segmented } from './ui'
 import { type Role } from './context'
-import { createStore, useStore } from './store'
+import { createStore, useStore, nextNo } from './store'
 import { useSettings } from './settings'
 
 export type PersonRole = Role
@@ -21,11 +21,11 @@ export type Person = {
 
 export const ROLE_NAMES: Record<PersonRole, string> = {
   gm: 'GM / Director', rm: 'Rental Manager', re: 'Rental Executive', wm: 'Workshop Manager', ps: 'Purchase / Store',
-  fm: 'Finance Manager', admin: 'Administrator', op: 'Operator', mech: 'Mechanic',
+  fm: 'Finance Manager', admin: 'Administrator', op: 'Operator', mech: 'Mechanic', aud: 'Auditor (read-only)',
 }
 /** Approval limits come from the role (Admin → Approval rules), never typed per user here. */
 export const ROLE_LIMIT: Record<PersonRole, string> = {
-  gm: 'OMR 50,000.000', rm: 'Rate −10%', re: '—', wm: 'OMR 200.000', ps: 'OMR 200.000', fm: 'OMR 250.000', admin: '—', op: '—', mech: '—',
+  gm: 'OMR 50,000.000', rm: 'Rate −10%', re: '—', wm: 'OMR 200.000', ps: 'OMR 200.000', fm: 'OMR 250.000', admin: '—', op: '—', mech: '—', aud: '—',
 }
 export const FIELD_ROLES: PersonRole[] = ['op', 'mech']
 export const CERTS = ['Excavator', 'Backhoe', 'Mobile crane', 'Road roller', 'Forklift', 'Tar machine']
@@ -53,12 +53,12 @@ const INITIAL: Person[] = [
   P({ id: 'U-013', key: 'anil', name: 'Anil', role: 'mech', title: 'Senior mechanic', company: HE, branch: 'Sohar', email: '', phone: '+968 9233 5520', status: 'active', last: 'Today 06:30', open: 2, trades: ['Hydraulics', 'Engines'], grade: 'Senior' }),
   P({ id: 'U-014', key: 'faisal', name: 'Faisal', role: 'mech', title: 'Senior mechanic', company: HE, branch: 'Sohar', email: '', phone: '+968 9233 5521', status: 'active', last: 'Today 06:41', open: 2, trades: ['Cranes', 'Electrical'], grade: 'Senior' }),
   P({ id: 'U-015', key: 'joseph', name: 'Joseph', role: 'mech', company: HE, branch: 'Sohar', email: '', phone: '+968 9233 5522', status: 'active', last: 'Yesterday 18:10', open: 2, trades: ['Undercarriage', 'Engines'], grade: 'Mechanic' }),
+  P({ id: 'U-090', key: 'khamis', name: 'Khamis Al Farsi', role: 'aud', title: 'External auditor', company: HE, branch: '—', email: 'khamis@auditfirm.om', phone: '+968 9900 1090', status: 'active', last: '15 Jan 2027', open: 0 }),
 ]
 
-export const peopleStore = createStore<Person[]>(INITIAL)
+export const peopleStore = createStore<Person[]>(INITIAL, 'people')
 export const usePeople = () => useStore(peopleStore)
-let seq = 16
-const nextId = () => `U-0${seq++}`
+const nextId = () => nextNo('U', 16, 3)
 
 /** Can the signed-in role add or edit this kind of user? Decided by Policy settings → Users & access. */
 export function canManage(by: Role | null, target: PersonRole, creators: 'admin' | 'managers') {

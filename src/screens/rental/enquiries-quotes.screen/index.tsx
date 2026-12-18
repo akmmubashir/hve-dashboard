@@ -7,6 +7,7 @@ import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { EXEC_COLOR } from '../../../shared/affa/rentalData'
 import { FORMAL, quoteTotals, STAGE_LABEL } from '../../../shared/affa/formalKit'
+import { useEnquiries } from '../../../shared/affa/enquiries'
 import type { FormalStage } from '../../../shared/affa/context'
 
 type Props = Partial<typeof args>
@@ -20,8 +21,9 @@ export default function R05EnquiriesQuotes(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<Enq | null>(null)
+  const created = useEnquiries()
   const formal = formalRow(ctx.flags.formalStage, ctx.flags.formalDiscount)
-  const rows = [...(formal ? [formal] : []), ...ENQ].filter(e => !re || e.exec === 'Ahmed Al Balushi')
+  const rows = [...(formal ? [formal] : []), ...(created as Enq[]), ...ENQ].filter(e => !re || e.exec === 'Ahmed Al Balushi')
   const shown = rows.filter(e => filter === 'all' || (filter === 'overdue' ? e.overdue : e.stage === filter)).filter(e => !q || (e.id + e.customer + e.need).toLowerCase().includes(q.toLowerCase()))
   const count = (s: F) => rows.filter(e => (s === 'overdue' ? e.overdue : e.stage === s)).length
 

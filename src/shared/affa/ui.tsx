@@ -54,6 +54,7 @@ export function Button({ variant = 'secondary', size = 'md', icon, className = '
   const s = { sm: 'h-8 px-3 text-[12px]', md: 'h-10 px-4 text-[14px]', lg: 'h-12 px-5 text-[15px]' }[size]
   return (
     <button
+      data-variant={variant}
       {...rest}
       className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${v} ${s} ${className}`}
     >
@@ -145,12 +146,13 @@ export function KpiCard({ tint = 'primary', icon, label, value, basis, delta, de
   const t = KPI_TINT[tint]
   return (
     <button
+      disabled={!onClick}
       onClick={onClick}
-      className={`group flex min-w-0 flex-col rounded-[16px] border border-line ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
+      className={`group flex min-w-0 flex-col rounded-[16px] border border-line ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className={`grid h-10 w-10 place-items-center rounded-full ${t.chip} shadow-sm`}>{icon}</span>
-        <ChevronRight className="h-4 w-4 text-faint opacity-0 transition-opacity group-hover:opacity-100 rtl:rotate-180" />
+        {onClick && <ChevronRight className="h-4 w-4 text-faint opacity-0 transition-opacity group-hover:opacity-100 rtl:rotate-180" />}
       </div>
       <p className="mt-3 text-[12px] font-medium text-muted">{label}</p>
       <p className="tabular mt-1 truncate text-[24px] font-semibold leading-8 text-ink">{value}</p>

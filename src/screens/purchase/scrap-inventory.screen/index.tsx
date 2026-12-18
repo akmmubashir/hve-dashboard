@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, KpiCard, Pill, Status, StateGate, Button, Segmented, Breadcrumbs, Thumb } from '../../../shared/affa/ui'
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { omr, IMG } from '../../../shared/affa/data'
 import { RepairablePartModal } from '../../../shared/affa/workshopFlows'
 
@@ -18,7 +19,7 @@ export default function S02Scrap(props: Props) {
   const [sel, setSel] = useState('SCP-00084')
   const [classed, setClassed] = useState<Record<string, 'Scrap' | 'Reusable' | 'Repairable'>>({})
   const [repair, setRepair] = useState<Item | null>(null)
-  const [routed, setRouted] = useState<Record<string, string>>({})
+  const [routed, setRouted] = useSaved<Record<string, string>>('scrapRoute', {})
   // Hired-in machine beyond repair: the owner decides, never AFFA alone.
   const [owner, setOwner] = useState<'none' | 'asked' | 'return' | 'replace'>('none')
   const rows = ITEMS.map(i => {

@@ -5,8 +5,13 @@ import { Ban, BadgeCheck, CircleCheck, Info, TriangleAlert } from 'lucide-react'
 import { Button, Field, inputCls, Modal, Pill, Segmented, Thumb } from './ui'
 import { useAffa, formalAtLeast } from './context'
 import { omr, IMG } from './data'
+import { createStore } from './store'
+import { useSettings } from './settings'
 
 export type Amendment = { v: string; title: string; eff: string; by: string; status: string; before: string; after: string }
+
+/** Amendments sent from R19, newest first; `req` is the approval they wait for. */
+export const amendStore = createStore<(Amendment & { req: string })[]>([], 'amendments')
 
 type Line = { id: string; name: string; rate: number; img: string }
 export const CONTRACT_LINES: Line[] = [
@@ -148,7 +153,7 @@ export function ExtendModal({ onClose, onSubmit }: { onClose: () => void; onSubm
 /** Cancel a delivered line early. Charges follow Policy settings: return transport + 1 day after delivery. */
 export function CancelModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (a: Amendment, msg: string) => void }) {
   const [line, setLine] = useState('RR-007')
-  const [settle, setSettle] = useState<'invoice' | 'advance'>('advance')
+  const [settle, setSettle] = useState<'invoice' | 'advance'>(useSettings().cancelAfter === 'bill' ? 'invoice' : 'advance')
   const l = CONTRACT_LINES.find(x => x.id === line)!
   const day = Math.round((l.rate / 26) * 1000) / 1000
   const charge = 60 + day
@@ -188,7 +193,7 @@ export function CancelModal({ onClose, onSubmit }: { onClose: () => void; onSubm
 export function EarlyReturnModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (a: Amendment, msg: string) => void }) {
   const [line, setLine] = useState('RR-007')
   const [day, setDay] = useState<'22' | '25'>('22')
-  const [term, setTerm] = useState<'prorata' | 'fixed'>('prorata')
+  const [term, setTerm] = useState<'prorata' | 'fixed'>(useSettings().earlyReturn === 'fixed' ? 'fixed' : 'prorata')
   const l = CONTRACT_LINES.find(x => x.id === line)!
   const daily = l.rate / 31
   const billedDays = Number(day)

@@ -5,8 +5,13 @@ import { Card, KpiCard, Pill, Status, StateGate, Button, Segmented, Avatar, Brea
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { reqStore, RestockModal, EmergencyModal, type PReq as Req } from '../../../shared/affa/stockForms'
+import { useStore, createStore } from '../../../shared/affa/store'
+import { useApprovals } from '../../../shared/affa/approvals'
+import { useSettings } from '../../../shared/affa/settings'
 
 type Props = Partial<typeof args>
+const reqApproved = createStore<string[]>([], 'reqApproved')
 type F = 'open' | 'blocking' | 'pending' | 'ordered' | 'all'
 
 export default function P02Requisitions(props: Props) {
@@ -15,8 +20,13 @@ export default function P02Requisitions(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<string>('RQ-0139')
-  const [approved, setApproved] = useState<string[]>([])
-  const rows = [...(ctx.flags.partRequested ? [NEW_REQ] : []), ...REQS].map(r => (approved.includes(r.id) ? { ...r, s: 'approved', sl: 'Approved · to quote' } : r))
+  const approved = useStore(reqApproved)
+  const st = useSettings()
+  const apr = useApprovals()
+  const [modal, setModal] = useState<'restock' | 'emergency' | null>(null)
+  // Emergency purchases follow their own approval request.
+  const mine: Req[] = useStore(reqStore).map(r => { const a = r.req && apr.find(x => x.id === r.req); return a ? { ...r, s: a.status === 'waiting' ? 'pending' : a.status === 'approved' ? 'received' : 'rejected', sl: a.status === 'waiting' ? 'Waiting · emergency' : a.status === 'approved' ? 'Approved · buy today' : 'Not approved' } : r })
+  const rows: Req[] = [...mine, ...(ctx.flags.partRequested ? [NEW_REQ] : []), ...REQS].map(r => (approved.includes(r.id) ? { ...r, s: 'approved', sl: 'Approved · to quote' } : r))
   const isOpen = (r: Req) => r.s === 'pending' || r.s === 'approved'
   const match = (r: Req) => filter === 'all' || (filter === 'open' && isOpen(r)) || (filter === 'blocking' && r.block && isOpen(r)) || (filter === 'pending' && r.s === 'pending') || (filter === 'ordered' && r.s === 'received')
   const shown = rows.filter(match).filter(r => !q || (r.id + r.part + r.job).toLowerCase().includes(q.toLowerCase()))
@@ -29,14 +39,14 @@ export default function P02Requisitions(props: Props) {
         crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Requisitions' }]} />}
         title="Requisitions"
         sub="Every request is tied to a job card or a restock — parts blocking a contract are bought first"
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('Bulk restock requisition opens — not linked to a job.', 'info')}>Restock requisition</Button>}
+        actions={<><Button icon={<Flame className="h-4 w-4" />} onClick={() => setModal('emergency')}>Emergency purchase</Button><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setModal('restock')}>Restock requisition</Button></>}
       />
       <ContextBar items={[{ label: 'Store', value: 'Sohar main + Yard B' }, { label: 'Period', value: 'Jan 2027' }]} />
       <StateGate state={state} emptyTitle="No requisitions" emptyText="Mechanics raise requisitions from a job card when a part is out of stock.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <KpiCard tint="workshop" icon={<FileSearch className="h-5 w-5" />} label="Open" value={count('open')} basis="Pending approval or to quote" onClick={() => setFilter('open')} />
           <KpiCard tint="alert" icon={<Flame className="h-5 w-5" />} label="Blocks a contract" value={count('blocking')} basis="Buy today" onClick={() => setFilter('blocking')} />
-          <KpiCard tint="primary" icon={<Clock className="h-5 w-5" />} label="Awaiting approval" value={count('pending')} basis="Branch approval over OMR 200.000" onClick={() => setFilter('pending')} />
+          <KpiCard tint="primary" icon={<Clock className="h-5 w-5" />} label="Awaiting approval" value={count('pending')} basis={`Emergency limit ${omr(st.emergencyLimit)}`} onClick={() => setFilter('pending')} />
           <KpiCard tint="finance" icon={<ShoppingCart className="h-5 w-5" />} label="Converted to PO" value={count('ordered')} basis="This month" onClick={() => setFilter('ordered')} />
         </div>
 
@@ -75,7 +85,8 @@ export default function P02Requisitions(props: Props) {
                 {[['Part no.', d.no], ['For', d.job], ['Quantity', d.qty], ['Estimated value', omr(d.est)], ['Reason', d.reason]].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
               </dl>
               <div className="mt-5 space-y-2">
-                {d.s === 'pending' && <Button variant="primary" className="w-full" icon={<CheckCheck className="h-4 w-4" />} onClick={() => { setApproved(a => [...a, d.id]); ctx.toast(`${d.id} approved — request quotes from suppliers next.`) }}>Approve requisition</Button>}
+                {d.s === 'pending' && d.req && <p className="rounded-[12px] bg-workshop-tint px-3 py-2.5 text-[13px] text-workshop-ink">{d.req} is waiting for approval.</p>}
+                {d.s === 'pending' && !d.req && <Button variant="primary" className="w-full" icon={<CheckCheck className="h-4 w-4" />} onClick={() => { reqApproved.set(a => [...a, d.id]); ctx.toast(`${d.id} approved — request quotes from suppliers next.`) }}>Approve requisition</Button>}
                 {d.s === 'approved' && <Button variant="primary" className="w-full" onClick={() => ctx.navigate('P04', { focus: d.id })}>Compare quotes</Button>}
                 {d.po && <Button className="w-full" onClick={() => ctx.navigate('P06', { focus: d.po })}>Open {d.po}</Button>}
                 <Button variant="ghost" className="w-full" onClick={() => ctx.navigate('ST01', { focus: d.no })}>Check stock in other stores</Button>
@@ -84,6 +95,8 @@ export default function P02Requisitions(props: Props) {
           )}
         </div>
       </StateGate>
+      {modal === 'restock' && <RestockModal onClose={() => setModal(null)} onDone={m => { setModal(null); ctx.toast(m) }} />}
+      {modal === 'emergency' && <EmergencyModal onClose={() => setModal(null)} onDone={m => { setModal(null); ctx.toast(m, 'info') }} />}
     </Shell>
   )
 }
@@ -97,8 +110,6 @@ export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'empty', 'error', 'denied'] },
   filter: { control: 'select', options: ['open', 'blocking', 'pending', 'ordered', 'all'] },
 }
-
-type Req = { id: string; part: string; no: string; job: string; who: string; qty: string; urg: string; block: boolean; s: string; sl?: string; est: number; reason: string; po?: string; isNew?: boolean }
 
 const LABEL: Record<F, string> = { open: 'Open', blocking: 'Blocks a contract', pending: 'Awaiting approval', ordered: 'Converted to PO', all: 'All' }
 

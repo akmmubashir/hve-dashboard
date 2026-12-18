@@ -116,7 +116,7 @@ export default function R18ContractBuilder(props: Props) {
                           {UNITS[l.id].map(u => {
                             const sel = unit[l.id] === u.id
                             return (
-                              <button key={u.id} disabled={stage === 'allocated'} onClick={() => setUnit(x => ({ ...x, [l.id]: u.id }))} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${sel ? (u.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-[#FCA5A5] bg-alert-tint/60') : 'border-line hover:bg-page'} disabled:cursor-default`}>
+                              <button key={u.id} disabled={stage === 'allocated'} onClick={() => { setUnit(x => ({ ...x, [l.id]: u.id })); setAllocErr(e => e.filter(y => y !== `${l.id}-unit`)) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${sel ? (u.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-[#FCA5A5] bg-alert-tint/60') : 'border-line hover:bg-page'} disabled:cursor-default`}>
                                 <Thumb src={u.img} size={40} />
                                 <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{u.id} · {u.name}</span><span className="block text-[12px] text-muted">{u.meta}</span></span>
                                 {u.suggested && <Pill tone="indigo" icon={<BadgeCheck className="h-3 w-3" />}>Suggested</Pill>}
@@ -129,7 +129,7 @@ export default function R18ContractBuilder(props: Props) {
                         {allocErr.includes(`${l.id}-op`) && <p className="mb-2 text-[12px] font-medium text-alert">Pick an available, certified operator.</p>}
                         <div className="grid gap-2 sm:grid-cols-2">
                           {OPS[l.id].map(o => (
-                            <button key={o.who} disabled={!o.ok || stage === 'allocated'} onClick={() => setOp(x => ({ ...x, [l.id]: o.who }))} className={`flex items-center gap-2.5 rounded-[12px] border p-2.5 text-start text-[13px] ${op[l.id] === o.who ? 'border-primary bg-primary-tint/50' : 'border-line'} disabled:cursor-not-allowed ${o.ok ? '' : 'opacity-60'}`}>
+                            <button key={o.who} disabled={!o.ok || stage === 'allocated'} onClick={() => { setOp(x => ({ ...x, [l.id]: o.who })); setAllocErr(e => e.filter(y => y !== `${l.id}-op`)) }} className={`flex items-center gap-2.5 rounded-[12px] border p-2.5 text-start text-[13px] ${op[l.id] === o.who ? 'border-primary bg-primary-tint/50' : 'border-line'} disabled:cursor-not-allowed ${o.ok ? '' : 'opacity-60'}`}>
                               <Avatar name={o.name} color={OP_COLOR[o.who]} size={28} />
                               <span className="min-w-0 flex-1"><span className="block font-medium">{o.name}</span><span className="block text-[12px] text-muted">{o.note}</span></span>
                               {o.ok ? <HardHat className="h-4 w-4 text-finance" /> : <Ban className="h-4 w-4 text-alert" />}

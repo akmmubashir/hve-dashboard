@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Pencil, Upload, Clock3, X, CloudOff, GitMerge, RefreshCw, CircleCheck, Wrench } from 'lucide-react'
-import { MobileShell, MCard, useMobile } from '../../../shared/affa/mobile'
+import { MobileShell, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
 
 type Props = Partial<typeof args>
 
@@ -20,7 +20,11 @@ export default function M06Pending(props: Props) {
   const { empty } = { ...args, ...props }
   const m = useMobile()
   const [retrying, setRetrying] = useState(false)
-  const items: Item[] = [
+  const a = assignmentOf(m.me)
+  const items: Item[] = !a ? [] : m.me && m.me.name !== 'Sunil Thomas' ? [
+    ...(m.submitted.issue ? [{ id: a.job, title: `Issue report · ${a.asset}`, when: 'Today 10:48 · server confirmed', s: 'uploaded' as const }] : []),
+    ...(m.submitted.ts ? [{ id: a.ts, title: 'Timesheet 19 Jan', when: 'Today · server confirmed', s: 'awaiting' as const }] : []),
+  ] : [
     ...(m.submitted.issue ? [{ id: 'JOB-0093', title: 'Issue report · JCB-031 hydraulic hose', when: 'Today 10:48 · server confirmed', s: 'uploaded' as const }] : []),
     { id: 'TS-0084', title: 'Timesheet 19 Jan · 9.5 h', when: m.online ? '19 Jan 18:40 · server confirmed' : 'Saved offline 19 Jan 17:12 · local M-7731', s: m.online ? 'awaiting' : 'unsynced' },
     { id: 'TS-0080', title: 'Timesheet 16 Jan · 10.0 h', when: 'Rejected by Salim Al Harthy · 17 Jan', s: 'rejected', note: 'Meter end photo is blurred — retake from the 16 Jan photo roll or add a note.' },
@@ -31,7 +35,7 @@ export default function M06Pending(props: Props) {
 
   return (
     <MobileShell back title="My submissions" sub="Nothing shows as sent until the server confirms">
-      {empty ? (
+      {empty || items.length === 0 ? (
         <MCard className="py-10 text-center"><CircleCheck className="mx-auto h-12 w-12 text-finance" /><p className="mt-3 text-[18px] font-bold">All caught up</p><p className="text-[15px] text-muted">No drafts or pending items.</p></MCard>
       ) : (
         <>

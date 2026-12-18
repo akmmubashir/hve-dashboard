@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { Camera, Send, ShieldAlert, ShieldCheck, CircleCheck, Phone, Plus, CloudOff } from 'lucide-react'
-import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
+import { MobileShell, BigButton, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
 import { IMG } from '../../../shared/affa/data'
-import { sendFieldEvent } from '../../../shared/affa/fieldBridge'
+import { submitReport } from '../../../shared/affa/outbox'
 
 type Props = Partial<typeof args>
 
@@ -12,17 +12,20 @@ export default function M04ReportIssue(props: Props) {
   const { sent: sentArg } = { ...args, ...props }
   const m = useMobile()
   const ar = m.lang === 'ar'
-  const [faults, setFaults] = useState<string[]>(['Oil / hydraulic leak'])
-  const [photos, setPhotos] = useState(1)
-  const [safe, setSafe] = useState<'safe' | 'unsafe' | null>('unsafe')
+  const a = assignmentOf(m.me)!
+  const [note, setNote] = useState('')
+  const [job, setJob] = useState(a.job)
+  const [faults, setFaults] = useState<string[]>([])
+  const [photos, setPhotos] = useState(0)
+  const [safe, setSafe] = useState<'safe' | 'unsafe' | null>(null)
   const [sent, setSent] = useState(sentArg)
 
   if (sent) {
     return (
-      <MobileShell back title={m.online ? (ar ? 'تم إرسال البلاغ' : 'Issue sent') : (ar ? 'محفوظ على الهاتف' : 'Saved on this phone')} sub="JCB-031 · 20 Jan 10:48">
+      <MobileShell back title={m.online ? (ar ? 'تم إرسال البلاغ' : 'Issue sent') : (ar ? 'محفوظ على الهاتف' : 'Saved on this phone')} sub={`${a.asset} · 20 Jan 10:48`}>
         <MCard className="text-center">
           {m.online ? <CircleCheck className="mx-auto h-14 w-14 text-finance" /> : <CloudOff className="mx-auto h-14 w-14 text-workshop" />}
-          <p className="mt-3 text-[22px] font-bold">{m.online ? (ar ? 'استلمته الورشة — JOB-0093' : 'Received by Workshop — JOB-0093') : (ar ? 'لم يُستلم بعد' : 'Not received yet')}</p>
+          <p className="mt-3 text-[22px] font-bold">{m.online ? (ar ? `استلمته الورشة — ${job}` : `Received by Workshop · ${job}`) : (ar ? 'لم يُستلم بعد' : 'Not received yet')}</p>
           <p className="mt-1 text-[16px] text-muted">{m.online ? 'Rajesh Kumar and Salim Al Harthy are notified.' : 'Local ID M-7740 · 10:48. It sends by itself when signal returns. Call the workshop now if the machine is unsafe.'} {safe === 'unsafe' ? 'Machine is marked Unsafe: stop work and wait for the workshop. Do not try to repair it.' : 'Keep working; the workshop will inspect.'}</p>
         </MCard>
         <div className="mt-4 space-y-3">
@@ -34,8 +37,11 @@ export default function M04ReportIssue(props: Props) {
   }
 
   return (
-    <MobileShell back title={ar ? 'الإبلاغ عن مشكلة' : 'Report issue'} sub="JCB-031 · Sohar Port Expansion · 10:46"
-      footer={<BigButton tone="danger" disabled={!faults.length || !safe || !photos} icon={<Send className="h-5 w-5" />} onClick={() => { m.mark('issue'); sendFieldEvent({ kind: 'issue', id: 'JOB-0093', asset: 'JCB-031', faults, unsafe: safe === 'unsafe', offline: !m.online }); setSent(true) }}>{ar ? 'إرسال إلى الورشة' : 'Send to workshop'}</BigButton>}>
+    <MobileShell back title={ar ? 'الإبلاغ عن مشكلة' : 'Report issue'} sub={`${a.asset} · ${a.site} · 10:46`}
+      footer={<BigButton tone="danger" disabled={!faults.length || !safe || !photos} icon={<Send className="h-5 w-5" />} onClick={() => {
+        const id = submitReport({ kind: 'issue', job: a.job, asset: a.asset, faults, note, unsafe: safe === 'unsafe', by: m.me?.name ?? 'Sunil Thomas' }, m.online)
+        if (id) setJob(id)
+        m.mark('issue'); setSent(true) }}>{ar ? 'إرسال إلى الورشة' : 'Send to workshop'}</BigButton>}>
       <MCard>
         <p className="text-[14px] font-semibold text-muted">What is wrong? <span className="text-alert">*</span></p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -65,7 +71,7 @@ export default function M04ReportIssue(props: Props) {
 
       <MCard className="mt-4">
         <p className="text-[14px] font-semibold text-muted">Notes (optional)</p>
-        <textarea defaultValue="Hose near the boom leaking oil, pressure low when lifting." className="mt-2 h-24 w-full rounded-[12px] border-2 border-line p-3 text-[16px] outline-none focus:border-primary" />
+        <textarea value={note} onChange={e => setNote(e.target.value)} className="mt-2 h-24 w-full rounded-[12px] border-2 border-line p-3 text-[16px] outline-none focus:border-primary" />
       </MCard>
     </MobileShell>
   )

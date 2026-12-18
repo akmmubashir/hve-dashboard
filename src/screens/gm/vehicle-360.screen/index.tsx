@@ -1,8 +1,13 @@
 import React, { useState } from 'react'
-import { TrendingUp, Wallet, PiggyBank, Percent, CalendarX, Wrench, Recycle, Info, ChevronRight, FileCheck2, ShieldAlert, Gauge, MapPin, HardHat, ClipboardCheck, Scale } from 'lucide-react'
+import { TrendingUp, Wallet, PiggyBank, Percent, CalendarX, Wrench, Recycle, Info, ChevronRight, FileCheck2, ShieldAlert, Gauge, MapPin, HardHat, ClipboardCheck, Scale, Pencil } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, Button, Status, Pill, Avatar, Tabs, StateGate, Breadcrumbs, Imported } from '../../../shared/affa/ui'
-import { useAffa } from '../../../shared/affa/context'
+import { useVehicles, vehicleStore, upsert, VehicleFormModal, type Vehicle } from '../../../shared/affa/registry'
+import { logAudit } from '../../../shared/affa/auditLog'
+import { reviewReasons } from '../../workshop/fleet-health.screen'
+import { useSettings } from '../../../shared/affa/settings'
+import { ORDER_ROWS } from '../../../shared/affa/rentalData'
+import { canOpen, useAffa, asker } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -11,15 +16,22 @@ const TABS = ['Overview', 'Financial performance', 'Rental history', 'Maintenanc
 export default function V01Vehicle(props: Props) {
   const { state, asset: assetArg } = { ...args, ...props }
   const ctx = useAffa()
-  const id = (ctx.focus === 'CR-012' ? 'CR-012' : assetArg) as 'EX-024' | 'CR-012'
-  const v = V[id]
+  const st = useSettings()
+  const units = useVehicles()
+  const unit = units.find(u => u.id === ctx.focus) ?? units.find(u => u.id === assetArg) ?? units[0]
+  const id = unit.id
+  const v = id in V ? V[id as 'EX-024'] : generated(unit)
+  const [edit, setEdit] = useState(false)
+  const why = reviewReasons(unit, st)
+  const hired = unit.own === 'Hired-in'
+  const jobTo = (job: string) => ctx.navigate('W14', { focus: job })
   const [tab, setTab] = useState('Overview')
   const [depth, setDepth] = useState(-1)
-  const TRAIL = TRAILS[id]
+  const TRAIL = TRAILS[id as 'EX-024'] ?? []
 
   return (
     <Shell role="gm" active="fleet" context="AFFA Heavy Equipment LLC">
-      <PageHeader crumbs={<Breadcrumbs items={id === 'CR-012' ? [{ label: 'Overview', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G06') }, { label: 'Attention centre · loss alert' }, { label: id }] : [{ label: 'Fleet', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G06') }, { label: id }]} />} title="" />
+      <PageHeader crumbs={<Breadcrumbs items={id === 'CR-012' ? [{ label: 'Overview', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G06') }, { label: 'Attention centre · loss alert' }, { label: id }] : [{ label: 'Fleet', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G03') }, { label: id }]} />} title="" />
       <Card className="-mt-6 mb-6">
         <div className="flex flex-wrap gap-5">
           <img src={v.img} alt={v.name} className="h-32 w-44 rounded-[14px] object-cover" />
@@ -31,21 +43,23 @@ export default function V01Vehicle(props: Props) {
             </div>
           </div>
           <div className="flex flex-col gap-2">
-            {id === 'CR-012' ? <Button variant="primary" icon={<Scale className="h-4 w-4" />} onClick={() => ctx.toast('Replacement review scheduled 11:30 with Rajesh Kumar and Fatma Al Lawati. Management decides — age alone never does.', 'info')}>Start replacement review</Button> : <Button onClick={() => ctx.navigate('W14')}>Open JOB-0092</Button>}
+            {why.length > 0 && ctx.role !== 'aud' && <Button variant="primary" icon={<Scale className="h-4 w-4" />} onClick={() => ctx.navigate('W09', { focus: id })}>Replace or keep?</Button>}
+            {id === 'EX-024' && <Button onClick={() => ctx.navigate('W14')}>Open JOB-0092</Button>}
+            {['gm', 'rm', 'fm', 'admin'].includes(ctx.role ?? 'gm') && <Button icon={<Pencil className="h-4 w-4" />} onClick={() => setEdit(true)}>Edit details</Button>}
           </div>
         </div>
       </Card>
 
       <StateGate state={state}>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4 2xl:grid-cols-7">
-          <KpiCard tint="rental" icon={<TrendingUp className="h-5 w-5" />} label="Lifetime revenue" value={omr(v.rev)} basis={`${id === 'CR-012' ? '2016' : 'Mar 2022'} – Jan 2027 · Recognized`} onClick={() => setTab('Financial performance')} />
+          <KpiCard tint="rental" icon={<TrendingUp className="h-5 w-5" />} label="Lifetime revenue" value={omr(v.rev)} basis={`${hired ? 'Since hired in' : id === 'EX-024' ? 'Mar 2022 – Jan 2027' : `${unit.year} – Jan 2027`} · Recognized`} onClick={() => setTab('Financial performance')} />
           <KpiCard tint="workshop" icon={<Wallet className="h-5 w-5" />} label="Recognized cost" value={omr(v.cost)} basis="Lifetime · Recognized · incl. depreciation" onClick={() => setTab('Financial performance')} />
           <KpiCard tint={v.rev - v.cost < 0 ? 'alert' : 'finance'} icon={<PiggyBank className="h-5 w-5" />} label="Operating profit" value={omr(v.rev - v.cost)} basis={v.rev - v.cost < 0 ? 'Lifetime · Recognized loss, not a projection' : 'Lifetime · Recognized'} onClick={() => setTab('Financial performance')} />
-          <div title={`${(v.rev - v.cost).toLocaleString()} / ${v.inv.toLocaleString()} investment, not annualized`}>
+          {hired ? <KpiCard tint="fleet" icon={<Percent className="h-5 w-5" />} label="Hire-in margin" value={v.rev ? `${(((v.rev - v.cost) / v.rev) * 100).toFixed(1)}%` : '—'} basis="No investment, so no ROI" /> : <div title={`${(v.rev - v.cost).toLocaleString()} / ${v.inv.toLocaleString()} investment, not annualized`}>
             <KpiCard tint="fleet" icon={<Percent className="h-5 w-5" />} label="Accounting ROI" value={v.roi} basis={`${(v.rev - v.cost).toLocaleString()} / ${v.inv.toLocaleString()} investment, not annualized`} onClick={() => setTab('Financial performance')} />
-          </div>
+          </div>}
           <KpiCard tint="alert" icon={<CalendarX className="h-5 w-5" />} label="Downtime" value={`${v.down} days`} basis="Lifetime" onClick={() => setTab('Maintenance & health')} />
-          <KpiCard tint="workshop" icon={<Wrench className="h-5 w-5" />} label="Repairs" value={`${v.rep}`} basis={id === 'CR-012' ? '9 this year · 3 repeat' : '3 this year'} onClick={() => setTab('Maintenance & health')} />
+          <KpiCard tint="workshop" icon={<Wrench className="h-5 w-5" />} label="Repairs" value={`${v.rep}`} basis={`${unit.repairsYear} this year`} onClick={() => setTab('Maintenance & health')} />
           <KpiCard tint="neutral" icon={<Recycle className="h-5 w-5" />} label="Scrap components" value={`${v.scrap}`} basis="Removed & registered" onClick={() => setTab('Parts & scrap')} />
         </div>
 
@@ -69,15 +83,17 @@ export default function V01Vehicle(props: Props) {
               </Card>
 
               <Card>
-                <CardHeader title="Where the cost comes from" sub="Click a cost to trace it to the journal" />
+                <CardHeader title="Where the cost comes from" sub="Lines with an arrow open their source" />
                 <div className="space-y-1">
-                  {v.costs.map(c => (
-                    <button key={c[0]} onClick={() => c[2] && setDepth(0)} className={`flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-start text-[14px] ${c[2] ? 'hover:bg-page' : 'cursor-default'}`}>
+                  {v.costs.map(c => {
+                    const open = c[2] ? () => setDepth(0) : c[0] === 'Depreciation' && canOpen(ctx.role, 'F08') ? () => ctx.navigate('F08') : c[0].startsWith('Operator labour') && canOpen(ctx.role, 'R12') ? () => ctx.navigate('R12') : undefined
+                    return (
+                    <button key={c[0]} disabled={!open} onClick={open} className={`flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-start text-[14px] ${open ? 'hover:bg-page' : 'cursor-default'}`}>
                       <span className="min-w-0 flex-1">{c[0]}</span>
                       <span className="tabular font-medium">{omr(c[1] as number)}</span>
-                      {c[2] ? <ChevronRight className="h-4 w-4 text-primary rtl:rotate-180" /> : <span className="w-4" />}
+                      {open ? <ChevronRight className="h-4 w-4 text-primary rtl:rotate-180" /> : <span className="w-4" />}
                     </button>
-                  ))}
+                  ) })}
                 </div>
                 {depth >= 0 && (
                   <div className="mt-4 rounded-[14px] border border-[#C7D2FE] bg-primary-tint/40 p-4">
@@ -106,10 +122,11 @@ export default function V01Vehicle(props: Props) {
 
           {(tab === 'Overview' || tab === 'Maintenance & health') && (
             <Card className="mt-6">
-              <CardHeader title="Maintenance & health" sub={id === 'CR-012' ? 'Repeat fault: boom slew bearing (3× in 12 months)' : 'Next service in 250 h · last service 4,500 h'} />
+              <CardHeader title="Maintenance & health" sub={id === 'CR-012' ? 'Repeat fault: boom slew bearing (3× in 12 months)' : `Next service: ${unit.service.label}`} />
+              {v.jobs.length === 0 && <p className="text-[14px] text-muted">{unit.repairs ? `${unit.repairs} repairs recorded. None is open.` : 'No repairs recorded.'}</p>}
               <div className="grid gap-3 md:grid-cols-3">
                 {v.jobs.map(j => (
-                  <button key={j[0]} onClick={() => j[0] === 'JOB-0092' && ctx.navigate('W14')} className="rounded-[12px] border border-line p-3 text-start hover:bg-page">
+                  <button key={j[0]} onClick={() => jobTo(j[0])} className="rounded-[12px] border border-line p-3 text-start hover:bg-page">
                     <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{j[0]}</p><Status s={j[3]} /></div>
                     <p className="text-[13px]">{j[1]}</p><p className="text-[12px] text-muted">{j[2]}</p>
                   </button>
@@ -120,18 +137,19 @@ export default function V01Vehicle(props: Props) {
 
           {tab === 'Meter readings' && (
             <Card><CardHeader title="Meter readings" sub="Who entered each one" />
-              {[['18 Jan', '4,790 h', 'Mohammed Al Rashdi · photo'], ['11 Jan', '4,712 h', 'Mohammed Al Rashdi · photo'], ['01 Jan', '4,503 h', 'Ahmed Al Balushi · dispatch']].map(r => <div key={r[0]} className="flex gap-4 border-b border-line py-3 text-[14px] last:border-b-0"><Gauge className="h-4 w-4 text-muted" /><span className="w-16 text-muted">{r[0]}</span><span className="tabular w-20 font-semibold">{r[1]}</span><span className="text-muted">{r[2]}</span></div>)}
+              {(id === 'EX-024' ? [['18 Jan', '4,790 h', 'Mohammed Al Rashdi · photo'], ['11 Jan', '4,712 h', 'Mohammed Al Rashdi · photo'], ['01 Jan', '4,503 h', 'Ahmed Al Balushi · dispatch']] : [['18 Jan', `${unit.meter.toLocaleString('en-US')} ${unit.unit}`, 'Latest reading'], ['11 Jan', `${Math.max(0, unit.meter - 46).toLocaleString('en-US')} ${unit.unit}`, 'Weekly reading']].slice(0, unit.meter ? 2 : 1)).map(r => <div key={r[0]} className="flex gap-4 border-b border-line py-3 text-[14px] last:border-b-0"><Gauge className="h-4 w-4 text-muted" /><span className="w-16 text-muted">{r[0]}</span><span className="tabular w-20 font-semibold">{r[1]}</span><span className="text-muted">{r[2]}</span></div>)}
             </Card>
           )}
           {['Rental history', 'Parts & scrap', 'Documents', 'Timeline'].includes(tab) && (
             <Card><CardHeader title={tab} sub="Who entered each record is in its audit trail · imported records are labelled" />
               <ul className="divide-y divide-line text-[14px]">
-                {HISTORY[id][tab].map(r => <li key={r[0] + r[1]} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"><span className="w-28 shrink-0 text-muted">{r[0]}</span><span className="min-w-0 flex-1">{r[1]}</span>{r[2] && <Imported />}</li>)}
+                {(HISTORY[id as 'EX-024']?.[tab] ?? history(unit, tab)).map(r => <li key={r[0] + r[1]} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"><span className="w-28 shrink-0 text-muted">{r[0]}</span><span className="min-w-0 flex-1">{r[1]}</span>{r[2] && <Imported />}</li>)}
               </ul>
             </Card>
           )}
         </div>
       </StateGate>
+      {edit && <VehicleFormModal initial={unit} onClose={() => setEdit(false)} onSaved={(n, m) => { const me = asker(ctx.role); upsert(vehicleStore, n); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Edited vehicle', rec: n.id, diff: n.name }); setEdit(false); ctx.toast(m) }} />}
     </Shell>
   )
 }
@@ -143,7 +161,7 @@ export const args = {
 
 export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'nodata', 'error', 'denied'] },
-  asset: { control: 'radio', options: ['EX-024', 'CR-012'] },
+  asset: { control: 'select', options: ['EX-024', 'CR-012', 'EX-031', 'TM-003', 'RR-011'] },
 }
 
 const V = {
@@ -204,4 +222,35 @@ const HISTORY: Record<'EX-024' | 'CR-012', Record<string, Row[]>> = {
     'Documents': [['02 Feb 2027', 'Load test certificate — expires in 13 days'], ['2016', 'Purchase invoice', true]],
     'Timeline': [['11 Jan 2027', 'Moved to workshop · JOB-0086 · repeat fault'], ['08 Jan 2027', 'Flagged loss-making · Replacement review'], ['2016', 'Acquired · OMR 85,000.000 · AFFA Logistics & Cranes LLC', true]],
   },
+}
+
+const JOBS: Record<string, [string, string, string, string][]> = {
+  'FL-008': [['JOB-0088', 'Mast chain replacement', 'Sohar workshop · Bay 3', 'workshop']],
+  'RR-011': [['JOB-0097', 'Drum bearing', 'Workshop Muscat · open', 'workshop']],
+  'EX-019': [['JOB-0101', 'Engine stops under load', 'On-site · Al Amerat quarry', 'workshop']],
+}
+/** The same view for every other unit, worked out from its record in the fleet list. */
+function generated(u: Vehicle): (typeof V)['EX-024'] {
+  const part = (total: number, p: number) => Math.round((total * p) / 100) * 1
+  const split = (total: number, ps: number[]) => { const x = ps.map(p => part(total, p)); x[0] += total - x.reduce((a, b) => a + b, 0); return x }
+  const hired = u.own === 'Hired-in'
+  const rev = split(u.rev, [62, 28, 10]), cost = split(u.cost, [62, 28, 10])
+  const c = hired ? split(u.cost, [88, 8, 4]) : split(u.cost, [42, 24, 20, 8, 6])
+  const names = hired ? ['Owner’s rate', 'Transport & mobilization', 'Allocated overhead'] : ['Depreciation', 'Operator labour (allocated)', 'Repairs & parts', 'Transport & mobilization', 'Allocated overhead']
+  return {
+    name: u.name, img: u.img, status: <Status s={u.status} />,
+    meta: hired ? `Hired in from ${u.owner ?? 'its owner'} · ${u.branch} · model year ${u.year}` : `Owned · ${u.branch} · model year ${u.year} · ${u.value ? `${omr(u.value)} at cost` : 'cost not entered'}`,
+    chips: [u.where, `Serial ${u.serial || '—'}`, `Service: ${u.service.label}`, `Insurance: ${u.insurance}`],
+    rev: u.rev, cost: u.cost, inv: u.value, roi: u.value ? `${(((u.rev - u.cost) / u.value) * 100).toFixed(1).replace('-', '−')}%` : '—', down: u.down, rep: u.repairs, scrap: Math.round(u.repairs * 0.8),
+    src: (['Contract', 'Daily direct hire', 'Hourly direct hire'].map((n, i) => [n, rev[i], cost[i]]) as [string, number, number][]),
+    costs: names.map((n, i) => [n, c[i], false] as [string, number, boolean]), jobs: JOBS[u.id] ?? [],
+  }
+}
+function history(u: Vehicle, tab: string): Row[] {
+  const orders = ORDER_ROWS.filter(o => o.assets.includes(u.id))
+  const none: Row[] = [['—', 'Nothing recorded yet.']]
+  if (tab === 'Rental history') return orders.length ? orders.map(o => [o.start, `${o.id} · ${o.customer} · ${o.site}`] as Row) : none
+  if (tab === 'Documents') return [[u.insurance, 'Insurance policy expires'], [u.cert, 'Inspection certificate expires'], [`${u.year}`, 'Registration and purchase papers', true]]
+  if (tab === 'Timeline') return [...orders.map(o => [o.start, `Rented: ${o.id} · ${o.customer}`] as Row), [`${u.year}`, u.own === 'Owned' ? `Added to the fleet · ${omr(u.value)}` : 'Hired in', !u.isNew]]
+  return u.repairs ? [['2026', `${u.repairs} repairs in total; parts are listed on each job card`, true]] : none
 }

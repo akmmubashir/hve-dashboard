@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Sparkles, FilePlus2, Hourglass } from 'lucide-react'
 import { Card, Pill, Button, Avatar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, CountTabs, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
@@ -13,7 +14,7 @@ export default function F02Billing(props: Props) {
   const approved = ctx.flags.timesheetApproved
   const [f, setF] = useFilter(filter, ['all', 'ready', 'flagged', 'awaiting', 'schedule'])
   const [open, setOpen] = useState<Sheet | null>(null)
-  const [built, setBuilt] = useState<string[]>([])
+  const [built, setBuilt] = useSaved<string[]>('billed', [])
 
   const rows = SHEETS.map(s => s.id === 'TS-0084' && approved ? { ...s, group: 'ready' as const, flag: 'New · approved and locked by Salim Al Harthy', isNew: true } : s).filter(s => !built.includes(s.id))
   const by = (g: string) => rows.filter(r => r.group === g)

@@ -10,7 +10,7 @@ type Props = Partial<typeof args> & { onSignIn?: (role: Role) => void }
 export default function Login(props: Props) {
   const { state, email: emailArg } = { ...args, ...props }
   const ctx = useAffa()
-  const { ownWorkshop } = useSettings()
+  const { ownWorkshop, auditorRole } = useSettings()
   const ar = ctx.lang === 'ar'
   const [email, setEmail] = useState(emailArg)
   const [password, setPassword] = useState('••••••••••')
@@ -116,7 +116,7 @@ export default function Login(props: Props) {
           <p className="mt-1 max-w-xl text-[14px] text-muted">Prototype reviewers can open the app as any AFFA user. Each lands on their own home with their company scope and approval limits.</p>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {QUICK.filter(q => ownWorkshop || q.role !== 'mech').map(q => {
+            {QUICK.filter(q => (ownWorkshop || q.role !== 'mech') && (auditorRole || q.role !== 'aud')).map(q => {
               const label = ROLE_LABEL[q.role]
               return (
                 <button
@@ -168,4 +168,5 @@ const QUICK: { role: Role; who: string; email: string; lands: string; scope: str
   { role: 'admin', who: 'huda', email: 'huda.kindi@affa.om', lands: 'Users, approval rules and policy settings.', scope: 'Group administration' },
   { role: 'op', who: 'rashdi', email: 'm.rashdi@affa.om', lands: 'Assigned machine, today’s timesheet and QC checks.', scope: 'Heavy Equipment · Sohar' },
   { role: 'mech', who: 'anil', email: 'anil@affa.om', lands: 'Assigned jobs, parts requests and time on job.', scope: 'Heavy Equipment · Sohar' },
+  { role: 'aud', who: 'khamis', email: 'khamis@auditfirm.om', lands: 'Read-only books, reports and audit trail, one company at a time.', scope: 'Heavy Equipment LLC' },
 ]

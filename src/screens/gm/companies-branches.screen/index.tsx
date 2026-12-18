@@ -2,9 +2,12 @@ import React, { useState } from 'react'
 import { ChevronDown, FileText, Truck, AlarmClock, Wrench, Users, Building2, Plus, ShieldCheck } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
-import { Card, Button, Pill, Bar, StateGate, Avatar, Imported } from '../../../shared/affa/ui'
+import { Card, Button, Pill, Bar, StateGate, Avatar, Imported, Modal, Field, inputCls } from '../../../shared/affa/ui'
 import { THead, CountLink } from '../../../shared/affa/lists'
-import { useAffa, type ScreenKey, type NavOpts } from '../../../shared/affa/context'
+import { createStore, useStore } from '../../../shared/affa/store'
+import { usePeople } from '../../../shared/affa/people'
+import { logAudit } from '../../../shared/affa/auditLog'
+import { useAffa, asker, type ScreenKey, type NavOpts } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -113,17 +116,19 @@ export default function G02Companies(props: Props) {
 
 function Setup({ state }: { state: string }) {
   const ctx = useAffa()
+  const added = useStore(branchStore)
+  const [adding, setAdding] = useState(false)
   return (
     <Shell role="admin" active="companies" context="Group administration">
       <PageHeader
         title="Companies & branches"
         sub="Legal entities and the branches under them. Users, approval limits and policies are scoped to these."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.toast('New branch opens as a draft — it stays inactive until a manager and an approver are assigned.', 'info')}>Add branch</Button>}
+        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add branch</Button>}
       />
       <StateGate state={state} emptyTitle="No companies set up" emptyText="Add the first legal entity to start assigning users and branches.">
         <div className="space-y-6">
           {COMPANIES.map(co => {
-            const rows = BRANCHES.filter(b => b.co === co.name)
+            const rows = [...BRANCHES, ...added].filter(b => b.co === co.name)
             return (
               <Card key={co.name} pad={false}>
                 <div className="flex flex-wrap items-start justify-between gap-3 p-6 pb-4">
@@ -145,7 +150,7 @@ function Setup({ state }: { state: string }) {
                           <td className="px-5 text-end"><CountLink n={b.users} onClick={() => ctx.navigate('AD02', { focus: `branch:${b.name}` })} title={`Open ${b.users} users at ${b.name}`} /></td>
                           <td className="px-5 text-end"><CountLink n={b.units} onClick={() => ctx.navigate('G03', { focus: `branch:${b.name}` })} /></td>
                           <td className="tabular px-5 text-muted">{b.live}</td>
-                          <td className="px-5">{b.migrating ? <Pill tone="amber">Migration in progress</Pill> : <Pill tone="green">Live</Pill>}</td>
+                          <td className="px-5">{'draft' in b ? <Pill tone="grey">Opens {b.live}</Pill> : b.migrating ? <Pill tone="amber">Migration in progress</Pill> : <Pill tone="green">Live</Pill>}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -157,7 +162,28 @@ function Setup({ state }: { state: string }) {
           <p className="flex items-center gap-2 text-[12px] text-muted"><Users className="h-4 w-4" />A user scoped to a branch sees only that branch’s records. Moving a branch between companies is not allowed once it has posted transactions.</p>
         </div>
       </StateGate>
+      {adding && <BranchModal codes={[...BRANCHES, ...added].map(b => b.code)} onClose={() => setAdding(false)} onSave={b => { const me = asker(ctx.role); branchStore.set(x => [...x, b]); logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Added branch', rec: b.code, diff: `${b.name} · ${b.co}` }); setAdding(false); ctx.toast(`${b.name} added. It opens on ${b.live}; assign its users in Users & roles.`) }} />}
     </Shell>
+  )
+}
+
+type Branch = Omit<(typeof BRANCHES)[number], 'over'> & { draft: true }
+const branchStore = createStore<Branch[]>([], 'branches')
+function BranchModal({ codes, onClose, onSave }: { codes: string[]; onClose: () => void; onSave: (b: Branch) => void }) {
+  const managers = usePeople().filter(p => ['rm', 'gm'].includes(p.role) && p.status === 'active')
+  const [co, setCo] = useState(COMPANIES[0].name), [name, setName] = useState(''), [code, setCode] = useState(''), [manager, setManager] = useState(''), [live, setLive] = useState('2027-02-01'), [tried, setTried] = useState(false)
+  const e = { name: !name.trim() ? 'Enter the branch name.' : undefined, code: !/^[A-Z]{2}-[A-Z]{3}$/.test(code) ? 'Use the pattern HE-NZW.' : codes.includes(code) ? 'This code is already used.' : undefined, manager: manager ? undefined : 'Choose who approves for this branch.', live: live && live >= '2027-01-20' ? undefined : 'Choose today or later.' }
+  const save = () => { setTried(true); if (!Object.values(e).some(Boolean)) onSave({ co, name: name.trim(), code, manager, rev: 0, cost: 0, util: 0, ar: 0, units: 0, onRent: 0, contracts: 0, jobs: 0, overdueInv: 0, approvals: 0, users: 0, live: new Date(live).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), migrating: false, draft: true }) }
+  return (
+    <Modal open onClose={onClose} title="Add branch" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Add branch</Button></>}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2"><Field label="Company" required><select value={co} onChange={x => setCo(x.target.value)} className={inputCls}>{COMPANIES.map(c => <option key={c.name}>{c.name}</option>)}</select></Field></div>
+        <Field label="Branch name" required error={tried ? e.name : undefined}><input value={name} onChange={x => setName(x.target.value)} className={inputCls} /></Field>
+        <Field label="Code" required error={tried ? e.code : undefined}><input value={code} onChange={x => setCode(x.target.value.toUpperCase())} placeholder="HE-NZW" className={inputCls} /></Field>
+        <Field label="Branch manager" required error={tried ? e.manager : undefined}><select value={manager} onChange={x => setManager(x.target.value)} className={inputCls}><option value="">Choose…</option>{managers.map(p => <option key={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="Opens on" required error={tried ? e.live : undefined}><input type="date" min="2027-01-20" value={live} onChange={x => setLive(x.target.value)} className={inputCls} /></Field>
+      </div>
+    </Modal>
   )
 }
 

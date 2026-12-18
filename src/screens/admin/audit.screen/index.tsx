@@ -4,6 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Avatar, StateGate, Segmented, type Tone } from '../../../shared/affa/ui'
 import { THead, FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
+import { useAudit } from '../../../shared/affa/auditLog'
 
 type Props = Partial<typeof args>
 
@@ -11,6 +12,7 @@ export default function AD06Audit(props: Props) {
   const { state, kind: kindArg } = { ...args, ...props }
   const ctx = useAffa()
   const [kind, setKind] = useState<string>(ctx.focus?.startsWith('kind:') ? ctx.focus.slice(5) : kindArg)
+  const EVENTS = [...useAudit(), ...SAMPLE]
   const rows = EVENTS.filter(e => kind === 'all' || e.kind === kind)
 
   return (
@@ -53,7 +55,7 @@ const KINDS: { value: string; label: string; tone?: Tone }[] = [
   { value: 'all', label: 'All' }, { value: 'approval', label: 'Approvals' }, { value: 'change', label: 'Changes' }, { value: 'access', label: 'Access' }, { value: 'flag', label: 'Flagged' },
 ]
 
-const EVENTS = [
+const SAMPLE = [
   { when: '20 Jan 09:14', who: 'fatma', name: 'Fatma Al Lawati', kind: 'approval', action: 'Requested discount', rec: 'INV-2027-0298', diff: 'OMR 2,500.000 → 2,200.000 (pending GM)' },
   { when: '20 Jan 08:58', who: 'maryam', name: 'Maryam Al Zadjali', kind: 'flag', action: 'Tried to approve own PO', rec: 'PO-0219', diff: 'Blocked — routed to GM' },
   { when: '20 Jan 08:40', who: 'huda', name: 'Huda Al Kindi', kind: 'access', action: 'Signed in', rec: '—', diff: 'Muscat office · 2FA' },

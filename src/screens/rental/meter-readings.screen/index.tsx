@@ -4,9 +4,13 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, StateGate, Thumb, Field, inputCls } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
+import { useSettings, intervalText } from '../../../shared/affa/settings'
+import { createStore, useStore } from '../../../shared/affa/store'
 import { ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
+const readingStore = createStore<Record<string, { v: number; photo: boolean }>>({}, 'meters')
+const lastOf = (r: { last: string }) => Number(r.last.replace(/,/g, '').match(/[\d.]+/)?.[0] ?? 0)
 type F = 'due' | 'overdue' | 'nophoto' | 'recorded'
 
 export default function R15MeterReadings(props: Props) {
@@ -14,13 +18,27 @@ export default function R15MeterReadings(props: Props) {
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [sel, setSel] = useState<Reading | null>(null)
-  const [saved, setSaved] = useState<string[]>([])
-  const rows = READ.map(r => (saved.includes(r.id) ? { ...r, group: 'recorded' as const, photo: true } : r))
+  const st = useSettings()
+  const saved = useStore(readingStore)
+  const [val, setVal] = useState('')
+  const [photo, setPhoto] = useState(false)
+  const [tried, setTried] = useState(false)
+  // The company interval applies to every contract that follows the default schedule.
+  const rows: Reading[] = READ.map(r => (r.schedule === 'Every 3 days' ? { ...r, schedule: intervalText(st.meterInterval).replace(/^./, c => c.toUpperCase()) } : r)).map(r => (saved[r.id] ? { ...r, group: 'recorded' as const, photo: saved[r.id].photo, last: `${saved[r.id].v.toLocaleString('en-US')} h · 20 Jan`, due: 'Recorded today' } : r))
+  const badVal = sel ? (!(Number(val) > 0) ? 'Enter the reading on the meter.' : Number(val) <= lastOf(sel) ? `Must be higher than ${lastOf(sel).toLocaleString('en-US')} h. If the meter was replaced, tell the workshop.` : '') : ''
+  const pick = (r: Reading | null) => { setSel(r); setVal(''); setPhoto(false); setTried(false) }
+  const saveReading = () => {
+    setTried(true)
+    if (!sel || badVal || (st.meterPhoto && !photo)) return
+    readingStore.set(x => ({ ...x, [sel.id]: { v: Number(val), photo } }))
+    ctx.toast(`${sel.asset} reading ${Number(val).toLocaleString('en-US')} h saved. ${(Number(val) - lastOf(sel)).toLocaleString('en-US')} h since the last one go to billing after approval.`)
+    pick(null)
+  }
   const shown = rows.filter(r => (filter === 'due' ? r.group === 'due' || r.group === 'overdue' : r.group === filter || (filter === 'nophoto' && !r.photo && r.group === 'recorded')))
 
   return (
     <Shell role="re" active="meter" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader title="Meter readings" sub="Equipment-only lines bill from meter readings. A reading without a photo cannot be billed." />
+      <PageHeader title="Meter readings" sub={`Equipment-only lines bill from meter readings. ${st.meterPhoto ? 'A reading without a photo cannot be billed.' : 'Photos are optional (Policy settings).'}`} />
       <StateGate state={state} emptyTitle="No meter-billed lines" emptyText="Readings are only needed for equipment-only rentals.">
         <Card pad={false}>
           <div className="p-4 sm:p-6 sm:pb-4">
@@ -37,7 +55,7 @@ export default function R15MeterReadings(props: Props) {
                 <THead cols={['Machine', 'Order · site', 'Schedule', 'Last reading', 'Due', 'Evidence']} />
                 <tbody>
                   {shown.map(r => (
-                    <tr key={r.id} onClick={() => setSel(r)} className="h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
+                    <tr key={r.id} onClick={() => pick(r)} className="h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
                       <td className="px-4 ps-6"><span className="flex items-center gap-3"><Thumb src={ASSETS[r.asset].img} size={30} /><span className="font-semibold">{r.asset}</span></span></td>
                       <td className="px-4"><p className="font-medium">{r.order}</p><p className="text-[12px] text-muted">{r.site}</p></td>
                       <td className="px-4 text-[13px] text-muted">{r.schedule}</td>
@@ -53,13 +71,14 @@ export default function R15MeterReadings(props: Props) {
         </Card>
       </StateGate>
 
-      <Drawer open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.asset} · meter reading` : ''} sub={sel ? `${sel.order} · ${sel.site}` : ''}
-        footer={sel && sel.group !== 'recorded' ? <Button variant="primary" onClick={() => { setSaved(s => [...s, sel.id]); setSel(null); ctx.toast(`${sel.asset} reading saved with photo. Hours since last reading go to billing after RM approval.`) }}>Save reading</Button> : sel ? <Button variant="primary" onClick={() => ctx.navigate('R19')}>Open order</Button> : undefined}>
+      <Drawer open={!!sel} onClose={() => pick(null)} title={sel ? `${sel.asset} · meter reading` : ''} sub={sel ? `${sel.order} · ${sel.site}` : ''}
+        footer={sel && sel.group !== 'recorded' ? <Button variant="primary" onClick={saveReading}>Save reading</Button> : sel ? <Button variant="primary" onClick={() => ctx.navigate('R19')}>Open order</Button> : undefined}>
         {sel && <div className="space-y-4">
           <Facts rows={[['Last reading', sel.last], ['Schedule', sel.schedule], ['Due', sel.due]]} />
           {sel.group !== 'recorded' ? <>
-            <Field label="Current reading (h)" required hint={`Must be higher than ${sel.last}`}><input className={inputCls} inputMode="decimal" placeholder="e.g. 4,819" /></Field>
-            <button className="grid aspect-video w-full place-items-center rounded-[12px] border border-dashed border-border bg-page text-[13px] text-muted"><span className="flex items-center gap-2"><Camera className="h-4 w-4" />Add meter photo (required)</span></button>
+            <Field label="Current reading (h)" required hint={`Must be higher than ${sel.last}`} error={tried && badVal ? badVal : undefined}><input value={val} onChange={e => setVal(e.target.value)} className={inputCls} inputMode="decimal" placeholder="e.g. 4,819" /></Field>
+            {photo ? <img src={IMG.meter} alt="Meter photo" className="aspect-video w-full rounded-[12px] object-cover" /> : <button onClick={() => setPhoto(true)} className="grid aspect-video w-full place-items-center rounded-[12px] border border-dashed border-border bg-page text-[13px] text-muted"><span className="flex items-center gap-2"><Camera className="h-4 w-4" />Add meter photo {st.meterPhoto ? '(required)' : '(optional)'}</span></button>}
+            {tried && st.meterPhoto && !photo && <p className="text-[12px] font-medium text-alert">Add a photo of the meter.</p>}
           </> : <img src={IMG.meter} alt="Meter photo" className="aspect-video w-full rounded-[12px] object-cover" />}
         </div>}
       </Drawer>

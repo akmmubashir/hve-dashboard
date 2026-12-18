@@ -21,6 +21,7 @@ export const ROLE_ACCESS: Record<string, Access> = {
   gm: { all: true, mustPickCompany: false, allowed: EVERYTHING, home: { company: null, branch: null } },
   admin: { all: true, mustPickCompany: false, allowed: EVERYTHING, home: { company: null, branch: null } },
   fm: { all: false, mustPickCompany: true, allowed: EVERYTHING, home: { company: HE, branch: null } },
+  aud: { all: false, mustPickCompany: true, allowed: EVERYTHING, home: { company: HE, branch: null } },
   rm: { all: false, mustPickCompany: false, allowed: [{ company: HE, branches: ['Muscat', 'Sohar', 'Duqm'] }], home: { company: HE, branch: 'Sohar' } },
   re: { all: false, mustPickCompany: false, allowed: [{ company: HE, branches: ['Sohar'] }], home: { company: HE, branch: 'Sohar' } },
   wm: { all: false, mustPickCompany: false, allowed: [{ company: HE, branches: ['Sohar', 'Duqm'] }], home: { company: HE, branch: 'Sohar' } },

@@ -43,7 +43,7 @@ export default function P01Purchase(props: Props) {
                       <tr key={r.id} className={`h-14 border-b border-line last:border-b-0 ${r.isNew ? 'bg-primary-tint/50' : ''}`}>
                         <td className="px-4 ps-6 font-semibold">{r.id}</td>
                         <td className="px-4">{r.part}</td>
-                        <td className="px-4"><button onClick={() => ctx.navigate('W14')} className="text-primary hover:underline">{r.job}</button></td>
+                        <td className="px-4"><button onClick={() => ctx.navigate('W14', { focus: r.job })} className="text-primary hover:underline">{r.job}</button></td>
                         <td className="px-4"><span className="flex items-center gap-2"><Avatar who={r.who} size={24} />{r.who[0].toUpperCase() + r.who.slice(1)}</span></td>
                         <td className="tabular px-4 text-muted">{r.qty}</td>
                         <td className="px-4"><span className="flex flex-wrap gap-1"><Pill tone={r.urg === 'Today' ? 'red' : r.urg === 'In 2 days' ? 'amber' : 'grey'}>{r.urg}</Pill>{r.block && <Pill tone="red" icon={<Flame className="h-3 w-3" />}>Blocks contract</Pill>}</span></td>
@@ -140,7 +140,7 @@ export default function P01Purchase(props: Props) {
                       <tr key={s.id} className="h-14 border-b border-line last:border-b-0">
                         <td className="px-4 ps-6 font-semibold">{s.id}</td>
                         <td className="px-4"><span className="flex items-center gap-2">{s.img && <Thumb src={s.img} size={30} />}{s.c}</span></td>
-                        <td className="px-4"><button onClick={() => ctx.navigate('W14')} className="text-primary hover:underline">{s.src}</button></td>
+                        <td className="px-4"><button onClick={() => ctx.navigate('W14', { focus: s.src })} className="text-primary hover:underline">{s.src}</button></td>
                         <td className="tabular px-4 text-muted">{s.q}</td>
                         <td className="px-4"><Pill tone={s.cls === 'Scrap' ? 'red' : s.cls === 'Repairable' ? 'amber' : 'green'}>{s.cls}</Pill></td>
                         <td className="px-4 text-muted">{s.cust}</td>

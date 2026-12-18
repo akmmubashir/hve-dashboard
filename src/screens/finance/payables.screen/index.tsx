@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Banknote, PackageSearch } from 'lucide-react'
 import { Card, Button, Pill } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
+import { useSaved } from '../../../shared/affa/store'
 import { omr } from '../../../shared/affa/data'
 import { FinFrame, Fig, CountTabs, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
@@ -13,7 +14,7 @@ export default function F05Payables(props: Props) {
   const [f, setF] = useFilter(filter, ['all', 'due', 'overdue', 'grn', 'variance', 'scheduled'])
   const [open, setOpen] = useState<Bill | null>(null)
   const [sel, setSel] = useState<string[]>([])
-  const [scheduled, setScheduled] = useState<string[]>([])
+  const [scheduled, setScheduled] = useSaved<string[]>('payRun', [])
 
   const rows = BILLS.map(b => scheduled.includes(b.id) ? { ...b, g: 'scheduled' as const } : b)
   const by = (g: string) => rows.filter(r => r.g === g)

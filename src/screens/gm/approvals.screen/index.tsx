@@ -1,59 +1,101 @@
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 import { Check, X, MessageSquareWarning, ShieldOff, ArrowUpRight, Paperclip, Info, Forward } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, Button, Pill, Status, Avatar, StateGate, Segmented, Modal } from '../../../shared/affa/ui'
+import { Card, Button, Pill, Status, Avatar, StateGate, Segmented, Modal, Field, inputCls } from '../../../shared/affa/ui'
 import { FilterNote } from '../../../shared/affa/lists'
-import { useAffa, type ScreenKey } from '../../../shared/affa/context'
+import { useAffa, ROLE_LABEL, canOpen, type Role, type ScreenKey } from '../../../shared/affa/context'
+import { useApprovals, approvalStore, decideReq, gmDoneStore, type Req, type Verb } from '../../../shared/affa/approvals'
+import { useStore } from '../../../shared/affa/store'
+import { applyApproval } from '../../../shared/affa/applyApproval'
+import { logAudit } from '../../../shared/affa/auditLog'
+import { ROLE_LIMIT } from '../../../shared/affa/people'
 import { omr } from '../../../shared/affa/data'
 import { FORMAL, quoteTotals } from '../../../shared/affa/formalKit'
 
 type Props = Partial<typeof args>
-type Decision = { id: string; verb: 'approve' | 'reject' | 'forward' }
+type Decision = { id: string; verb: Verb }
 
 export default function G04Approvals(props: Props) {
   const { state, selected: selectedArg } = { ...args, ...props }
   const ctx = useAffa()
   const branchFocus = ctx.focus?.startsWith('branch:') ? ctx.focus.slice(7) : null
   const [branch, setBranch] = useState<string | null>(branchFocus)
-  const [tab, setTab] = useState<'waiting' | 'decided'>('waiting')
-  const [done, setDone] = useState<Record<string, Decision['verb']>>(ctx.flags.amendmentApproved ? { 'INV-2027-0298': 'approve' } : {})
+  const [tab, setTab] = useState<'waiting' | 'decided' | 'asked'>(ctx.tab === 'asked' ? 'asked' : 'waiting')
+  const role: Role = ctx.role ?? 'gm'
+  const gm = role === 'gm'
+  const me = ROLE_LABEL[role]
+  const reqs = useApprovals()
+  const gmDone = useStore(gmDoneStore)
+  const done: Record<string, Verb> = { ...(ctx.flags.amendmentApproved ? { 'INV-2027-0298': 'approve' as Verb } : {}), ...gmDone }
+  const [note, setNote] = useState('')
+  const [noteErr, setNoteErr] = useState(false)
   const [sel, setSel] = useState<string>(ctx.focus && !branchFocus ? ctx.focus : selectedArg)
   const [confirm, setConfirm] = useState<Decision | null>(null)
 
   // Flow 8: the formal quote Q-0181 lands here once the RM has approved a discount above their limit.
-  const items = useMemo(() => [...(ctx.flags.formalStage === 'withGm' || done[FORMAL.quote] ? [formalItem(ctx.flags.formalDiscount)] : []), ...ITEMS], [ctx.flags.formalStage, ctx.flags.formalDiscount, done])
-  const waiting = useMemo(() => items.filter(i => !done[i.id] && (!branch || i.branch === branch)), [items, done, branch])
-  const decided = [...items.filter(i => done[i.id]).map(i => ({ ...i, verb: done[i.id] })), ...HISTORY]
-  const list = tab === 'waiting' ? waiting : decided
+  const mine = reqs.filter(r => r.status === 'waiting' && r.approver === role).map(toItem)
+  const d = ctx.flags.formalDiscount
+  const formalRm = role === 'rm' && ctx.flags.formalStage === 'withRm' ? [{ ...formalItem(d), route: `Formal quotes need the Rental Manager. ${d}% is ${d > 10 ? 'above your 10% limit, so after you it goes to the GM' : 'within your 10% limit'}.` }] : []
+  const items: Item[] = gm ? [...(ctx.flags.formalStage === 'withGm' ? [formalItem(d)] : []), ...mine, ...ITEMS] : [...formalRm, ...mine]
+  const waiting = items.filter(i => !(gm && done[i.id] && ITEMS.some(x => x.id === i.id)) && (!branch || i.branch === branch))
+  // Decided by this person, plus what they asked for themselves (its own tab).
+  const decidedReqs = reqs.filter(r => r.trail.slice(1).some(t => t.startsWith(me.person)) && !(r.status === 'waiting' && r.approver === role)).map(r => ({ ...toItem(r), verb: (r.status === 'approved' ? 'approve' : r.status === 'correction' ? 'correct' : r.status === 'rejected' ? 'reject' : 'forward') as Verb }))
+  const decided = [...decidedReqs, ...(gm ? [...ITEMS.filter(i => done[i.id]).map(i => ({ ...i, verb: done[i.id] })), ...HISTORY] : [])]
+  const asked = reqs.filter(r => r.by === me.person)
+  const list = tab === 'waiting' ? waiting : tab === 'decided' ? decided : []
   const item = items.find(i => i.id === sel && !done[i.id]) ?? waiting[0]
 
   const decide = (d: Decision) => {
     const it = items.find(i => i.id === d.id)!
-    setDone(x => ({ ...x, [d.id]: d.verb }))
-    if (d.id === 'INV-2027-0298' && d.verb === 'approve') ctx.setFlag('amendmentApproved', true)
-    if (d.id === FORMAL.quote) ctx.setFlag('formalStage', d.verb === 'approve' ? 'approved' : 'rejected')
-    setConfirm(null)
-    ctx.toast(d.verb === 'approve' ? it.effects.approve : d.verb === 'forward' ? it.effects.forward! : it.effects.reject, d.verb === 'approve' ? 'success' : 'info')
+    if (d.verb === 'correct' && !note.trim()) { setNoteErr(true); return }
+    let msg = ''
+    if (it.req) { msg = decideReq(d.id, d.verb, me.person, note.trim()); if (approvalStore.get().find(r => r.id === d.id)?.status === 'approved') applyApproval(it.req) }
+    else if (d.id === FORMAL.quote) {
+      const next = d.verb !== 'approve' ? 'rejected' : !gm && ctx.flags.formalDiscount > 10 ? 'withGm' : 'approved'
+      ctx.setFlag('formalStage', next)
+      msg = next === 'withGm' ? `Approved. ${ctx.flags.formalDiscount}% is above your limit, so ${FORMAL.quote} now goes to Nasser Al Said.` : d.verb === 'approve' ? it.effects.approve : it.effects.reject
+    } else {
+      msg = d.verb === 'approve' ? it.effects.approve : d.verb === 'forward' ? it.effects.forward! : d.verb === 'correct' ? `${it.ref} went back to ${it.requester} with your note. It stays open.` : it.effects.reject
+      if (d.id === 'INV-2027-0298' && d.verb === 'approve') ctx.setFlag('amendmentApproved', true)
+      gmDoneStore.set(x => ({ ...x, [d.id]: d.verb }))
+    }
+    logAudit({ who: me.personKey, name: me.person, kind: 'approval', action: d.verb === 'approve' ? `Approved ${it.type.toLowerCase()}` : d.verb === 'forward' ? 'Forwarded to Board' : d.verb === 'correct' ? 'Asked for a correction' : `Rejected ${it.type.toLowerCase()}`, rec: it.ref, diff: `${it.amountLabel}${note.trim() ? ` · ${note.trim()}` : ''}` })
+    setConfirm(null); setNote(''); setNoteErr(false)
+    ctx.toast(msg, d.verb === 'approve' ? 'success' : 'info')
   }
 
   return (
-    <Shell role="gm" active="approvals" context="All companies (consolidated)">
+    <Shell role={role} active="approvals">
       <PageHeader title="Approvals" sub="Requests above the requester’s limit route to you. Limits stay with your user, whatever company you have in scope." />
 
       <StateGate state={state} emptyTitle="Nothing waiting on you" emptyText="New requests above a requester’s limit land here. Decided items stay under Decided.">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Segmented size="sm" value={tab} onChange={setTab} options={[{ value: 'waiting', label: `Waiting on me ${waiting.length}` }, { value: 'decided', label: `Decided ${decided.length}` }]} />
-          <p className="text-[12px] text-muted">Your limit: <b className="tabular text-ink">OMR 50,000.000</b> per request · above it, requests go to the Board.</p>
+          <Segmented size="sm" value={tab} onChange={setTab} options={[{ value: 'waiting', label: `Waiting on me ${waiting.length}` }, { value: 'decided', label: `Decided ${decided.length}` }, { value: 'asked', label: `I asked for ${asked.length}` }]} />
+          <p className="text-[12px] text-muted">{gm ? <>Your limit: <b className="tabular text-ink">OMR 50,000.000</b> per request · above it, requests go to the Board.</> : <>Your limit: <b className="text-ink">{ROLE_LIMIT[role]}</b> · above it, requests also go to the GM.</>}</p>
         </div>
         {branch && <FilterNote label={`${branch} branch`} count={waiting.length} onClear={() => setBranch(null)} />}
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <Card pad={false} className="self-start">
+          {tab === 'asked' ? (
+            <Card pad={false} className="self-start xl:col-span-2">
+              {asked.length === 0 && <p className="p-10 text-center text-[14px] text-muted">You haven’t asked for an approval yet. Requests you send from any screen are followed here.</p>}
+              <ul className="divide-y divide-line">
+                {asked.map(r => (
+                  <li key={r.id} className="flex flex-wrap items-start gap-3 px-5 py-4">
+                    <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{r.title}</p><p className="mt-0.5 text-[12px] text-muted">{r.id} · {r.trail.join(' → ')}{r.status === 'waiting' ? ` → waiting on ${ROLE_LABEL[r.approver].person}` : ''}</p></div>
+                    <span className="tabular text-[13px] font-semibold">{r.amountLabel}</span>
+                    {r.status === 'correction' ? <Pill tone="amber">Correction asked</Pill> : <Status s={r.status === 'waiting' ? 'pending' : r.status} />}
+                    <Button size="sm" onClick={() => ctx.navigate(r.to, { focus: r.focus, tab: r.tab })}>Open</Button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : <Card pad={false} className="self-start">
             {list.length === 0 && <p className="p-10 text-center text-[14px] text-muted">{tab === 'waiting' ? 'Nothing waiting on you in this filter.' : 'No decisions yet this period.'}</p>}
             <ul>
               {list.map(i => {
                 const active = tab === 'waiting' && item?.id === i.id
-                const self = i.who === 'nasser'
+                const self = gm && i.who === 'nasser'
                 return (
                   <li key={i.id}>
                     <button onClick={() => tab === 'waiting' && setSel(i.id)} className={`flex w-full items-start gap-3 border-b border-line px-5 py-4 text-start last:border-b-0 ${active ? 'bg-primary-tint/50' : tab === 'waiting' ? 'hover:bg-page/60' : 'cursor-default'}`}>
@@ -64,29 +106,30 @@ export default function G04Approvals(props: Props) {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
                         <span className="tabular text-[13px] font-semibold">{i.amountLabel}</span>
-                        {'verb' in i ? <Status s={i.verb === 'reject' ? 'rejected' : 'approved'} label={i.verb === 'forward' ? 'Forwarded' : undefined} /> : self ? <Pill tone="slate" icon={<ShieldOff className="h-3 w-3" />}>Yours</Pill> : i.amount > GM_LIMIT ? <Pill tone="red">Above your limit</Pill> : <Status s="pending" />}
+                        {'verb' in i ? <Status s={i.verb === 'reject' ? 'rejected' : i.verb === 'correct' ? 'pending' : 'approved'} label={i.verb === 'forward' ? 'Passed on' : i.verb === 'correct' ? 'Correction asked' : undefined} /> : self ? <Pill tone="slate" icon={<ShieldOff className="h-3 w-3" />}>Yours</Pill> : gm && i.amount > GM_LIMIT ? <Pill tone="red">Above your limit</Pill> : <Status s="pending" />}
                       </div>
                     </button>
                   </li>
                 )
               })}
             </ul>
-          </Card>
+          </Card>}
 
-          {tab === 'waiting' && item && <Detail item={item} onDecide={d => setConfirm(d)} onOpen={to => { if (to === 'R13') ctx.setRole('re'); ctx.navigate(to, to === 'V01' ? { focus: 'CR-012' } : undefined) }} />}
+          {tab === 'waiting' && item && <Detail item={item} role={role} onDecide={d => setConfirm(d)} onOpen={to => ctx.navigate(to, item.req ? { focus: item.req.focus, tab: item.req.tab } : to === 'V01' ? { focus: 'CR-012' } : undefined)} />}
         </div>
       </StateGate>
 
       {confirm && (() => {
         const it = items.find(i => i.id === confirm.id)!
-        const label = confirm.verb === 'approve' ? 'Approve' : confirm.verb === 'forward' ? 'Forward to Board' : 'Reject'
+        const label = confirm.verb === 'approve' ? 'Approve' : confirm.verb === 'forward' ? 'Forward to Board' : confirm.verb === 'correct' ? 'Send back' : 'Reject'
         return (
           <Modal open onClose={() => setConfirm(null)} title={`${label} ${it.ref}?`} sub={`${it.company} · ${it.branch}`}
             footer={<>
               <Button onClick={() => setConfirm(null)}>Cancel</Button>
               <Button variant={confirm.verb === 'reject' ? 'danger' : 'primary'} onClick={() => decide(confirm)}>{label}</Button>
             </>}>
-            <p className="flex gap-2 text-[14px] text-muted"><Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{confirm.verb === 'approve' ? it.effects.approve : confirm.verb === 'forward' ? it.effects.forward : it.effects.reject}</p>
+            <p className="flex gap-2 text-[14px] text-muted"><Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{confirm.verb === 'approve' ? it.effects.approve : confirm.verb === 'forward' ? it.effects.forward : confirm.verb === 'correct' ? `${it.requester} gets your note, changes the request and sends it again.` : it.effects.reject}</p>
+            {confirm.verb !== 'approve' && <div className="mt-4"><Field label={confirm.verb === 'correct' ? 'What should change' : 'Note'} required={confirm.verb === 'correct'} error={noteErr && !note.trim() ? `Tell ${it.requester.split(' ')[0]} what to change.` : undefined}><textarea value={note} onChange={e => setNote(e.target.value)} className={`${inputCls} h-20 py-2`} /></Field></div>}
             <p className="mt-3 text-[12px] text-muted">Recorded in Audit with your name, time and the amount at decision.</p>
           </Modal>
         )
@@ -95,9 +138,10 @@ export default function G04Approvals(props: Props) {
   )
 }
 
-function Detail({ item, onDecide, onOpen }: { item: Item; onDecide: (d: Decision) => void; onOpen: (to: ScreenKey) => void }) {
-  const self = item.who === 'nasser'
-  const above = item.amount > GM_LIMIT
+function Detail({ item, role, onDecide, onOpen }: { item: Item; role: Role; onDecide: (d: Decision) => void; onOpen: (to: ScreenKey) => void }) {
+  const gm = role === 'gm'
+  const self = gm && item.who === 'nasser'
+  const above = gm && item.amount > GM_LIMIT
   const pct = Math.min(100, (item.amount / Math.max(item.amount, GM_LIMIT)) * 100)
   return (
     <Card className="self-start">
@@ -113,9 +157,9 @@ function Detail({ item, onDecide, onOpen }: { item: Item; onDecide: (d: Decision
       <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="rounded-[12px] bg-page p-3"><p className="text-[12px] text-muted">Amount</p><p className="tabular text-[16px] font-semibold">{item.amountLabel}</p></div>
         <div className="rounded-[12px] bg-page p-3"><p className="text-[12px] text-muted">{item.reqRole} limit</p><p className="tabular text-[16px] font-semibold">{item.reqLimit}</p></div>
-        <div className={`rounded-[12px] p-3 ${above ? 'bg-alert-tint' : 'bg-page'}`}><p className="text-[12px] text-muted">Your limit</p><p className={`tabular text-[16px] font-semibold ${above ? 'text-alert' : ''}`}>{omr(GM_LIMIT)}</p></div>
+        <div className={`rounded-[12px] p-3 ${above ? 'bg-alert-tint' : 'bg-page'}`}><p className="text-[12px] text-muted">Your limit</p><p className={`tabular text-[16px] font-semibold ${above ? 'text-alert' : ''}`}>{gm ? omr(GM_LIMIT) : ROLE_LIMIT[role]}</p></div>
       </div>
-      {item.amount > 0 && (
+      {gm && item.amount > 0 && (
         <div className="mt-3">
           <div className="h-2 w-full overflow-hidden rounded-full bg-page"><div className={`h-full rounded-full ${above ? 'bg-alert' : 'bg-primary'}`} style={{ width: `${pct}%` }} /></div>
           <p className="mt-1 text-[12px] text-muted">{above ? `${omr(item.amount - GM_LIMIT)} over your limit — you can forward it, not approve it.` : `${((item.amount / GM_LIMIT) * 100).toFixed(1)}% of your limit.`}</p>
@@ -129,7 +173,9 @@ function Detail({ item, onDecide, onOpen }: { item: Item; onDecide: (d: Decision
         <p className="text-muted">{item.reason}</p>
       </div>
 
-      <button onClick={() => onOpen(item.to)} className="mt-4 inline-flex items-center gap-1.5 rounded-lg text-[13px] font-medium text-primary hover:underline">
+      {item.req && item.req.trail.length > 1 && <p className="mt-3 text-[12px] text-muted">{item.req.trail.join(' → ')}</p>}
+
+      <button disabled={!canOpen(role, item.to)} onClick={() => onOpen(item.to)} className="mt-4 inline-flex items-center gap-1.5 rounded-lg text-[13px] font-medium text-primary hover:underline">
         <Paperclip className="h-4 w-4" />{item.evidence}<ArrowUpRight className="h-3.5 w-3.5" />
       </button>
 
@@ -145,7 +191,7 @@ function Detail({ item, onDecide, onOpen }: { item: Item; onDecide: (d: Decision
             <Button variant="primary" className="w-full justify-start" icon={<Check className="h-4 w-4" />} onClick={() => onDecide({ id: item.id, verb: 'approve' })}>Approve — {item.effects.approveShort}</Button>
           )}
           <Button variant="danger" className="w-full justify-start" icon={<X className="h-4 w-4" />} onClick={() => onDecide({ id: item.id, verb: 'reject' })}>Reject — {item.effects.rejectShort}</Button>
-          <Button variant="ghost" className="w-full justify-start" icon={<MessageSquareWarning className="h-4 w-4" />} onClick={() => onDecide({ id: item.id, verb: 'reject' })}>Request correction — goes back to {item.requester.split(' ')[0]}, stays open</Button>
+          <Button variant="ghost" className="w-full justify-start" icon={<MessageSquareWarning className="h-4 w-4" />} onClick={() => onDecide({ id: item.id, verb: 'correct' })}>Request correction — goes back to {item.requester.split(' ')[0]}, stays open</Button>
         </div>
       )}
     </Card>
@@ -164,7 +210,19 @@ export const argTypes = {
 
 const GM_LIMIT = 50000
 
+/** A raised request, shown in the same layout as the sample ones. */
+function toItem(r: Req): Item {
+  return {
+    req: r, id: r.id, ref: r.id, type: r.type, title: r.title, who: r.byKey, requester: r.by, reqRole: ROLE_LABEL[r.byRole].en, reqLimit: ROLE_LIMIT[r.byRole], company: r.company, branch: r.branch, age: r.age,
+    amount: r.amount, amountLabel: r.amountLabel, route: r.route, reason: r.reason, evidence: r.evidence, to: r.to,
+    effects: { approve: r.next ? `Approved by you. ${r.id} then goes to ${ROLE_LABEL[r.next].person}.` : r.approved, approveShort: r.next ? `then ${ROLE_LABEL[r.next].en}` : short(r.approved), reject: r.rejected, rejectShort: short(r.rejected) },
+  }
+}
+/** First part of the effect text, for the button. */
+const short = (t: string) => { const x = t.replace(/^(Approved|Rejected|Returned)\.\s*/, '').split(/[.;] /)[0].replace(/\.$/, ''); return /^[A-Z]{2}/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1) }
+
 type Item = {
+  req?: Req
   id: string; ref: string; type: string; title: string; who: string; requester: string; reqRole: string; reqLimit: string
   company: string; branch: string; age: string; amount: number; amountLabel: string; route: string; reason: string; evidence: string; to: ScreenKey
   effects: { approve: string; approveShort: string; reject: string; rejectShort: string; forward?: string; forwardShort?: string }

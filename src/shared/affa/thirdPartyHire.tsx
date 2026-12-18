@@ -5,8 +5,8 @@ import React, { useState } from 'react'
 import { CircleCheck, Info, TriangleAlert, Upload, Ban } from 'lucide-react'
 import { Button, Field, inputCls, Modal, Pill, Segmented } from './ui'
 import { omr } from './data'
+import { useSettings } from './settings'
 
-export const MARGIN_FLOOR = 15 // % — Policy settings, “Hire-in minimum margin”
 const CUSTOMER_RATE = 4800
 type Supplier = { id: string; name: string; rate: number; transport: number; days: string; record: string; insured: boolean; tone: 'green' | 'amber' | 'grey' }
 const SUPPLIERS: Supplier[] = [
@@ -16,7 +16,8 @@ const SUPPLIERS: Supplier[] = [
 ]
 
 /** Hire a machine in from an outside supplier because the fleet has nothing suitable. */
-export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) => void }) {
+export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: (msg: string, low?: { supplier: string; margin: number; cost: number }) => void }) {
+  const MARGIN_FLOOR = useSettings().marginFloor
   const [sup, setSup] = useState('gpr')
   const [op, setOp] = useState<'affa' | 'supplier'>('affa')
   const [photos, setPhotos] = useState(false)
@@ -28,7 +29,7 @@ export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: 
   const low = margin < MARGIN_FLOOR
   const submit = () => {
     if (!photos) { setErr(true); return }
-    onDone(`PO-0231 raised to ${s.name} (${omr(cost)}/month). CR-H080 joins the fleet as Hired-in · owner ${s.name}, 25 Jan – 24 Feb, and can’t be scrapped or sold by AFFA.${low ? ' Margin below the floor — waiting on Rental Manager.' : ''} The supplier’s bill will be matched to the PO in Payables.`)
+    onDone(`PO-0231 raised to ${s.name} (${omr(cost)}/month). CR-H080 joins the fleet as Hired-in · owner ${s.name}, 25 Jan – 24 Feb, and can’t be scrapped or sold by AFFA.${low ? ' Margin below the floor — waiting on Rental Manager.' : ''} The supplier’s bill will be matched to the PO in Payables.`, low ? { supplier: s.name, margin, cost } : undefined)
   }
   return (
     <Modal open onClose={onClose} title="Hire in from a supplier" sub="Mobile crane 80T · Sohar Port Extension · 25 Jan – 24 Feb 2027 · our largest crane is 50T" width={720}
@@ -67,10 +68,10 @@ const TRADE_MACHINES = [
   { id: 'FL-008', name: 'Forklift 5T', rate: 780 },
   { id: 'EX-019', name: 'Excavator CAT 320', rate: 3200 },
 ]
-export const TRADE_DISCOUNT = 15 // % off the rate card — Policy settings, “Trade customer discount”
 
 /** Another rental firm takes an AFFA machine and re-hires it to its own end user. */
 export function TradeHireModal({ customer, onClose, onDone }: { customer: string; onClose: () => void; onDone: (msg: string) => void }) {
+  const TRADE_DISCOUNT = useSettings().tradeDiscount
   const [m, setM] = useState(TRADE_MACHINES[0].id)
   const [op, setOp] = useState<'none' | 'affa'>('none')
   const [endUser, setEndUser] = useState('')

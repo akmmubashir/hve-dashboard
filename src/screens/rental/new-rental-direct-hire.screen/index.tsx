@@ -5,7 +5,10 @@ import {
 } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Segmented, Field, inputCls, Modal, Thumb, Avatar, StateGate, Breadcrumbs, Toggle } from '../../../shared/affa/ui'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
+import { useSettings, settingsStore, intervalText } from '../../../shared/affa/settings'
+import { raise, APPROVER_NAME } from '../../../shared/affa/approvals'
+import { useCustomers, customerStore, upsert, CustomerFormModal } from '../../../shared/affa/registry'
 import { omr, IMG } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -14,7 +17,7 @@ export default function R16DirectHire(props: Props) {
   const { state, chooser, depositMode, scenario } = { ...args, ...props }
   const ctx = useAffa()
   const [showChooser, setShowChooser] = useState(chooser)
-  const [type, setType] = useState<'affa' | 'hired' | 'customer' | 'equipment'>('affa')
+  const [type, setType] = useState<'affa' | 'hired' | 'customer' | 'equipment'>(TYPES.find(t => settingsStore.get()[t.k])?.value ?? 'affa')
   const [asset, setAsset] = useState(scenario === 'conflict' ? 'EX-024' : 'EX-019')
   const [basis, setBasis] = useState<'daily' | 'hourly'>('daily')
   const [operator, setOperator] = useState('khalid')
@@ -24,22 +27,37 @@ export default function R16DirectHire(props: Props) {
   const [errors, setErrors] = useState<string[]>(scenario === 'validation' ? ['email'] : [])
   const [done, setDone] = useState(false)
 
+  const st = useSettings()
+  const customers = useCustomers()
+  const [custId, setCustId] = useState(ctx.focus?.startsWith('customer:') ? ctx.focus.slice(9) : 'C-1021')
+  const cust = customers.find(c => c.id === custId) ?? customers[0]
+  const [newCust, setNewCust] = useState(false)
+  const [days, setDays] = useState('3')
+  const [dep, setDep] = useState(String(st.depositAmount))
+  const n = Math.max(1, Math.round(Number(days)) || 1)
+  const end = new Date(2027, 0, 20 + n).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  const tooLong = n > st.dhMaxDays
+  const held = cust.credit === 'hold' && st.creditBreach !== 'off'
+  const types = TYPES.filter(t => st[t.k])
   const eq = EQUIP.find(e => e.id === asset)!
   const conflict = !eq.available
   const deposit = depositMode === 'mandatory' || (depositMode === 'optional' && depositOn)
-  const hire = basis === 'daily' ? 3 * 120 : 30 * 16
+  const hire = basis === 'daily' ? n * 120 : n * 10 * 16
   const lines = [
-    { label: `${eq.id} ${eq.cls}${type === 'affa' ? ' with operator' : type === 'equipment' ? ' — equipment only' : ''}`, calc: basis === 'daily' ? '3 days × OMR 120.000' : '30 h × OMR 16.000 (min 8 h/day)', amt: hire },
+    { label: `${eq.id} ${eq.cls}${type === 'affa' ? ' with operator' : type === 'equipment' ? ' — equipment only' : ''}`, calc: basis === 'daily' ? `${n} day${n === 1 ? '' : 's'} × OMR 120.000` : `${n * 10} h × OMR 16.000 (min 8 h/day)`, amt: hire },
     ...(transport ? [{ label: 'Transport — lowbed, both ways', calc: '2 × OMR 60.000', amt: 120 }] : []),
     ...(eq.transfer ? [{ label: 'Mobilization — branch transfer', calc: 'Muscat → Sohar', amt: eq.transfer }] : []),
   ]
   const sub = lines.reduce((a, l) => a + l.amt, 0)
-  const vat = sub * 0.05
+  const vat = st.vat ? Math.round(sub * st.vatRate * 10) / 1000 : 0
 
   const confirm = () => {
     const e: string[] = []
     if (!email) e.push('email')
     if (conflict) e.push('asset')
+    if (held && st.creditBreach === 'block') e.push('credit')
+    if (!(Number(days) >= 1) || tooLong) e.push('days')
+    if (deposit && !(Number(dep) > 0)) e.push('deposit')
     setErrors(e)
     if (e.length) { ctx.toast('Fix the highlighted fields — your inputs are kept.', 'warn'); return }
     ctx.setFlag('directHireConfirmed', true)
@@ -60,7 +78,7 @@ export default function R16DirectHire(props: Props) {
           <Card className="mx-auto max-w-2xl text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-finance-tint text-finance"><CircleCheck className="h-7 w-7" /></span>
             <h2 className="mt-4 text-[20px] font-semibold">DH-0391 confirmed</h2>
-            <p className="mt-1 text-[14px] text-muted">A contract record was created for Al Batinah Contracting LLC — billing, receipts and history follow the same flow as formal contracts. {eq.id} is reserved 21 Jan 07:00 – 23 Jan 17:00.</p>
+            <p className="mt-1 text-[14px] text-muted">A contract record was created for {cust.name} — billing, receipts and history follow the same flow as formal contracts. {eq.id} is reserved 21 Jan 07:00 – {end} 17:00.</p>
             <div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-3 text-start text-[13px]">
               <div className="rounded-[12px] bg-page p-3"><p className="text-muted">Estimated total</p><p className="tabular font-semibold">{omr(sub + vat)}</p></div>
               <div className="rounded-[12px] bg-page p-3"><p className="text-muted">Next step</p><p className="font-semibold">Dispatch checklist</p></div>
@@ -79,21 +97,21 @@ export default function R16DirectHire(props: Props) {
                   <Field label="Customer" required>
                     <div className="relative">
                       <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                      <input defaultValue="Al Batinah Contracting LLC" className={`${inputCls} ps-9 pe-28`} />
-                      <span className="absolute end-2 top-1/2 -translate-y-1/2"><Pill tone="green" icon={<ShieldCheck className="h-3 w-3" />}>Credit OK</Pill></span>
+                      <select value={cust.id} onChange={e => { setCustId(e.target.value); const c = customers.find(x => x.id === e.target.value)!; setEmail(c.reps?.[0]?.email ?? c.email ?? '') }} aria-label="Customer" className={`${inputCls} ps-9`}>{customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                     </div>
+                    <p className="mt-1.5 text-[12px]">{cust.credit === 'hold' ? <span className={held ? 'font-medium text-alert' : 'text-muted'}>On credit hold · {omr(cust.overdue)} overdue.{held ? (st.creditBreach === 'block' ? ' Finance must release it before a new rental.' : ' Check with Finance first.') : ''}</span> : cust.limit === 0 ? <span className="text-workshop-ink">No credit limit yet · advance payment needed</span> : <span className="inline-flex items-center gap-1 text-finance-ink"><ShieldCheck className="h-3.5 w-3.5" />Credit OK · {omr(Math.max(0, cust.limit - cust.used))} free</span>}</p>
                   </Field>
                   <Field label="Site" required>
                     <select defaultValue="Sohar Port Expansion" className={inputCls}>
                       {['Sohar Port Expansion', 'Duqm SEZ Phase 3', 'Muscat Expressway Interchange 7', 'Salalah Airport Apron'].map(s => <option key={s}>{s}</option>)}
                     </select>
                   </Field>
-                  <Field label="Contact name" required><input defaultValue="Rashid Al Saadi" className={inputCls} /></Field>
+                  <Field label="Contact name" required><input key={cust.id} defaultValue={cust.reps?.[0]?.name ?? cust.contact} className={inputCls} /></Field>
                   <Field label="Contact email" required error={errors.includes('email') && !email ? 'Email is required for the company representative.' : undefined}>
                     <input value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.om" className={`${inputCls} ${errors.includes('email') && !email ? 'border-alert ring-4 ring-alert/10' : ''}`} />
                   </Field>
                   <Field label="Contact phone" hint="Optional"><input placeholder="+968" className={inputCls} /></Field>
-                  <div className="flex items-end"><button className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"><Building2 className="h-4 w-4" />Create new customer</button></div>
+                  <div className="flex items-end"><button onClick={() => setNewCust(true)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"><Building2 className="h-4 w-4" />Create new customer</button></div>
                 </div>
               </Card>
 
@@ -101,12 +119,12 @@ export default function R16DirectHire(props: Props) {
                 <CardHeader title="When & how" sub="Oman time (GST +4)" />
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="From" required><div className="relative"><CalendarDays className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" /><input defaultValue="21 Jan 2027 · 07:00" className={`${inputCls} ps-9`} /></div></Field>
-                  <Field label="To" required><div className="relative"><CalendarDays className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" /><input defaultValue="23 Jan 2027 · 17:00" className={`${inputCls} ps-9`} /></div></Field>
+                  <Field label="Days" required hint={`Until ${end} · 17:00`} error={tooLong ? `Direct hires run up to ${st.dhMaxDays} days (Policy settings). Make a formal contract, or ask for approval.` : errors.includes('days') && !(Number(days) >= 1) ? 'Enter the number of days.' : undefined}><input value={days} onChange={e => setDays(e.target.value)} inputMode="numeric" className={inputCls} /></Field>
                 </div>
                 <div className="mt-5">
-                  <p className="mb-1.5 text-[12px] font-medium text-muted">Rental type <span className="text-faint">· 4 types enabled in Settings</span></p>
-                  <Segmented value={type} onChange={setType} options={[{ value: 'affa', label: 'With AFFA operator' }, { value: 'hired', label: 'Hired operator' }, { value: 'customer', label: 'Customer operator' }, { value: 'equipment', label: 'Equipment only' }]} />
-                  {type === 'equipment' && <p className="mt-2 text-[12px] text-muted">Equipment-only bills rent from the first meter reading. Readings due every 3 days (company setting).</p>}
+                  <p className="mb-1.5 text-[12px] font-medium text-muted">Rental type <span className="text-faint">· {types.length} of 4 types on in Policy settings</span></p>
+                  <Segmented value={type} onChange={setType} options={types.map(({ value, label }) => ({ value, label }))} />
+                  {type === 'equipment' && <p className="mt-2 text-[12px] text-muted">Equipment-only bills rent from the first meter reading. Readings due {intervalText(st.meterInterval)} (Policy settings).</p>}
                 </div>
               </Card>
 
@@ -164,7 +182,7 @@ export default function R16DirectHire(props: Props) {
                         <span className="flex items-center gap-2"><Wallet className="h-4 w-4 text-muted" />Deposit {depositMode === 'mandatory' ? <Pill tone="indigo">Mandatory · Settings</Pill> : <span className="text-muted">(optional)</span>}</span>
                         {depositMode === 'optional' && <Toggle on={depositOn} onChange={setDepositOn} />}
                       </div>
-                      {deposit && <input defaultValue="500.000" className={`${inputCls} mt-2 h-9`} aria-label="Deposit amount OMR" />}
+                      {deposit && <input value={dep} onChange={e => setDep(e.target.value)} inputMode="decimal" className={`${inputCls} mt-2 h-9`} aria-label="Deposit amount OMR" />}
                     </div>
                   )}
                 </div>
@@ -185,12 +203,14 @@ export default function R16DirectHire(props: Props) {
                 </div>
                 <div className="mt-4 space-y-2 border-t border-line pt-4 text-[13px]">
                   <div className="flex justify-between"><span className="text-muted">Subtotal</span><span className="tabular">{omr(sub)}</span></div>
-                  <div className="flex justify-between"><span className="text-muted">VAT 5% (Oman)</span><span className="tabular">{omr(vat)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">{st.vat ? `VAT ${st.vatRate}% (Oman)` : 'VAT off in Policy settings'}</span><span className="tabular">{omr(vat)}</span></div>
                   <div className="flex justify-between pt-1 text-[16px] font-semibold"><span>Total</span><span className="tabular">{omr(sub + vat)}</span></div>
-                  {deposit && <div className="flex justify-between rounded-lg bg-page px-2 py-1.5"><span className="text-muted">Deposit (refundable, not revenue)</span><span className="tabular font-medium">OMR 500.000</span></div>}
+                  {deposit && <div className="flex justify-between rounded-lg bg-page px-2 py-1.5"><span className="text-muted">Deposit (refundable, not revenue)</span><span className="tabular font-medium">{omr(Number(dep) || 0)}</span></div>}
                 </div>
-                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Customer invoice shows one amount per line. Operator charge is calculated internally. Fuel is AFFA’s cost.</p>
+                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-[#1D4ED8]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{st.invoiceLayout === 'one' ? 'Customer invoice shows one amount per line. Operator charge is calculated internally.' : 'Customer invoice shows the operator on its own line.'} {st.fuel === 'affa' ? 'Fuel is AFFA’s cost.' : 'Fuel is billed to the customer.'}</p>
                 {conflict && <p className="mt-3 flex gap-2 text-[12px] font-medium text-alert"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{eq.id}: {eq.note}</p>}
+                {errors.includes('credit') && held && <p className="mt-3 flex gap-2 text-[12px] font-medium text-alert"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{cust.name} is on credit hold.</p>}
+                {tooLong && <Button className="mt-3 w-full" onClick={() => { const r = raise({ ...asker(ctx.role), type: 'Direct hire over limit', title: `Direct hire of ${n} days — ${cust.name}`, approver: 'rm', amount: sub, amountLabel: omr(sub), route: `Direct hires longer than ${st.dhMaxDays} days need a formal contract or the Rental Manager’s OK.`, reason: `${eq.id} for ${n} days from 21 Jan.`, evidence: 'Direct hires', to: 'R08', focus: 'direct', approved: `Approved. The direct hire can run ${n} days.`, rejected: 'Rejected. Make a formal contract instead.' }); ctx.toast(`${r.id} sent to ${APPROVER_NAME[r.approver]}. The hire stays a draft until approved.`, 'info') }}>Ask for approval of {n} days</Button>}
                 <div className="mt-5 grid grid-cols-2 gap-2">
                   <Button onClick={() => ctx.toast('Draft DH-0391 saved. Asset not reserved until confirmed.', 'info')} icon={<Save className="h-4 w-4" />}>Save draft</Button>
                   <Button variant="primary" onClick={confirm} icon={<Check className="h-4 w-4" />}>Confirm hire</Button>
@@ -200,6 +220,8 @@ export default function R16DirectHire(props: Props) {
           </div>
         )}
       </StateGate>
+
+      {newCust && <CustomerFormModal onClose={() => setNewCust(false)} onSaved={(c, m, asked) => { upsert(customerStore, c); setCustId(c.id); setEmail(c.reps?.[0]?.email ?? c.email ?? ''); setNewCust(false); if (asked) raise({ ...asker(ctx.role), type: 'Credit limit', title: `Credit limit for ${c.name}`, approver: 'fm', amount: asked, amountLabel: omr(asked), route: 'Credit limits are set by the Finance Manager.', reason: 'New customer.', evidence: 'Customer 360', to: 'CU01', focus: `customer:${c.id}`, link: `limit:${c.id}:${asked}`, approved: `Approved. ${c.name} can use ${omr(asked)} credit.`, rejected: `Rejected. ${c.name} pays in advance.` }); ctx.toast(m) }} />}
 
       <Modal open={showChooser} onClose={() => setShowChooser(false)} title="New rental" sub="Both routes end in a contract record. Choose how this one starts." width={720}>
         <div className="grid gap-4 md:grid-cols-2">
@@ -234,6 +256,10 @@ export const argTypes = {
   depositMode: { control: 'radio', options: ['off', 'optional', 'mandatory'] },
   scenario: { control: 'radio', options: ['default', 'conflict', 'validation'] },
 }
+
+const TYPES = [
+  { value: 'affa', label: 'With AFFA operator', k: 'typeAffa' }, { value: 'hired', label: 'Hired operator', k: 'typeHired' }, { value: 'customer', label: 'Customer operator', k: 'typeCustomer' }, { value: 'equipment', label: 'Equipment only', k: 'typeEquipment' },
+] as const
 
 const EQUIP = [
   { id: 'EX-024', name: 'Excavator CAT 320 · Owned', cls: 'Excavator CAT 320', meta: 'Duqm · 2022 · next service in 250 h', img: IMG.excavator, available: false, note: 'Not available 21–23 Jan', transfer: 0 },

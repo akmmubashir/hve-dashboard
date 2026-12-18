@@ -3,7 +3,7 @@ import { TriangleAlert, Scale, Clock3, Gauge, FileWarning } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, StateGate, type Tone } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch, Drawer, Facts, StatButton } from '../../../shared/affa/rentalKit'
-import { useAffa, type ScreenKey } from '../../../shared/affa/context'
+import { canOpen, useAffa, type ScreenKey } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 
 type Props = Partial<typeof args>
@@ -20,12 +20,12 @@ export default function R22BillingExceptions(props: Props) {
 
   return (
     <Shell role="rm" active="billing" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader title="Billing exceptions" sub="Hours that cannot be invoiced until Rental fixes them. Finance sees the same list from the billing queue." actions={<Button onClick={() => ctx.navigate('F01', { focus: 'billing' })}>Finance billing queue</Button>} />
+      <PageHeader title="Billing exceptions" sub="Hours that cannot be invoiced until Rental fixes them. Finance sees the same list from the billing queue." actions={canOpen(ctx.role, 'F01') && <Button onClick={() => ctx.navigate('F01', { focus: 'billing' })}>Finance billing queue</Button>} />
       <StateGate state={state} emptyTitle="No billing exceptions" emptyText="Every approved hour this period has reached Finance cleanly.">
         <div className="mb-6 grid gap-3 sm:grid-cols-3">
           <StatButton label="Revenue held" value={omr(atRisk)} note="Estimated at contract rates · not invoiced" tone="alert" onClick={() => setFilter('all')} active={filter === 'all'} />
           <StatButton label="Oldest exception" value="6 days" note="CT-2027-0139 · missing meter" tone="warn" onClick={() => setFilter('meter')} active={filter === 'meter'} />
-          <StatButton label="Period close" value="31 Jan" note="Unresolved items roll to February" onClick={() => ctx.navigate('F01')} />
+          <StatButton label="Period close" value="31 Jan" note="Unresolved items roll to February" onClick={canOpen(ctx.role, 'F01') ? () => ctx.navigate('F01') : undefined} />
         </div>
         <Card pad={false}>
           <div className="p-4 sm:p-6 sm:pb-4">
