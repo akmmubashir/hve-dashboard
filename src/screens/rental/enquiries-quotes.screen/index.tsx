@@ -7,6 +7,7 @@ import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { EXEC_COLOR } from '../../../shared/affa/rentalData'
 import { FORMAL, quoteTotals, STAGE_LABEL } from '../../../shared/affa/formalKit'
+import { NewEnquiryModal } from '../../../shared/affa/equipmentNeed'
 import { useEnquiries } from '../../../shared/affa/enquiries'
 import type { FormalStage } from '../../../shared/affa/context'
 import { askContact, useContacts } from '../../../shared/affa/actions'
@@ -22,6 +23,7 @@ export default function R05EnquiriesQuotes(props: Props) {
   const re = ctx.role === 're'
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
+  const [newOpen, setNewOpen] = useState(false)
   const [selId, setSelId] = useState<string | null>(null)
   const setSel = (e: Enq | null) => setSelId(e?.id ?? null)
   const created = useEnquiries()
@@ -40,7 +42,7 @@ export default function R05EnquiriesQuotes(props: Props) {
       <PageHeader
         title={re ? 'Enquiries & quotes' : 'Enquiries'}
         sub="One record from first call to won order. Quote values are pipeline, not earned revenue."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R13')}>New enquiry</Button>}
+        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setNewOpen(true)}>New enquiry</Button>}
       />
       <StateGate state={state} emptyTitle="No open enquiries" emptyText="Log a customer call or email to start one.">
         <Card pad={false}>
@@ -81,6 +83,7 @@ export default function R05EnquiriesQuotes(props: Props) {
         </Card>
       </StateGate>
 
+      <NewEnquiryModal open={newOpen} onClose={() => setNewOpen(false)} onSaved={id => setSelId(id)} />
       <Drawer open={!!sel} onClose={() => setSel(null)} title={sel ? `${sel.id} · ${sel.customer}` : ''} sub={sel?.need}
         footer={sel && <>
           <Button icon={<Phone className="h-4 w-4" />} onClick={() => { const c = customers.find(x => x.name === sel.customer); askContact({ id: sel.id, name: c?.contact ?? sel.customer, phone: c?.phone, about: `${sel.id} · ${sel.customer} · ${sel.need}` }) }}>Log follow-up</Button>

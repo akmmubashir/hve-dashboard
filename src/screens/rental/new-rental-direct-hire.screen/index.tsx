@@ -14,6 +14,9 @@ import { useStore } from '../../../shared/affa/store'
 import { draftStore } from '../../../shared/affa/rentalStores'
 import { Select } from '../../../components/ui/select'
 import { SitePicker } from '../../../shared/affa/sites'
+import { useVehicles } from '../../../shared/affa/registry'
+import { freeMachines } from '../../../shared/affa/assistant'
+import { CLASS_NAMES } from '../../../shared/affa/equipmentNeed'
 
 type Props = Partial<typeof args>
 
@@ -22,6 +25,8 @@ export default function R16DirectHire(props: Props) {
   const ctx = useAffa()
   const [showChooser, setShowChooser] = useState(chooser)
   const [type, setType] = useState<'affa' | 'hired' | 'customer' | 'equipment'>(TYPES.find(t => settingsStore.get()[t.k])?.value ?? 'affa')
+  const [cls, setCls] = useState('Excavator')
+  const fleet = useVehicles()
   const [asset, setAsset] = useState(scenario === 'conflict' ? 'EX-024' : 'EX-019')
   const [basis, setBasis] = useState<'daily' | 'hourly'>('daily')
   const [operator, setOperator] = useState('khalid')
@@ -51,7 +56,9 @@ export default function R16DirectHire(props: Props) {
   const tooLong = n > st.dhMaxDays
   const held = cust.credit === 'hold' && st.creditBreach !== 'off'
   const types = TYPES.filter(t => st[t.k])
-  const eq = EQUIP.find(e => e.id === asset)!
+  // Excavators keep the worked example above; every other class is built from the real fleet and its bookings for 21–23 Jan.
+  const EQ = cls === 'Excavator' ? EQUIP : fleetChoices(cls, fleet)
+  const eq = EQ.find(e => e.id === asset) ?? EQ.find(e => e.available) ?? EQ[0]
   const conflict = !eq.available
   const deposit = depositMode === 'mandatory' || (depositMode === 'optional' && depositOn)
   const hire = basis === 'daily' ? n * 120 : n * 10 * 16
@@ -146,13 +153,14 @@ export default function R16DirectHire(props: Props) {
               </Card>
 
               <Card>
-                <CardHeader title="Equipment" sub="Excavator 20T class · availability checked for 21–23 Jan" />
+                <CardHeader title="Equipment" sub={`${cls} · availability checked for 21–23 Jan`} />
+                <Field label="Type of machine"><Select value={cls} onChange={e => { setCls(e.target.value); setAsset('') }} className={`${inputCls} mb-4`}>{CLASS_NAMES.map(c => <option key={c}>{c}</option>)}</Select></Field>
                 {errors.includes('asset') && conflict && (
                   <div className="mb-4 flex items-start gap-2 rounded-[12px] border border-alert-line bg-alert-tint px-4 py-3 text-[13px] text-alert-ink"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{eq.id} can’t be double-booked. Pick an available asset below — nothing else you entered changes.</div>
                 )}
                 <div className="space-y-2.5">
-                  {EQUIP.map(e => {
-                    const sel = asset === e.id
+                  {EQ.map(e => {
+                    const sel = eq.id === e.id
                     return (
                       <button key={e.id} onClick={() => setAsset(e.id)} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start transition-colors sm:flex-nowrap ${sel ? (e.available ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'}`}>
                         <Thumb src={e.img} size={44} />
@@ -169,7 +177,7 @@ export default function R16DirectHire(props: Props) {
               </Card>
 
               <Card>
-                <CardHeader title="Rate, operator & charges" sub="Standard rate card · Excavator 20T" />
+                <CardHeader title="Rate, operator & charges" sub={`Standard rate card · ${cls}`} />
                 <div className="grid gap-5 md:grid-cols-2">
                   <div>
                     <p className="mb-1.5 text-[12px] font-medium text-muted">Rate basis</p>
@@ -290,3 +298,15 @@ const OPS = [
   { who: 'rashdi', name: 'Mohammed Al Rashdi', note: 'Assigned to EX-024 until 31 Jan', ok: false },
   { who: 'sunil', name: 'Sunil Thomas', note: 'No excavator certificate — blocked', ok: false },
 ]
+
+/** Machines of one class for the picker: free ones first, then the ones that are not free with the reason. */
+function fleetChoices(cls: string, fleet: ReturnType<typeof useVehicles>) {
+  const from = Date.UTC(2027, 0, 21), to = Date.UTC(2027, 0, 23)
+  const free = new Set(freeMachines(cls, from, to))
+  const mine = fleet.filter(v => v.cls === cls && v.status !== 'pending')
+  const row = (v: (typeof mine)[number], i: number) => ({ id: v.id, name: `${v.name} · ${v.own}`, cls: v.name, meta: `${v.branch} · ${v.year} · ${v.service.label}`, img: v.img, available: free.has(v.id), suggested: i === 0 && free.has(v.id), note: v.status === 'workshop' ? 'In the workshop' : v.status === 'breakdown' ? 'Broken down' : 'Booked 21–23 Jan', transfer: 0 })
+  const sorted = [...mine.filter(v => free.has(v.id)).slice(0, 4), ...mine.filter(v => !free.has(v.id)).slice(0, 2)]
+  const out = sorted.map(row)
+  out.push({ id: 'EXT-H', name: 'External hire — from a supplier', cls: `${cls} (hired-in)`, meta: 'Supplier cost agreed per job · contribution margin, not ROI', img: mine[0]?.img ?? '', available: true, suggested: false, note: '', transfer: 0 })
+  return out
+}

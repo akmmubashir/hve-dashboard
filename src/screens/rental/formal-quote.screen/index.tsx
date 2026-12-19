@@ -10,6 +10,7 @@ import { omr } from '../../../shared/affa/data'
 import { useStore } from '../../../shared/affa/store'
 import { lostStore } from '../../../shared/affa/rentalStores'
 import { logAudit } from '../../../shared/affa/auditLog'
+import { useAvailability } from '../../../shared/affa/equipmentNeed'
 import { FORMAL, LINES, TRANSPORT, rmLimit, quoteTotals, approvalRoute, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
 import { Select } from '../../../components/ui/select'
 import { SitePicker } from '../../../shared/affa/sites'
@@ -33,6 +34,8 @@ export default function R13FormalQuote(props: Props) {
   const [acceptErr, setAcceptErr] = useState(false)
   const [declined, setDeclined] = useState(false)
   const lost = useStore(lostStore)
+  const avail = useAvailability()
+  const free = (cls: string) => avail(/road roller/i.test(cls) ? 'Road roller' : 'Backhoe loader', Date.UTC(2027, 1, 1), Date.UTC(2027, 3, 30))
 
   const t = quoteTotals(discount)
   const route = approvalRoute(discount)
@@ -109,8 +112,8 @@ export default function R13FormalQuote(props: Props) {
               <div className="space-y-2.5">
                 {LINES.map(l => (
                   <div key={l.id} className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line p-3">
-                    <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold">{l.cls}</p><p className="text-[12px] text-muted">{l.note}</p></div>
-                    <Pill tone="green" icon={<CircleCheck className="h-3 w-3" />}>{l.free} of {l.total} free</Pill>
+                    <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold">{l.cls}</p><p className="text-[12px] text-muted">{free(l.cls).free.length ? `Free for the whole period: ${free(l.cls).free.slice(0, 4).join(', ')}` : l.note}</p></div>
+                    {free(l.cls).free.length >= 1 ? <Pill tone="green" icon={<CircleCheck className="h-3 w-3" />}>{free(l.cls).free.length} of {free(l.cls).total} free</Pill> : <Pill tone="amber" icon={<TriangleAlert className="h-3 w-3" />}>None free · hire in</Pill>}
                   </div>
                 ))}
               </div>
