@@ -7,7 +7,7 @@ import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/
 import { useAffa } from '../../../shared/affa/context'
 import { useSaved } from '../../../shared/affa/store'
 import { ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
-import { FORMAL } from '../../../shared/affa/formalKit'
+import { FORMAL, LINES, DEFAULT_ALLOC, formalAllocStore } from '../../../shared/affa/formalKit'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
 
 type Props = Partial<typeof args>
@@ -117,8 +117,7 @@ function formalDispatch(depositMandatory: boolean): Job[] {
   const block = depositMandatory ? `${FORMAL.contract} needs its OMR 1,000.000 deposit before anything leaves the yard. Finance records the receipt; dispatch unlocks automatically.` : undefined
   const stage = depositMandatory ? 'blocked' as const : 'ready' as const
   return [
-    { id: 'f1', asset: 'JCB-036', order: FORMAL.contract, customer: FORMAL.customer, site: FORMAL.site, time: '01 Feb 06:00', transport: 'Low-bed LB-03 · Muscat → site', op: 'Joseph Mathew', opKey: 'jmathew', stage, checks, block },
-    { id: 'f2', asset: 'RR-007', order: FORMAL.contract, customer: FORMAL.customer, site: FORMAL.site, time: '01 Feb 06:30', transport: 'Low-bed LB-01', op: 'Ravi Shankar', opKey: 'ravi', stage, checks, block },
+    ...LINES.map((l, i) => { const d = DEFAULT_ALLOC[l.id], al = formalAllocStore.get(); const opKey = al.op[l.id] ?? d?.op ?? '', op = al.opName[l.id] ?? d?.opName ?? '—'; const m = 6 * 60 + i * 30; return { id: `f${i + 1}`, asset: al.unit[l.id] ?? d?.unit ?? 'Assigned', order: FORMAL.contract, customer: FORMAL.customer, site: FORMAL.site, time: `${new Date(l.from).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, transport: i === 0 ? 'Low-bed LB-03 · Muscat → site' : `Low-bed LB-0${(i % 3) + 1}`, op, opKey, stage, checks, block } }),
   ]
 }
 

@@ -16,7 +16,7 @@ import { Select } from '../../../components/ui/select'
 import { SitePicker } from '../../../shared/affa/sites'
 import { useVehicles } from '../../../shared/affa/registry'
 import { freeMachines } from '../../../shared/affa/assistant'
-import { CLASS_NAMES } from '../../../shared/affa/equipmentNeed'
+import { NewCustomer, CLASS_NAMES } from '../../../shared/affa/equipmentNeed'
 
 type Props = Partial<typeof args>
 
@@ -41,7 +41,6 @@ export default function R16DirectHire(props: Props) {
   const [custId, setCustId] = useState(ctx.focus?.startsWith('customer:') ? ctx.focus.slice(9) : 'C-1021')
   const cust = customers.find(c => c.id === custId) ?? customers[0]
   const [site, setSite] = useState('Sohar Port Expansion')
-  const [newCust, setNewCust] = useState(false)
   const [days, setDays] = useState('3')
   const [dep, setDep] = useState(String(st.depositAmount))
   const draft = useStore(draftStore)
@@ -85,12 +84,12 @@ export default function R16DirectHire(props: Props) {
   }
 
   return (
-    <Shell role="re" active="newdh" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="direct" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R08') }, { label: 'New direct hire' }]} />}
         title="Quick direct hire"
         sub="Standard rates need no enquiry approval. Discounts, below-minimum rates and credit breaches still go for approval."
-        actions={<Button onClick={() => setShowChooser(true)} icon={<Plus className="h-4 w-4" />}>New rental</Button>}
+
       />
 
       <StateGate state={state}>
@@ -122,6 +121,8 @@ export default function R16DirectHire(props: Props) {
               <Card>
                 <CardHeader title="Customer & site" sub="Company customers: collector recorded by name and email; phone optional" />
                 <div className="grid gap-4 md:grid-cols-2">
+                  <div className="relative">
+                  <span className="absolute -top-1.5 end-0 z-[1]"><NewCustomer className="h-7 px-2 text-[12px]" onCreated={c => { setCustId(c.id); setEmail(c.reps?.[0]?.email ?? c.email ?? '') }} /></span>
                   <Field label="Customer" required>
                     <div className="relative">
                       <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
@@ -129,13 +130,13 @@ export default function R16DirectHire(props: Props) {
                     </div>
                     <p className="mt-1.5 text-[12px]">{cust.credit === 'hold' ? <span className={held ? 'font-medium text-alert' : 'text-muted'}>On credit hold · {omr(cust.overdue)} overdue.{held ? (st.creditBreach === 'block' ? ' Finance must release it before a new rental.' : ' Check with Finance first.') : ''}</span> : cust.limit === 0 ? <span className="text-workshop-ink">No credit limit yet · advance payment needed</span> : <span className="inline-flex items-center gap-1 text-finance-ink"><ShieldCheck className="h-3.5 w-3.5" />Credit OK · {omr(Math.max(0, cust.limit - cust.used))} free</span>}</p>
                   </Field>
+                  </div>
                   <SitePicker customerId={cust.id} value={site} onChange={setSite} />
                   <Field label="Contact name" required><input key={cust.id} defaultValue={cust.reps?.[0]?.name ?? cust.contact} className={inputCls} /></Field>
                   <Field label="Contact email" required error={errors.includes('email') && !email ? 'Email is required for the company representative.' : undefined}>
                     <input value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.om" className={`${inputCls} ${errors.includes('email') && !email ? 'border-alert ring-4 ring-alert/10' : ''}`} />
                   </Field>
                   <Field label="Contact phone" hint="Optional"><input placeholder="+968" className={inputCls} /></Field>
-                  <div className="flex items-end"><button onClick={() => setNewCust(true)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"><Building2 className="h-4 w-4" />Create new customer</button></div>
                 </div>
               </Card>
 
@@ -246,7 +247,6 @@ export default function R16DirectHire(props: Props) {
         )}
       </StateGate>
 
-      {newCust && <CustomerFormModal onClose={() => setNewCust(false)} onSaved={(c, m, asked) => { upsert(customerStore, c); setCustId(c.id); setEmail(c.reps?.[0]?.email ?? c.email ?? ''); setNewCust(false); if (asked) raise({ ...asker(ctx.role), type: 'Credit limit', title: `Credit limit for ${c.name}`, approver: 'fm', amount: asked, amountLabel: omr(asked), route: 'Credit limits are set by the Finance Manager.', reason: 'New customer.', evidence: 'Customer 360', to: 'CU01', focus: `customer:${c.id}`, link: `limit:${c.id}:${asked}`, approved: `Approved. ${c.name} can use ${omr(asked)} credit.`, rejected: `Rejected. ${c.name} pays in advance.` }); ctx.toast(m) }} />}
 
       <Modal open={showChooser} onClose={() => setShowChooser(false)} title="New rental" sub="Both routes end in a contract record. Choose how this one starts." width={720}>
         <div className="grid gap-4 md:grid-cols-2">

@@ -7,7 +7,9 @@ import { Card, CardHeader, Button, Pill, Field, inputCls, Avatar, StateGate, Bre
 import { useAffa, formalAtLeast } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
-import { FORMAL, LINES, quoteTotals, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
+import { useVehicles } from '../../../shared/affa/registry'
+import { freeMachines } from '../../../shared/affa/assistant'
+import { useFormalNeed, lineClass, formalAllocStore, FORMAL, LINES, quoteTotals, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
 
 type Props = Partial<typeof args>
 
@@ -15,6 +17,8 @@ type Props = Partial<typeof args>
 export default function R18ContractBuilder(props: Props) {
   const { state, depositMode } = { ...args, ...props }
   const ctx = useAffa()
+  const need = useFormalNeed()
+  const fleet = useVehicles()
   const stage = ctx.flags.formalStage
   const t = quoteTotals(ctx.flags.formalDiscount)
   const re = ctx.role !== 'rm'
@@ -24,6 +28,11 @@ export default function R18ContractBuilder(props: Props) {
   const [signatory, setSignatory] = useState(FORMAL.contact)
   const [unit, setUnit] = useState<Record<string, string>>({ L1: 'JCB-031', L2: 'RR-007' })
   const [op, setOp] = useState<Record<string, string>>({ L1: '', L2: 'ravi' })
+  const needsOp = need.op === 'affa'
+  // The two sample classes keep their worked examples; every other class is built from the fleet and its bookings.
+  const sample = (l: (typeof LINES)[number]) => { const c = lineClass(l); return c === 'Backhoe loader' && l.id === 'L1' ? 'L1' : c === 'Road roller' && l.id === 'L2' ? 'L2' : null }
+  const unitsOf = (l: (typeof LINES)[number]): Unit[] => { const k = sample(l); return k ? UNITS[k] : fleetUnits(lineClass(l), fleet, l.from, l.to) }
+  const opsOf = (l: (typeof LINES)[number]): Op[] => { const k = sample(l); return k ? OPS[k] : GENERIC_OPS }
   const [allocErr, setAllocErr] = useState<string[]>([])
 
   const create = () => {
@@ -34,20 +43,19 @@ export default function R18ContractBuilder(props: Props) {
   const allocate = () => {
     const e: string[] = []
     LINES.forEach(l => {
-      const u = UNITS[l.id].find(x => x.id === unit[l.id])
+      const u = unitsOf(l).find(x => x.id === unit[l.id])
       if (!u || !u.ok) e.push(`${l.id}-unit`)
-      const o = OPS[l.id].find(x => x.who === op[l.id])
-      if (!o || !o.ok) e.push(`${l.id}-op`)
+      if (needsOp) { const o = opsOf(l).find(x => x.who === op[l.id]); if (!o || !o.ok) e.push(`${l.id}-op`) }
     })
     setAllocErr(e)
     if (e.length) { ctx.toast('Some lines still need an available unit or operator — your picks are kept.', 'warn'); return }
+    formalAllocStore.set({ unit: { ...unit }, op: { ...op }, opName: Object.fromEntries(LINES.map(l => [l.id, opsOf(l).find(o => o.who === op[l.id])?.name ?? '—'])) })
     ctx.setFlag('formalStage', 'allocated')
-    ctx.toast(`${unitLabel('L1')} and ${unitLabel('L2')} reserved on ${FORMAL.contract} for ${FORMAL.from}. Dispatch scheduled.`)
+    ctx.toast(`${LINES.map(l => unit[l.id]).join(' and ')} reserved on ${FORMAL.contract} for ${FORMAL.from}. Dispatch scheduled.`)
   }
-  const unitLabel = (line: string) => UNITS[line].find(u => u.id === unit[line])?.id ?? ''
 
   return (
-    <Shell role="re" active={re ? 'orders' : 'contracts'} context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="contracts" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: re ? 'Orders' : 'Contracts', onClick: () => ctx.navigate('R08', re ? undefined : { focus: 'formal' }) }, { label: formalAtLeast(stage, 'contract') ? FORMAL.contract : 'New contract' }]} />}
         title={formalAtLeast(stage, 'contract') ? `${FORMAL.contract} · ${FORMAL.customer}` : `Contract from ${FORMAL.quote}`}
@@ -113,7 +121,7 @@ export default function R18ContractBuilder(props: Props) {
                         <p className="mb-2 text-[13px] font-semibold">{l.id} · {l.cls}</p>
                         {allocErr.includes(`${l.id}-unit`) && <p className="mb-2 flex gap-2 rounded-[12px] bg-alert-tint px-3 py-2 text-[12px] text-alert-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Pick an available unit for this line.</p>}
                         <div className="space-y-2">
-                          {UNITS[l.id].map(u => {
+                          {unitsOf(l).map(u => {
                             const sel = unit[l.id] === u.id
                             return (
                               <button key={u.id} disabled={stage === 'allocated'} onClick={() => { setUnit(x => ({ ...x, [l.id]: u.id })); setAllocErr(e => e.filter(y => y !== `${l.id}-unit`)) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${sel ? (u.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'} disabled:cursor-default`}>
@@ -128,7 +136,7 @@ export default function R18ContractBuilder(props: Props) {
                         <p className="mb-1.5 mt-3 text-[12px] font-medium text-muted">Operator <span className="text-faint">· filtered by skill; one machine per operator per day</span></p>
                         {allocErr.includes(`${l.id}-op`) && <p className="mb-2 text-[12px] font-medium text-alert">Pick an available, certified operator.</p>}
                         <div className="grid gap-2 sm:grid-cols-2">
-                          {OPS[l.id].map(o => (
+                          {(needsOp ? opsOf(l) : []).map(o => (
                             <button key={o.who} disabled={!o.ok || stage === 'allocated'} onClick={() => { setOp(x => ({ ...x, [l.id]: o.who })); setAllocErr(e => e.filter(y => y !== `${l.id}-op`)) }} className={`flex items-center gap-2.5 rounded-[12px] border p-2.5 text-start text-[13px] ${op[l.id] === o.who ? 'border-primary bg-primary-tint/50' : 'border-line'} disabled:cursor-not-allowed ${o.ok ? '' : 'opacity-60'}`}>
                               <Avatar name={o.name} color={OP_COLOR[o.who]} size={28} />
                               <span className="min-w-0 flex-1"><span className="block font-medium">{o.name}</span><span className="block text-[12px] text-muted">{o.note}</span></span>
@@ -162,7 +170,7 @@ export default function R18ContractBuilder(props: Props) {
                 <Card>
                   <span className="grid h-11 w-11 place-items-center rounded-full bg-finance-tint text-finance"><CircleCheck className="h-6 w-6" /></span>
                   <h2 className="mt-3 text-[17px] font-semibold">{FORMAL.contract} is ready to dispatch</h2>
-                  <p className="mt-1 text-[13px] text-muted">{unitLabel('L1')} and {unitLabel('L2')} are reserved {FORMAL.from} – {FORMAL.to}. Billing starts on delivery, after the start meter and photos.</p>
+                  <p className="mt-1 text-[13px] text-muted">{LINES.map(l => unit[l.id]).join(' and ')} are reserved {FORMAL.from} – {FORMAL.to}. Billing starts on delivery, after the start meter and photos.</p>
                   {deposit && <p className="mt-3 flex gap-2 rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Dispatch is blocked until Finance records the OMR 1,000.000 deposit.</p>}
                   <div className="mt-4 grid gap-2">
                     <Button variant="primary" icon={<Truck className="h-4 w-4" />} onClick={() => { if (ctx.role !== 're') ctx.setRole('re'); ctx.navigate('R14', { focus: deposit ? 'blocked' : 'today' }) }}>Open dispatch</Button>
@@ -216,4 +224,18 @@ const OPS: Record<string, Op[]> = {
     { who: 'ravi', name: 'Ravi Shankar', note: 'Road roller cert. · available', ok: true },
     { who: 'hilal', name: 'Hilal Al Shukaili', note: 'No roller certificate · on leave to 27 Jan', ok: false },
   ],
+}
+
+const GENERIC_OPS: Op[] = [
+  { who: 'khalid', name: 'Khalid Al Hinai', note: 'Certified · available', ok: true },
+  { who: 'sunil', name: 'Sunil Thomas', note: 'No certificate for this machine — blocked', ok: false },
+]
+function fleetUnits(cls: string, fleet: ReturnType<typeof useVehicles>, from: string, to: string): Unit[] {
+  const f = Date.parse(from), t = Date.parse(to)
+  const free = new Set(freeMachines(cls, f, t))
+  const mine = fleet.filter(v => v.cls === cls && v.status !== 'pending')
+  const row = (v: (typeof mine)[number], i: number): Unit => ({ id: v.id, name: `${v.name} · ${v.own}`, meta: `${v.branch} · ${v.year} · ${v.service.label}`, img: v.img, ok: free.has(v.id), suggested: i === 0 && free.has(v.id), block: v.status === 'workshop' ? 'In the workshop' : v.status === 'breakdown' ? 'Broken down' : 'Booked on these dates' })
+  const out = [...mine.filter(v => free.has(v.id)).slice(0, 4), ...mine.filter(v => !free.has(v.id)).slice(0, 2)].map(row)
+  out.push({ id: 'EXT-' + cls.slice(0, 2).toUpperCase(), name: 'External hire — from a supplier', meta: 'Hired-in · supplier cost agreed per job · margin, not ROI', img: mine[0]?.img ?? '', ok: true })
+  return out
 }

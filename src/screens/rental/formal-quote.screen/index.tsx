@@ -4,14 +4,14 @@ import {
   Upload, X, Undo2, Mail, FileSignature, Percent, Forward,
 } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, CardHeader, Button, Pill, Segmented, Field, inputCls, Avatar, StateGate, Breadcrumbs, Modal } from '../../../shared/affa/ui'
+import { Card, CardHeader, Button, Pill, Segmented, Field, inputCls, Avatar, StateGate, Breadcrumbs, Modal , Toggle } from '../../../shared/affa/ui'
 import { useAffa, formalAtLeast } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { useStore } from '../../../shared/affa/store'
 import { lostStore } from '../../../shared/affa/rentalStores'
 import { logAudit } from '../../../shared/affa/auditLog'
-import { useAvailability } from '../../../shared/affa/equipmentNeed'
-import { FORMAL, LINES, TRANSPORT, rmLimit, quoteTotals, approvalRoute, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
+import { useAvailability, EquipmentLines, NewCustomer, dayOf } from '../../../shared/affa/equipmentNeed'
+import { FORMAL, LINES, TRANSPORT, useFormalNeed, formalNeedStore, rmLimit, quoteTotals, approvalRoute, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
 import { Select } from '../../../components/ui/select'
 import { SitePicker } from '../../../shared/affa/sites'
 import { useCustomers } from '../../../shared/affa/registry'
@@ -23,19 +23,19 @@ export default function R13FormalQuote(props: Props) {
   const { state } = { ...args, ...props }
   const ctx = useAffa()
   const custList = useCustomers()
-  const [fqCust, setFqCust] = useState(() => custList.find(c => c.name === FORMAL.customer)?.id ?? custList[0]?.id ?? '')
-  const [fqSite, setFqSite] = useState('')
+  const need = useFormalNeed()
+  const setNeed = (p: Partial<typeof need>) => formalNeedStore.set(x => ({ ...x, ...p }))
+  const cust = custList.find(c => c.id === need.custId)
+  const count = need.lines.reduce((a, l) => a + l.qty, 0)
   const stage = ctx.flags.formalStage
   const discount = ctx.flags.formalDiscount
   const setStage = (s: typeof stage) => ctx.setFlag('formalStage', s)
-  const [type, setType] = useState<'affa' | 'customer' | 'equipment'>('affa')
   const [acceptOpen, setAcceptOpen] = useState(false)
   const [lpo, setLpo] = useState(false)
   const [acceptErr, setAcceptErr] = useState(false)
   const [declined, setDeclined] = useState(false)
   const lost = useStore(lostStore)
   const avail = useAvailability()
-  const free = (cls: string) => avail(/road roller/i.test(cls) ? 'Road roller' : 'Backhoe loader', Date.UTC(2027, 1, 1), Date.UTC(2027, 3, 30))
 
   const t = quoteTotals(discount)
   const route = approvalRoute(discount)
@@ -86,38 +86,41 @@ export default function R13FormalQuote(props: Props) {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-6">
             <Card>
-              <CardHeader title={`Enquiry ${FORMAL.enquiry}`} sub="Logged from a call by Ahmed Al Balushi · 19 Jan 2027 10:40" />
+              <CardHeader title={`Enquiry ${FORMAL.enquiry}`} sub="The enquiry and the quote are one record: change anything here and the quote below follows." />
               <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Customer" required>
-                  <div className="relative">
-                    <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-                    <Select value={fqCust} disabled={!editable} aria-label="Customer" searchable onChange={e => { setFqCust(e.target.value); setFqSite('') }} className={`${inputCls} ps-9 pe-28`}>{custList.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
-                    <span className="absolute end-2 top-1/2 -translate-y-1/2"><Pill tone="green" icon={<ShieldCheck className="h-3 w-3" />}>Credit OK</Pill></span>
-                  </div>
-                </Field>
-                <SitePicker customerId={fqCust} value={fqSite || FORMAL.site} disabled={!editable} onChange={v => setFqSite(v)} />
-                <Field label="Contact name" required><input defaultValue={FORMAL.contact} disabled={!editable} className={inputCls} /></Field>
-                <Field label="Contact email" required><input defaultValue={FORMAL.email} disabled={!editable} className={inputCls} /></Field>
-                <Field label="From" required><div className="relative"><CalendarDays className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" /><input defaultValue={`${FORMAL.from} · 07:00`} disabled={!editable} className={`${inputCls} ps-9`} /></div></Field>
-                <Field label="To" required><div className="relative"><CalendarDays className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" /><input defaultValue={`${FORMAL.to} · 17:00`} disabled={!editable} className={`${inputCls} ps-9`} /></div></Field>
+                <div className="relative">
+                  {editable && <span className="absolute -top-1.5 end-0 z-[1]"><NewCustomer className="h-7 px-2 text-[12px]" onCreated={c => setNeed({ custId: c.id, site: '', contact: c.reps?.[0]?.name ?? c.contact ?? '', email: c.reps?.[0]?.email ?? c.email ?? '' })} /></span>}
+                  <Field label="Customer" required>
+                    <div className="relative">
+                      <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+                      <Select value={need.custId} disabled={!editable} aria-label="Customer" searchable onChange={e => { const c = custList.find(x => x.id === e.target.value); setNeed({ custId: e.target.value, site: '', contact: c?.reps?.[0]?.name ?? c?.contact ?? '', email: c?.reps?.[0]?.email ?? c?.email ?? '' }) }} className={`${inputCls} ps-9 pe-28`}>{custList.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+                      <span className="absolute end-2 top-1/2 -translate-y-1/2">{cust?.credit === 'hold' ? <Pill tone="red" icon={<TriangleAlert className="h-3 w-3" />}>Credit hold</Pill> : <Pill tone="green" icon={<ShieldCheck className="h-3 w-3" />}>Credit OK</Pill>}</span>
+                    </div>
+                  </Field>
+                </div>
+                <SitePicker customerId={need.custId} value={need.site} disabled={!editable} onChange={v => setNeed({ site: v })} />
+                <Field label="Contact name" required><input key={need.custId} value={need.contact} onChange={e => setNeed({ contact: e.target.value })} disabled={!editable} className={inputCls} /></Field>
+                <Field label="Contact email" required><input key={need.custId + 'm'} value={need.email} onChange={e => setNeed({ email: e.target.value })} disabled={!editable} className={inputCls} /></Field>
+                <Field label="Rental from" required hint="Machines follow these dates unless you give them their own below."><input type="date" value={need.from} onChange={e => setNeed({ from: e.target.value, lines: need.lines.map(l => (l.from ?? need.from) === need.from ? { ...l, from: e.target.value } : l) })} disabled={!editable} className={inputCls} /></Field>
+                <Field label="Rental to" required error={need.to < need.from ? 'End date is before the start.' : undefined}><input type="date" value={need.to} min={need.from} onChange={e => setNeed({ to: e.target.value, lines: need.lines.map(l => (l.to ?? need.to) === need.to ? { ...l, to: e.target.value } : l) })} disabled={!editable} className={inputCls} /></Field>
               </div>
               <div className="mt-5">
-                <p className="mb-1.5 text-[12px] font-medium text-muted">Rental type <span className="text-faint">· set per line; types enabled in Settings</span></p>
-                <Segmented value={type} onChange={v => editable && setType(v)} options={[{ value: 'affa', label: 'With AFFA operator' }, { value: 'customer', label: 'Customer operator' }, { value: 'equipment', label: 'Equipment only' }]} />
+                <p className="mb-1.5 text-[12px] font-medium text-muted">Rental type <span className="text-faint">· set in Policy settings</span></p>
+                <Segmented value={need.op} onChange={v => editable && setNeed({ op: v })} options={[{ value: 'affa', label: 'With AFFA operator' }, { value: 'customer', label: 'Customer operator' }, { value: 'equipment', label: 'Equipment only' }]} />
               </div>
-            </Card>
-
-            <Card>
-              <CardHeader title="Availability check" sub={`Equipment class, ${FORMAL.from} – ${FORMAL.to}. Checked, not reserved.`} />
-              <div className="space-y-2.5">
-                {LINES.map(l => (
-                  <div key={l.id} className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line p-3">
-                    <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold">{l.cls}</p><p className="text-[12px] text-muted">{free(l.cls).free.length ? `Free for the whole period: ${free(l.cls).free.slice(0, 4).join(', ')}` : l.note}</p></div>
-                    {free(l.cls).free.length >= 1 ? <Pill tone="green" icon={<CircleCheck className="h-3 w-3" />}>{free(l.cls).free.length} of {free(l.cls).total} free</Pill> : <Pill tone="amber" icon={<TriangleAlert className="h-3 w-3" />}>None free · hire in</Pill>}
-                  </div>
-                ))}
+              <div className="mt-5">
+                <p className="mb-2 text-[13px] font-semibold">Machines needed</p>
+                {count > 1 && (
+                  <label className="mb-3 flex items-center gap-3 rounded-[12px] bg-page px-3 py-2.5 text-[13px]">
+                    <Toggle on={!!need.perLine} label="Different dates for each machine" onChange={v => editable && setNeed(v ? { perLine: true, lines: need.lines.flatMap(l => Array.from({ length: l.qty }, () => ({ cls: l.cls, qty: 1, from: l.from ?? need.from, to: l.to ?? need.to }))) } : { perLine: false, lines: need.lines.map(l => ({ cls: l.cls, qty: l.qty })) })} />
+                    <span><b>Different dates for each machine</b><span className="block text-[12px] text-muted">Off: every machine uses {FORMAL.from} – {FORMAL.to}. On: set From/To for each machine separately.</span></span>
+                  </label>
+                )}
+                {editable ? <EquipmentLines lines={need.lines} onChange={l => setNeed({ lines: l })} from={need.from} to={need.to} perLine={!!need.perLine && count > 1} /> : (
+                  <ul className="space-y-1.5 text-[13px]">{need.lines.map((l, i) => <li key={i} className="flex items-center justify-between rounded-[12px] border border-line px-3 py-2"><span>{l.qty} × {l.cls} · {(need.perLine ? l.from ?? need.from : need.from).slice(5)} → {(need.perLine ? l.to ?? need.to : need.to).slice(5)}</span><span className="text-muted">{avail(l.cls, dayOf(need.perLine ? l.from ?? need.from : need.from), dayOf(need.perLine ? l.to ?? need.to : need.to)).free.length} of {avail(l.cls, dayOf(need.perLine ? l.from ?? need.from : need.from), dayOf(need.perLine ? l.to ?? need.to : need.to)).total} free now</span></li>)}</ul>
+                )}
               </div>
-              <p className="mt-3 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />A quote holds nothing. If a free unit is hired by someone else while this waits for approval, another unit of the same class is assigned when the contract is created.</p>
+              <p className="mt-3 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />A quote holds nothing. If a free unit is hired by someone else while this waits for approval, another is offered at allocation.</p>
               {formalAtLeast(stage, 'withRm') && !formalAtLeast(stage, 'contract') && (
                 <p className="mt-3 flex gap-2 rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2.5 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Since the quote went out, JCB-031 was booked by direct hire DH-0393 (paid up front, 01–03 Feb). 1 backhoe is still free: JCB-036 in Muscat.</p>
               )}
@@ -151,7 +154,7 @@ export default function R13FormalQuote(props: Props) {
             <Card>
               <CardHeader title="Quote total" sub="Estimated · pipeline, not revenue" />
               <div className="space-y-2 text-[13px]">
-                <div className="flex justify-between"><span className="text-muted">Rental, {FORMAL.months} months</span><span className="tabular">{omr(t.rental)}</span></div>
+                <div className="flex justify-between"><span className="text-muted">Rental, {LINES.length} machine{LINES.length === 1 ? '' : 's'}</span><span className="tabular">{omr(t.rental)}</span></div>
                 <div className="flex justify-between"><span className="text-muted">Discount {discount}%</span><span className="tabular">{omr(-t.disc)}</span></div>
                 <div className="flex justify-between"><span className="text-muted">Transport</span><span className="tabular">{omr(TRANSPORT)}</span></div>
                 <div className="flex justify-between"><span className="text-muted">VAT 5% (Oman)</span><span className="tabular">{omr(t.vat)}</span></div>

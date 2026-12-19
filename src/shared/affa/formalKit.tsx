@@ -5,6 +5,30 @@ import { Check } from 'lucide-react'
 import { type FormalStage, formalAtLeast } from './context'
 import { omr } from './data'
 import { settingsStore } from './settings'
+import { createStore, useStore } from './store'
+import { customerStore } from './registry'
+
+/** What the customer asked for: the enquiry and the quote are the same record, so editing one edits the other. */
+export type FormalNeed = { perLine?: boolean; custId: string; site: string; from: string; to: string; lines: { cls: string; qty: number; from?: string; to?: string }[]; op: string; contact: string; email: string }
+const DEFAULT_NEED: FormalNeed = {
+  custId: 'C-1064', site: 'Saham Bypass Km 22', from: '2027-02-01', to: '2027-04-30', op: 'affa',
+  lines: [{ cls: 'Backhoe loader', qty: 1 }, { cls: 'Road roller', qty: 1 }], contact: 'Eng. Nabil Haddad', email: 'nabil.haddad@batinahcoastal.om',
+}
+export const formalNeedStore = createStore<FormalNeed>(DEFAULT_NEED, 'formalNeed')
+export const useFormalNeed = () => useStore(formalNeedStore)
+
+/** Standard monthly rate card (OMR) and overtime per hour, by machine type. */
+export const RATE_CARD: Record<string, { rate: number; ot: number; label: string }> = {
+  Excavator: { rate: 2400, ot: 10, label: 'Excavator 20T' },
+  'Mobile crane': { rate: 4200, ot: 18, label: 'Mobile crane 50T' },
+  'Backhoe loader': { rate: 1350, ot: 7.5, label: 'Backhoe loader (JCB 3CX class)' },
+  'Road roller': { rate: 1050, ot: 6, label: 'Road roller 10T' },
+  Forklift: { rate: 900, ot: 5, label: 'Forklift 5T' },
+  'Tar machine': { rate: 1600, ot: 8, label: 'Tar machine' },
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const longDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${String(d).padStart(2, '0')} ${MON[m - 1]} ${y}` }
+export const monthsBetween = (from: string, to: string) => Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86400000 / 30))
 
 export const FORMAL = {
   enquiry: 'ENQ-0418',
@@ -23,21 +47,38 @@ export const FORMAL = {
   creditUsed: 1450,
 }
 
-export type QuoteLine = { id: string; cls: string; withOp: string; rate: number; ot: number; free: number; total: number; note: string }
+export type QuoteLine = { id: string; from: string; to: string; months: number; cls: string; withOp: string; rate: number; ot: number; free: number; total: number; note: string }
+/** Quote lines built from the need: one per machine. Kept in place so every screen that imports it sees the change. */
+export const LINES: QuoteLine[] = []
+export let TRANSPORT = 0
+const OPLABEL: Record<string, string> = { affa: 'with AFFA operator', customer: 'customer operator', equipment: 'equipment only' }
 
-export const LINES: QuoteLine[] = [
-  { id: 'L1', cls: 'Backhoe loader (JCB 3CX class)', withOp: 'with AFFA operator', rate: 1350, ot: 7.5, free: 2, total: 4, note: 'JCB-031 free from 27 Jan · JCB-036 free (Muscat)' },
-  { id: 'L2', cls: 'Road roller 10T', withOp: 'with AFFA operator', rate: 1050, ot: 6, free: 1, total: 2, note: 'RR-007 free from 25 Jan' },
-]
+function sync() {
+  const n = formalNeedStore.get(), c = customerStore.get().find(x => x.id === n.custId)
+  Object.assign(FORMAL, {
+    customerId: n.custId, customer: c?.name ?? FORMAL.customer, site: n.site, contact: n.contact, email: n.email,
+    from: longDate(n.lines.map(l => (n.perLine ? l.from ?? n.from : n.from)).reduce((a, b) => (a < b ? a : b), n.from)), to: longDate(n.lines.map(l => (n.perLine ? l.to ?? n.to : n.to)).reduce((a, b) => (a > b ? a : b), n.to)), months: monthsBetween(n.lines.map(l => (n.perLine ? l.from ?? n.from : n.from)).reduce((a, b) => (a < b ? a : b), n.from), n.lines.map(l => (n.perLine ? l.to ?? n.to : n.to)).reduce((a, b) => (a > b ? a : b), n.to)),
+    creditLimit: !c || n.custId === 'C-1064' ? 20000 : c.limit, creditUsed: !c || n.custId === 'C-1064' ? 1450 : Math.max(0, c.overdue),
+  })
+  LINES.length = 0
+  let i = 0
+  for (const l of n.lines) for (let k = 0; k < l.qty; k++) {
+    const r = RATE_CARD[l.cls] ?? { rate: 1000, ot: 6, label: l.cls }
+    const lf = n.perLine ? l.from ?? n.from : n.from, lt = n.perLine ? l.to ?? n.to : n.to
+    LINES.push({ id: `L${++i}`, from: lf, to: lt, months: monthsBetween(lf, lt), cls: r.label, withOp: OPLABEL[n.op] ?? '', rate: r.rate, ot: r.ot, free: 0, total: 0, note: '' })
+  }
+  TRANSPORT = LINES.length * 2 * 60
+}
+formalNeedStore.subscribe(sync); customerStore.subscribe(sync); sync()
 
-/** Transport: low-bed both ways for each machine. */
-export const TRANSPORT = LINES.length * 2 * 60
+/** The class a quote line belongs to, for allocation and availability. */
+export const lineClass = (l: QuoteLine) => Object.keys(RATE_CARD).find(k => RATE_CARD[k].label === l.cls) ?? l.cls
 
 /** RM approves every formal quote; a discount above the RM’s limit also needs the GM (AD03 “Rate below minimum”). */
 export const rmLimit = () => settingsStore.get().rateLimit
 
 export function quoteTotals(discount: number) {
-  const rental = LINES.reduce((a, l) => a + l.rate * FORMAL.months, 0)
+  const rental = LINES.reduce((a, l) => a + l.rate * l.months, 0)
   const disc = Math.round(rental * discount * 10) / 1000
   const sub = rental - disc + TRANSPORT
   const vat = Math.round(sub * 50) / 1000
@@ -89,8 +130,13 @@ export function FormalStepper({ stage }: { stage: FormalStage }) {
 export function LineRow({ l }: { l: QuoteLine }) {
   return (
     <div className="flex items-start justify-between gap-3 text-[13px]">
-      <div className="min-w-0"><p className="font-medium">{l.cls} · {l.withOp}</p><p className="text-[12px] text-muted">{FORMAL.months} months × {omr(l.rate)} · min 8 h/day, 26 days/month · OT {omr(l.ot)}/h</p></div>
-      <span className="tabular shrink-0 font-medium">{omr(l.rate * FORMAL.months, { bare: true })}</span>
+      <div className="min-w-0"><p className="font-medium">{l.cls} · {l.withOp}</p><p className="text-[12px] text-muted">{l.months} month{l.months === 1 ? '' : 's'} × {omr(l.rate)} · {longDate(l.from).slice(0, 6)} – {longDate(l.to).slice(0, 6)} · min 8 h/day, 26 days/month · OT {omr(l.ot)}/h</p></div>
+      <span className="tabular shrink-0 font-medium">{omr(l.rate * l.months, { bare: true })}</span>
     </div>
   )
 }
+
+/** The units and operators picked at allocation, by quote line. Dispatch and the order list read it. */
+export const formalAllocStore = createStore<{ unit: Record<string, string>; op: Record<string, string>; opName: Record<string, string> }>({ unit: {}, op: {}, opName: {} }, 'formalAlloc')
+export const DEFAULT_ALLOC = { L1: { unit: 'JCB-036', op: 'jmathew', opName: 'Joseph Mathew' }, L2: { unit: 'RR-007', op: 'ravi', opName: 'Ravi Shankar' } } as Record<string, { unit: string; op: string; opName: string }>
+export const needText = () => formalNeedStore.get().lines.map(l => `${l.qty} × ${l.cls}`).join(' + ')

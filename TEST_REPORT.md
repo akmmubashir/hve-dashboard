@@ -140,3 +140,16 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - **Approval rules:** every rule (including Scrap disposal) can now change its route (first approver and who it goes to above their limit), not only its limit. The change goes to the GM like a limit change and shows in the rule's version.
 - **Not wired:** a live request still goes to the approver it was built with; the route changed here updates the rule list, limit text and history.
 - Tests: Z7 (hide Fleet from the Rental Manager, reset, change a route and approve it). 75 flows; two failed once on load timing and passed on re-run.
+
+## Enquiry = Formal quote; New customer
+
+- The formal quote page now holds the same inputs as the new-enquiry form: customer, site, contact, real from/to dates, rental type and the machines needed (type + quantity) with live availability. One record (`formalNeed`), so the quote lines, months, transport, totals, approval text, order list, allocation and dispatch rows all follow what is entered.
+- Allocation lists real units of each chosen type for the chosen dates (the backhoe and road-roller sample keeps its worked example); the picked units and operators carry to Orders and Dispatch.
+- **New customer** button on the formal quote, the new enquiry and direct hire (same form as Customers; a credit limit asked for goes to Finance).
+- Tests: Z10 (quote with a new customer and its own machines through to allocation), Z9, Z8. 78 flows.
+- Not done: the enquiry list and the quote are still two screens sharing one record; a second simultaneous formal quote is not supported (one quote record).
+- Each machine in a quote has its own From/To (default: the rental period). Availability, months, line value, totals, allocation units and dispatch date follow each machine. Test Z11.
+- Per-machine dates now sit behind a toggle "Different dates for each machine", shown only when more than one machine is needed. Off: all use the rental dates; on: each machine (qty split to one each) has From/To. Test Z11.
+
+## Separate rental modules
+- Enquiries lists Formal contracts and Direct hiring (type column + filter); "New enquiry" opens the choose popup. Formal contracts and Direct hiring are their own modules (rm and re); "New formal contract" goes to the contract page, "New direct hire" to the direct hire page. Tests Z9, Z12.
