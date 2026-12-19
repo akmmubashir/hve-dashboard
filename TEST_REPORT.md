@@ -159,3 +159,6 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 
 ## Confirmation popups
 - Shared ConfirmModal/useConfirm: requisition approve, quote approve (RM), extra-work approve/reject, part approve, calendar to-do done/reopen/delete, event remove. Z14, Z16.
+
+## Allocation range, My work confirm, CRUD
+- Allocation calendar: 1/2/4/8 weeks, step, go to date; uses Policy days off. My work tick-off confirms. Rental Manager CRUD executives (Team), Rental Executive CRUD operators, suppliers CRUD for rm/re/wm/ps (edit/delete tied to Role permissions). Tests Z17, Z18.

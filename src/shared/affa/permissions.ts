@@ -47,9 +47,9 @@ const SCREENS: Record<ModuleId, ScreenKey[]> = {
 // Defaults for the other five actions (view is worked out from who can open the screen today). One letter each: C E D A X.
 const D: Record<ModuleId, Partial<Record<Role, string>>> = {
   fleet: { gm: 'CEAX', rm: 'X', wm: 'E', fm: 'X', admin: 'CEDX' },
-  rental: { gm: 'AX', rm: 'CEDAX', re: 'CE', fm: 'X' },
+  rental: { gm: 'AX', rm: 'CEDAX', re: 'CED', fm: 'X' },
   workshop: { gm: 'AX', wm: 'CEDAX', ps: '', fm: '' },
-  purchase: { gm: 'AX', wm: 'C', ps: 'CEDAX', fm: 'X' },
+  purchase: { gm: 'AX', rm: 'CED', re: 'CED', wm: 'CED', ps: 'CEDAX', fm: 'X' },
   finance: { gm: 'AX', fm: 'CEDAX' },
   approvals: { gm: 'A', rm: 'A', wm: 'A', ps: 'A', fm: 'A' },
   users: { admin: 'CEDX' },

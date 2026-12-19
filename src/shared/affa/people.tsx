@@ -64,7 +64,7 @@ const nextId = () => nextNo('U', 16, 3)
 export function canManage(by: Role | null, target: PersonRole, creators: 'admin' | 'managers') {
   if (by === 'admin') return true
   if (creators === 'admin') return false
-  return (by === 'rm' && target === 'op') || (by === 'wm' && target === 'mech')
+  return (by === 'rm' && (target === 'op' || target === 're')) || (by === 're' && target === 'op') || (by === 'wm' && target === 'mech')
 }
 
 /** Add or edit a user. `fixedRole` is used from Operators and Mechanics pages. */

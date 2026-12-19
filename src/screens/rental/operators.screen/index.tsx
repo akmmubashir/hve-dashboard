@@ -1,4 +1,8 @@
 import React, { useState } from 'react'
+import { useConfirm } from '../../../shared/affa/confirm'
+import { can, usePerms } from '../../../shared/affa/permissions'
+import { logAudit } from '../../../shared/affa/auditLog'
+import { Pencil, Trash2 } from 'lucide-react'
 import { Plus, Phone, TriangleAlert, Check, UserCog, Ban, HardHat, SplitSquareHorizontal, Info } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Avatar, StateGate, Modal, Field, inputCls, Segmented, Toggle, type Tone } from '../../../shared/affa/ui'
@@ -9,7 +13,8 @@ import { createStore, useStore } from '../../../shared/affa/store'
 import { askContact } from '../../../shared/affa/actions'
 import { useScopeRel, branchOf } from '../../../shared/affa/scopeData'
 import { OPERATORS, OP_COLOR, type Operator } from '../../../shared/affa/rentalData'
-import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
+import { usePeople, peopleStore, canManage, UserFormModal, ROLE_NAMES, type Person } from '../../../shared/affa/people'
+import { nextNo } from '../../../shared/affa/store'
 import { useSettings, APPROVER } from '../../../shared/affa/settings'
 import { Select } from '../../../components/ui/select'
 
@@ -34,20 +39,32 @@ export default function R11Operators(props: Props) {
   const people = usePeople()
   const st = useSettings()
   const [adding, setAdding] = useState(false)
-  const mayAdd = canManage(ctx.role, 'op', st.userCreators)
+  const [editing, setEditing] = useState<Person | null>(null)
+  const { ask, node: confirmNode } = useConfirm()
+  const perms = usePerms()
+  const me = ctx.role ?? 'rm'
+  const manage = canManage(ctx.role, 'op', st.userCreators)
+  const mayAdd = manage && can(me, 'rental', 'create', perms)
+  const mayEdit = manage && can(me, 'rental', 'edit', perms)
+  const mayDelete = manage && can(me, 'rental', 'delete', perms)
+  const personOf = (o: Operator) => people.find(p => p.role === 'op' && (p.key === o.who || p.id === o.who || p.name === o.name))
+  const putPerson = (p: Person) => peopleStore.set(ps => (ps.some(x => x.id === p.id) ? ps.map(x => (x.id === p.id ? p : x)) : [p, ...ps]))
+  // An operator from the starting list has no user record until the first edit or removal; make one then.
+  const recordOf = (o: Operator): Person => personOf(o) ?? { id: nextNo('U', 16, 3), key: o.who, name: o.name, role: 'op', title: 'Operator', company: 'AFFA Heavy Equipment LLC', branch: 'Sohar', email: '', phone: o.phone, status: 'active', last: '—', open: 0, limit: '—', licence: o.licence, licenceExpiry: o.licenceExpiry, certs: o.skills }
   // Operators added in Users & roles (or here) join the board as free to assign.
-  const added: Operator[] = people.filter(p => p.role === 'op' && p.status !== 'disabled' && !OPERATORS.some(o => o.name === p.name) && !['sunil', 'mohammed'].includes(p.key))
+  const added: Operator[] = people.filter(p => p.role === 'op' && p.status !== 'disabled' && !OPERATORS.some(o => o.name === p.name || o.who === p.key) && !['sunil', 'mohammed'].includes(p.key))
     .map(p => ({ who: p.id, name: p.name, licence: p.licence ?? '', licenceExpiry: p.licenceExpiry ?? '', skills: p.certs ?? [], status: 'available', site: '—', machine: '—', hoursMonth: 0, missing: 0, phone: p.phone }))
-  const ops = [...OPERATORS, ...added].map(o => ({ ...o, ...changes[o.who] }))
+  const overlay = (o: Operator): Operator => { const p = personOf(o); return p && OPERATORS.some(x => x.who === o.who) ? { ...o, name: p.name, phone: p.phone, licence: p.licence ?? o.licence, licenceExpiry: p.licenceExpiry ?? o.licenceExpiry, skills: p.certs ?? o.skills } : o }
+  const ops = [...OPERATORS, ...added].filter(o => personOf(o)?.status !== 'disabled').map(o => ({ ...overlay(o), ...changes[o.who] }))
   const test: Record<F, (o: Operator) => boolean> = { all: () => true, onsite: o => o.status === 'onsite', available: o => o.status === 'available', missing: o => o.missing > 0, licence: o => !!o.expiring }
   const { inBranch } = useScopeRel()
   const inScoped = ops.filter(o => inBranch(branchOf(o.site)))
   const shown = inScoped.filter(test[filter])
 
   return (
-    <Shell role="rm" active="operators" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={ctx.role === 're' ? 're' : 'rm'} active="operators" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Operators" sub="Who is on which machine today, who is free, and whose paperwork needs attention"
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} disabled={!mayAdd} onClick={() => setAdding(true)}>{mayAdd ? 'Add operator' : 'Add operator (Admin only)'}</Button>} />
+        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} disabled={!mayAdd} onClick={() => setAdding(true)}>{mayAdd ? 'Add operator' : 'Add operator (not allowed)'}</Button>} />
       <StateGate state={state} emptyTitle="No operators in Sohar" emptyText="Operators are added in Users & roles by an administrator.">
         <Card pad={false}>
           <div className="p-4 sm:p-6 sm:pb-4">
@@ -87,6 +104,11 @@ export default function R11Operators(props: Props) {
         footer={sel && <>
           <Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: sel.name, name: sel.name, phone: sel.phone, about: `${sel.machine} · ${sel.site}` })}>Call</Button>
           {sel.missing > 0 && <Button onClick={() => ctx.navigate('R12', { focus: 'missing' })}>See missing timesheets</Button>}
+          {mayEdit && <Button icon={<Pencil className="h-4 w-4" />} onClick={() => { setEditing(recordOf(sel)); setSel(null) }}>Edit</Button>}
+          {mayDelete && <Button variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={() => {
+            if (sel.status === 'onsite') { ctx.toast(`${sel.name} is on ${sel.machine}. Change the operator on that machine first.`, 'warn'); return }
+            ask({ title: `Remove ${sel.name}?`, text: 'The operator is deactivated: they can no longer sign in or be assigned. Timesheets and history stay for the audit trail.', confirmLabel: 'Remove operator', tone: 'danger', onConfirm: () => { putPerson({ ...recordOf(sel), status: 'disabled', disabledReason: `Removed by ${ROLE_NAMES[me]}` }); logAudit({ who: asker(ctx.role).byKey, name: asker(ctx.role).by, kind: 'change', action: 'Removed operator', rec: sel.who, diff: sel.name }); setSel(null); ctx.toast(`${sel.name} removed from the operators.`) } })
+          }}>Remove</Button>}
           {sel.status === 'available' && <Button variant="primary" onClick={() => ctx.navigate('R10')}>Assign on calendar</Button>}
           {sel.status === 'onsite' && <Button variant="primary" icon={<UserCog className="h-4 w-4" />} onClick={() => { setSwap(sel); setSel(null) }}>Change operator</Button>}
         </>}>
@@ -100,6 +122,8 @@ export default function R11Operators(props: Props) {
         }
         setSwap(null)
       }} />}
+      {editing && <UserFormModal initial={editing} fixedRole="op" onClose={() => setEditing(null)} onSaved={(p, m) => { putPerson(p); logAudit({ who: asker(ctx.role).byKey, name: asker(ctx.role).by, kind: 'change', action: 'Edited operator', rec: p.id, diff: p.name }); setEditing(null); ctx.toast(m) }} />}
+      {confirmNode}
       {adding && <UserFormModal fixedRole="op" onClose={() => setAdding(false)} onSaved={(p, m) => { peopleStore.set(ps => [p, ...ps]); setAdding(false); setFilter('available'); ctx.toast(m) }} />}
     </Shell>
   )

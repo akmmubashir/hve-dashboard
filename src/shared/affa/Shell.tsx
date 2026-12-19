@@ -155,6 +155,13 @@ const NAV: Record<Role, NavItem[]> = {
 
 for (const r of Object.keys(NAV) as Role[]) NAV[r].splice(1, 0, { key: 'mycal', en: 'Calendar', ar: 'التقويم', Icon: CalendarDays, to: 'CAL' })
 
+const addAfter = (r: Role, key: string, item: NavItem) => { const i = NAV[r].findIndex(x => x.key === key); NAV[r].splice(i < 0 ? NAV[r].length : i + 1, 0, item) }
+const SUPPLIERS: NavItem = { key: 'suppliers', en: 'Suppliers', ar: 'الموردون', Icon: Contact, to: 'P09' }
+addAfter('rm', 'customers', SUPPLIERS)
+addAfter('re', 'customers', SUPPLIERS)
+addAfter('wm', 'parts', SUPPLIERS)
+addAfter('re', 'dispatch', NAV.rm.find(x => x.key === 'operators')!)
+
 type Hit = { id: string; sub: string; to: ScreenKey; focus?: string; tab?: string }
 /** Records that live only on their own screen. */
 const FIXED: { group: string; items: Hit[] }[] = [
