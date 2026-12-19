@@ -1,10 +1,17 @@
 // Card / list switch for record pages. The choice is remembered per page; a phone starts in cards.
-import React, { useCallback, useId, useState } from 'react'
+import React, { useCallback, useEffect, useId, useState } from 'react'
 import { motion } from 'framer-motion'
 import { LayoutGrid, List } from 'lucide-react'
 
 export type ViewMode = 'cards' | 'list'
 const KEY = 'affa:view:'
+
+/** True on a phone-width screen; tables are unreadable there, so lists turn into cards. */
+export function usePhone() {
+  const [p, setP] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768)
+  useEffect(() => { const q = window.matchMedia('(max-width: 767px)'); const f = () => setP(q.matches); f(); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }, [])
+  return p
+}
 
 export function useView(page: string, fallback?: ViewMode): [ViewMode, (v: ViewMode) => void] {
   const [v, setV] = useState<ViewMode>(() => {
@@ -12,7 +19,8 @@ export function useView(page: string, fallback?: ViewMode): [ViewMode, (v: ViewM
     return fallback ?? (typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'list')
   })
   const set = useCallback((n: ViewMode) => { setV(n); try { localStorage.setItem(KEY + page, n) } catch { /* ignore */ } }, [page])
-  return [v, set]
+  const phone = usePhone()
+  return [phone ? 'cards' : v, set]
 }
 
 /** Two icon buttons in a small track; the green pill slides between them. */
@@ -20,7 +28,7 @@ export function ViewToggle({ value, onChange }: { value: ViewMode; onChange: (v:
   const uid = useId()
   const opts: { v: ViewMode; label: string; Icon: typeof List }[] = [{ v: 'cards', label: 'Card view', Icon: LayoutGrid }, { v: 'list', label: 'List view', Icon: List }]
   return (
-    <div className="inline-flex shrink-0 gap-1 rounded-[12px] bg-page p-1" role="group" aria-label="View">
+    <div className="hidden shrink-0 gap-1 rounded-[12px] bg-page p-1 md:inline-flex" role="group" aria-label="View">
       {opts.map(o => (
         <button key={o.v} type="button" aria-label={o.label} title={o.label} aria-pressed={value === o.v} onClick={() => onChange(o.v)}
           className={`relative grid h-8 w-9 place-items-center rounded-[9px] transition-colors ${value === o.v ? 'text-white' : 'text-muted hover:text-ink'}`}>
@@ -70,5 +78,5 @@ export function RecordCards({ items, empty }: { items: RecCard[]; empty?: React.
 
 /** Right-aligned strip that holds the toggle above a list. */
 export function ViewBar({ value, onChange, children }: { value: ViewMode; onChange: (v: ViewMode) => void; children?: React.ReactNode }) {
-  return <div className="flex items-center justify-end gap-3 px-4 pb-3 sm:px-6">{children}<ViewToggle value={value} onChange={onChange} /></div>
+  return <div className="hidden items-center justify-end gap-3 px-4 pb-3 sm:px-6 md:flex">{children}<ViewToggle value={value} onChange={onChange} /></div>
 }

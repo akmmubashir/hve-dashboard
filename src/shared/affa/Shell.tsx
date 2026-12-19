@@ -10,6 +10,7 @@ import {
   Activity, TrendingUp, HandCoins, ClipboardCheck, Contact, RotateCcw, Eye, Lock,
 } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
+import { watchTables } from './stackTables'
 import { useAffa, canOpen, ROLE_HOME, ROLE_LABEL, ROUTE_SCREENS, type Role, type ScreenKey } from './context'
 import { Avatar } from './ui'
 import { useBoard } from './jobBoard'
@@ -196,6 +197,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
   const [collapsed, setCollapsed] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const me = ROLE_LABEL[role]
+  useEffect(() => { const m = document.querySelector('main'); return m ? watchTables(m as HTMLElement) : undefined }, [])
 
   // Highlight the item for this page and focus; items sharing a page (Contracts / Direct hires) are told apart by focus.
   const here = ROUTE_SCREENS[useLocation().pathname]

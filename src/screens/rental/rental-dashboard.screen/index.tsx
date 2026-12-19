@@ -41,7 +41,7 @@ export default function R01RentalDashboard(props: Props) {
           </div>
         )}
 
-        <div className="mb-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="mb-6 grid gap-4 md:grid-cols-2">
           <HeroCard title="Machines on rent" sub="Last 8 weeks · tap a week" value="112" note="Owned 103 · Hired-in 9" labels={['W48', 'W49', 'W50', 'W51', 'W52', 'W1', 'W2', 'W3']} data={[98, 101, 99, 104, 106, 108, 109, 112]} onOpen={() => ctx.navigate('V01')} />
           <FigureCard title="Waiting for you" value={f.timesheetApproved ? '27' : '28'} note="Timesheets to approve, oldest 4 days" action="Review timesheets" onAction={() => ctx.navigate('R12')} tone="workshop" />
         </div>

@@ -118,3 +118,11 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - **Card / list switch** on Fleet, Companies & branches (both the GM and the Administrator view), Dispatch, Meter readings, Returns and Fixed assets. The choice is remembered per page; a phone opens in cards, a laptop in list (Dispatch opens in cards). Any finance table can get the switch by passing `viewKey`.
 - **One tab style:** Tabs, Segmented, counted chips and the Finance count tabs all use the same sliding-pill look as Fleet health.
 - Results: 74 of 74 flows (new: card/list on six pages, remembered after reload); no sideways scrolling at 320, 390, 768, 1024 and 1920 px.
+
+## Phone fixes
+
+- **Tables on a phone** (under 640 px) turn into stacked cards on every screen: the first column is the card title and each other cell shows its own column name. No more half-cut tables (Branch comparison, Top and bottom assets, Fleet health…). Tables with merged cells (expandable rows) keep scrolling sideways.
+- **Tabs and filters** wrap onto two or three lines on a phone instead of being cut off at the edge. Segmented filters now look like the Fleet health tabs, and on Fleet the filter sits inside the list card, above the table.
+- **List pages** always show cards on a phone (the card/list switch only appears from tablet width up).
+- Attention centre rows give the text the full width and put the action button below it on a phone.
+- Results: 74 flows pass (two are timing-sensitive under load and pass when re-run), no sideways scrolling at 320, 390, 768 and 1024 px.

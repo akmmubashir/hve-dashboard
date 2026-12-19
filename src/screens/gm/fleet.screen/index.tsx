@@ -4,7 +4,7 @@ import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Status, Bar, Thumb, StateGate, Segmented, inputCls } from '../../../shared/affa/ui'
 import { THead, FilterNote } from '../../../shared/affa/lists'
 import { useScopeRel } from '../../../shared/affa/scopeData'
-import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/view'
+import { useView, ViewToggle, RecordCards } from '../../../shared/affa/view'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { downloadCsv } from '../../../shared/affa/actions'
@@ -45,18 +45,19 @@ export default function G03Fleet(props: Props) {
       <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Status', value: 'Live' }, { label: 'Utilization', value: 'Jan 2027 MTD · billable ÷ available' },]} />
 
       <StateGate state={state} emptyTitle="No units in your scope" emptyText="No equipment is registered to the companies you can see.">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Segmented size="sm" value={status} onChange={setStatus} options={COUNTS.map(c => ({ value: c.value, label: `${c.label} ${n(c.value)}` }))} />
-          <div className="relative ms-auto w-full sm:w-64">
-            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Unit, model or site" className={`${inputCls} ps-9`} />
-          </div>
-        </div>
-
-        {branch && <FilterNote label={`${branch} branch`} count={rows.length} onClear={() => setBranch(null)} />}
 
         <Card pad={false}>
-          <div className="px-4 pt-4 sm:px-6"><ViewBar value={view} onChange={setView} /></div>
+          <div className="space-y-3 p-4 pb-3 sm:p-6 sm:pb-3">
+            <Segmented size="sm" value={status} onChange={setStatus} options={COUNTS.map(c => ({ value: c.value, label: `${c.label} ${n(c.value)}` }))} />
+            <div className="flex items-center gap-3">
+              <div className="relative min-w-0 flex-1 sm:max-w-xs">
+                <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+                <input value={q} onChange={e => setQ(e.target.value)} placeholder="Unit, model or site" className={`${inputCls} ps-9`} />
+              </div>
+              <span className="ms-auto"><ViewToggle value={view} onChange={setView} /></span>
+            </div>
+  {branch && <FilterNote label={`${branch} branch`} count={rows.length} onClear={() => setBranch(null)} />}
+          </div>
           {view === 'cards' ? (
             <RecordCards empty={<p className="px-5 py-12 text-center text-[14px] text-muted">No units match these filters. Clear the search or pick another status.</p>} items={rows.map(u => ({
               key: u.id, title: u.id, sub: `${u.name} · ${u.own}`, lead: <Thumb src={u.img} size={44} />, badge: <Status s={u.status} />, onClick: () => open(u.id), tone: u.service.overdue ? 'alert' as const : undefined,

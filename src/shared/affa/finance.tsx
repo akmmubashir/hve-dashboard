@@ -113,7 +113,7 @@ export type CountItem = { key: string; label: string; count: number; tone?: 'ale
 export function CountTabs({ items, value, onChange }: { items: CountItem[]; value: string; onChange: (k: string) => void }) {
   const uid = useId()
   return (
-    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-[16px] bg-page p-1">
+    <div className="flex max-w-full flex-wrap gap-1 rounded-[16px] bg-page p-1 sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:none]">
       {items.map(it => {
         const on = it.key === value
         const dot = { alert: 'bg-alert', workshop: 'bg-workshop', finance: 'bg-finance', muted: 'bg-faint' }[it.tone ?? 'muted']

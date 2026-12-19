@@ -199,7 +199,7 @@ function withCount(label: string, active: boolean) {
 export function Tabs({ tabs, value, onChange }: { tabs: string[]; value: string; onChange: (t: string) => void }) {
   const uid = useId()
   return (
-    <div className="no-scrollbar -mx-1 flex max-w-full gap-1 overflow-x-auto rounded-[16px] bg-page p-1">
+    <div className="flex max-w-full flex-wrap gap-1 rounded-[16px] bg-page p-1 sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:none]">
       {tabs.map(t => {
         const on = value === t
         return (
@@ -217,14 +217,14 @@ export function Tabs({ tabs, value, onChange }: { tabs: string[]; value: string;
 export function Segmented<T extends string>({ options, value, onChange, size = 'md' }: { options: { value: T; label: string; disabled?: boolean }[]; value: T; onChange: (v: any) => void; size?: 'sm' | 'md' }) {
   const uid = useId()
   return (
-    <div className="no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-[14px] bg-page p-1">
+    <div className="flex max-w-full flex-wrap gap-1 rounded-[16px] bg-page p-1 sm:inline-flex sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:none]">
       {options.map(o => {
         const on = value === o.value
         return (
           <button key={o.value} aria-pressed={on} disabled={o.disabled} onClick={() => onChange(o.value)}
-            className={`relative inline-flex shrink-0 items-center whitespace-nowrap rounded-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${size === 'sm' ? 'px-3 py-1.5 text-[12px]' : 'px-4 py-2 text-[13px]'} ${on ? 'text-white' : 'text-muted hover:text-ink'}`}>
-            {on && <motion.span layoutId={`seg-${uid}`} className="absolute inset-0 rounded-[10px] bg-primary shadow-sm shadow-primary/30" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
-            <span className="relative inline-flex items-center">{on ? o.label : withCount(o.label, false)}</span>
+            className={`relative inline-flex shrink-0 items-center whitespace-nowrap rounded-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${size === 'sm' ? 'px-3 py-1.5 text-[12px]' : 'px-3.5 py-2 text-[13px]'} ${on ? 'text-primary-strong' : 'text-muted hover:text-ink'}`}>
+            {on && <motion.span layoutId={`seg-${uid}`} className="absolute inset-0 rounded-[12px] bg-card shadow-[0_1px_3px_rgba(16,24,40,.12)] ring-1 ring-primary/25" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            <span className="relative inline-flex items-center">{withCount(o.label, on)}</span>
           </button>
         )
       })}
@@ -268,7 +268,7 @@ export function ActionRow({ icon, tone = 'amber', title, meta, owner, age, actio
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-b-0 sm:flex-nowrap">
       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${chip}`}>{icon}</span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 basis-[calc(100%-3rem)] sm:flex-1 sm:basis-0">
         <p className="text-[14px] font-medium leading-5 text-ink">{title}</p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted">
           {reason && <span>{reason}</span>}
@@ -277,7 +277,7 @@ export function ActionRow({ icon, tone = 'amber', title, meta, owner, age, actio
           {meta}
         </p>
       </div>
-      <Button size="sm" variant="secondary" onClick={onAction} className="ms-auto">
+      <Button size="sm" variant="secondary" onClick={onAction} className="ms-auto max-sm:w-full">
         {action}
         <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
       </Button>

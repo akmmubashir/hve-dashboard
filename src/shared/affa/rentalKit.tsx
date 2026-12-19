@@ -7,7 +7,7 @@ import { inputCls } from './ui'
 export function CountChips<T extends string>({ items, value, onChange }: { items: { value: T; label: string; count: number; tone?: 'alert' | 'warn' }[]; value: T; onChange: (v: T) => void }) {
   const uid = useId()
   return (
-    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-[16px] bg-page p-1" role="tablist">
+    <div className="flex max-w-full flex-wrap gap-1 rounded-[16px] bg-page p-1 sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:none]" role="tablist">
       {items.map(i => {
         const on = i.value === value
         const countTone = on ? 'bg-primary text-white' : i.tone === 'alert' ? 'bg-alert-tint text-alert-ink' : i.tone === 'warn' ? 'bg-workshop-tint text-workshop-ink' : 'bg-border/70 text-muted'

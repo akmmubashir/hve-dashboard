@@ -66,3 +66,24 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 @media (display-mode: standalone) { body { user-select: none; } input, textarea, [contenteditable] { user-select: text; } }
 html { -webkit-tap-highlight-color: transparent; }
 button, [role='button'], a, label { touch-action: manipulation; }
+
+/* ---- Phones: plain tables become stacked cards (tagged by stackTables.ts) ---- */
+@media (max-width: 639px) {
+  table.stk { display: block; width: 100%; min-width: 0 !important; }
+  table.stk thead { display: none; }
+  table.stk tbody, table.stk tfoot { display: block; padding: 4px 12px 8px; }
+  table.stk tr {
+    display: block; height: auto !important; margin: 10px 0; padding: 12px 14px;
+    border: 1px solid var(--color-line) !important; border-radius: 16px; background: var(--color-card);
+  }
+  table.stk td {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto !important;
+    padding: 6px 0 !important; border: 0 !important; text-align: end; min-width: 0;
+  }
+  table.stk td::before { content: attr(data-label); flex: 0 0 auto; max-width: 42%; color: var(--color-muted); font-size: 12px; font-weight: 500; text-align: start; }
+  table.stk td[data-label='']::before { display: none; }
+  table.stk td:first-child { justify-content: flex-start; padding-bottom: 8px !important; margin-bottom: 4px; border-bottom: 1px solid var(--color-line) !important; text-align: start; }
+  table.stk td:first-child::before { display: none; }
+  table.stk td:empty { display: none; }
+  table.stk td > * { min-width: 0; }
+}

@@ -38,7 +38,7 @@ export default function P01Purchase(props: Props) {
       <StateGate state={state}>
         {view === 'purchase' ? (
           <>
-            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+            <div className="grid gap-4 md:grid-cols-2">
               <HeroCard title="Spend on purchase orders" sub="Last 8 weeks · OMR thousands · tap a week" value="OMR 9.6K" note="This week so far" labels={['W48', 'W49', 'W50', 'W51', 'W52', 'W1', 'W2', 'W3']} data={[6.2, 7.1, 5.4, 8.8, 7.9, 6.5, 8.1, 9.6]} format={v => v.toFixed(1) + 'K'} onOpen={() => ctx.navigate('P06')} />
               <FigureCard title="Open requisitions" value={req ? '4' : '3'} note={req ? '2 are urgent today' : '1 is urgent today'} action="Open requisitions" onAction={() => ctx.navigate('P02')} tone="workshop" />
             </div>

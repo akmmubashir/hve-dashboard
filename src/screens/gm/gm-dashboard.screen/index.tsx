@@ -29,7 +29,7 @@ export default function G06GMDashboard(props: Props) {
       <StateGate state={state}>
         <div className="grid gap-6 min-[1360px]:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0 space-y-6">
-            <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+            <div className="grid gap-4 md:grid-cols-2">
               <HeroCard title="Group revenue" sub="Last 12 months · OMR thousands · tap a month" value={omr(85400)} note="This month so far · 6.1% above last month" labels={["Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan"]} data={[68, 71, 70, 74, 76, 73, 78, 80, 79, 82, 80.5, 85.4]} format={v => v.toFixed(1) + 'K'} onOpen={() => ctx.navigate('F01', { focus: 'revenue' })} />
               <FigureCard title="Profit this month" value={omr(23250)} note="After all costs, 27.2% of revenue" action="See the details" onAction={() => ctx.navigate('F01', { focus: 'profit' })} />
             </div>
@@ -147,9 +147,9 @@ export default function G06GMDashboard(props: Props) {
               <CardHeader title="Pending approvals" sub="Limits apply per company" action={<span className="grid h-7 min-w-7 place-items-center rounded-full bg-alert-tint px-2 text-[13px] font-bold text-alert-ink">{approved ? approvalsPending - 1 : approvalsPending}</span>} />
               <div className="space-y-2.5">
                 {!approved && (
-                  <div className="relative overflow-hidden rounded-[18px] border border-fleet-line bg-fleet-tint/50 p-4 ps-5">
-                    <span className="absolute inset-y-0 start-0 w-1.5 bg-fleet" />
-                    <div className="flex items-start gap-3">
+                  <div className="relative overflow-hidden rounded-[18px] border border-fleet-line bg-fleet-tint/50 p-3 ps-5">
+                    {/* <span className="absolute inset-y-0 start-0 w-1.5 bg-fleet" /> */}
+                    <div className="flex flex-col items-start gap-2">
                       <Avatar who="fatma" size={36} />
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-semibold leading-5">Discount on INV-2027-0298</p>
@@ -178,6 +178,7 @@ export default function G06GMDashboard(props: Props) {
                     <ChevronRight className="h-4 w-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary rtl:rotate-180" />
                   </button>
                 ))}
+                <Button variant="secondary" size="md" className="w-full justify-center" onClick={() => ctx.navigate('G04')}>View All Approvals</Button>
               </div>
             </Card>
             <Card>
