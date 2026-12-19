@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useSettings, nonWorking } from './settings'
 
 type Series = { name: string; color: string; data: number[]; dashed?: boolean }
 
@@ -107,8 +108,10 @@ export function Donut({ segments, size = 160, thickness = 22, center }: { segmen
 }
 
 /** Week starts Sunday; Friday & Saturday weekend shaded (Oman). */
-export function MiniCalendar({ marks = [], selected = 21 }: { marks?: number[]; selected?: number }) {
+const DOT: Record<string, string> = { alert: 'bg-alert', finance: 'bg-finance', fleet: 'bg-fleet', rental: 'bg-rental' }
+export function MiniCalendar({ marks = [], tones = {}, selected = 21, onSelect, today = 20 }: { marks?: number[]; tones?: Record<number, string[]>; selected?: number; onSelect?: (d: number) => void; today?: number }) {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const st = useSettings()
   // Jan 2027 starts on a Friday → 5 leading cells
   const lead = [27, 28, 29, 30, 31]
   const cells = [...lead.map(d => ({ d, muted: true })), ...Array.from({ length: 31 }, (_, i) => ({ d: i + 1, muted: false }))]
@@ -119,20 +122,22 @@ export function MiniCalendar({ marks = [], selected = 21 }: { marks?: number[]; 
         <p className="text-[16px] font-semibold">January 2027</p>
       </div>
       <div className="grid grid-cols-7 gap-y-1 text-center">
-        {days.map((d, i) => <span key={d} className={`py-1 text-[11px] font-medium ${i >= 5 ? 'text-faint' : 'text-muted'}`}>{d}</span>)}
+        {days.map((d, i) => <span key={d} className={`py-1 text-[11px] font-medium ${st.weekOff.includes(i) ? 'text-faint' : 'text-muted'}`}>{d}</span>)}
         {cells.map((c, i) => {
-          const weekend = i % 7 >= 5
+          const weekend = !c.muted && !!nonWorking(st, `2027-01-${String(c.d).padStart(2, '0')}`)
           const sel = !c.muted && c.d === selected
           const mark = !c.muted && marks.includes(c.d)
-          return (
-            <div key={i} className={`relative mx-auto grid h-8 w-8 place-items-center rounded-full text-[12px] ${sel ? 'bg-primary font-semibold text-white' : c.muted ? 'text-faint' : weekend ? 'bg-page text-muted' : 'text-ink'}`}>
-              {c.d}
-              {mark && !sel && <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-primary" />}
-            </div>
+          const cls = `relative mx-auto grid h-8 w-8 place-items-center rounded-full text-[12px] ${sel ? 'bg-primary font-semibold text-white' : c.muted ? 'text-faint' : weekend ? 'bg-page text-muted' : 'text-ink'} ${!c.muted && c.d === today && !sel ? 'ring-1 ring-primary' : ''}`
+          const tl = tones[c.d] ?? []
+          const dot = mark && !c.muted && <span className="absolute -bottom-0.5 flex gap-0.5">{(tl.length ? tl.slice(0, 3) : ['rental']).map((t, k) => <span key={k} className={`h-1.5 w-1.5 rounded-full ring-1 ring-card ${sel ? 'bg-white' : DOT[t] ?? 'bg-primary'}`} />)}</span>
+          return onSelect && !c.muted ? (
+            <button key={i} onClick={() => onSelect(c.d)} aria-label={`${c.d} January 2027${mark ? `, ${tl.length || 1} events` : ''}`} aria-pressed={sel} className={`${cls} transition-colors hover:bg-primary-tint hover:text-primary-strong ${sel ? 'hover:!bg-primary hover:!text-white' : ''}`}>{c.d}{dot}</button>
+          ) : (
+            <div key={i} className={cls}>{c.d}{dot}</div>
           )
         })}
       </div>
-      <p className="mt-2 text-[11px] text-muted">Fri–Sat weekend shaded · GST +4</p>
+      <p className="mt-2 text-[11px] text-muted">Days off and holidays shaded · GST +4{onSelect ? ' · tap a day to see what is on' : ''}</p>
     </div>
   )
 }

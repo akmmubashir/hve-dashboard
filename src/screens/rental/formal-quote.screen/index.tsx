@@ -10,6 +10,7 @@ import { omr } from '../../../shared/affa/data'
 import { useStore } from '../../../shared/affa/store'
 import { lostStore } from '../../../shared/affa/rentalStores'
 import { logAudit } from '../../../shared/affa/auditLog'
+import { useSettings } from '../../../shared/affa/settings'
 import { useAvailability, EquipmentLines, NewCustomer, dayOf } from '../../../shared/affa/equipmentNeed'
 import { FORMAL, LINES, TRANSPORT, useFormalNeed, formalNeedStore, rmLimit, quoteTotals, approvalRoute, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
 import { Select } from '../../../components/ui/select'
@@ -26,6 +27,8 @@ export default function R13FormalQuote(props: Props) {
   const need = useFormalNeed()
   const setNeed = (p: Partial<typeof need>) => formalNeedStore.set(x => ({ ...x, ...p }))
   const cust = custList.find(c => c.id === need.custId)
+  const st = useSettings()
+  const opTypes = [{ value: 'affa', label: 'With AFFA operator', on: st.typeAffa }, { value: 'hired', label: 'Hired operator', on: st.typeHired }, { value: 'customer', label: 'Customer operator', on: st.typeCustomer }, { value: 'equipment', label: 'Equipment only', on: st.typeEquipment }].filter(t => t.on)
   const count = need.lines.reduce((a, l) => a + l.qty, 0)
   const stage = ctx.flags.formalStage
   const discount = ctx.flags.formalDiscount
@@ -106,7 +109,7 @@ export default function R13FormalQuote(props: Props) {
               </div>
               <div className="mt-5">
                 <p className="mb-1.5 text-[12px] font-medium text-muted">Rental type <span className="text-faint">· set in Policy settings</span></p>
-                <Segmented value={need.op} onChange={v => editable && setNeed({ op: v })} options={[{ value: 'affa', label: 'With AFFA operator' }, { value: 'customer', label: 'Customer operator' }, { value: 'equipment', label: 'Equipment only' }]} />
+                <Segmented value={opTypes.some(t => t.value === need.op) ? need.op : opTypes[0]?.value ?? 'affa'} onChange={v => editable && setNeed({ op: v })} options={opTypes} />
               </div>
               <div className="mt-5">
                 <p className="mb-2 text-[13px] font-semibold">Machines needed</p>

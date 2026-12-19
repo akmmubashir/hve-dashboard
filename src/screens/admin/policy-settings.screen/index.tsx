@@ -4,13 +4,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Segmented, Toggle, Modal, Field, inputCls, StateGate, Avatar } from '../../../shared/affa/ui'
 import { useAffa, type Role, type ScreenKey } from '../../../shared/affa/context'
-import { useSettings, setSettings, versionStore, type Settings } from '../../../shared/affa/settings'
+import { useSettings, setSettings, versionStore, DAY_NAMES, type Settings } from '../../../shared/affa/settings'
 import { useStore } from '../../../shared/affa/store'
 import { logAudit } from '../../../shared/affa/auditLog'
 
 type Props = Partial<typeof args>
 type K = keyof Settings
-type Ctl = { t: 'toggle' } | { t: 'seg'; o: [string, string][] } | { t: 'num'; unit: string } | { t: 'damage' }
+type Ctl = { t: 'toggle' } | { t: 'seg'; o: [string, string][] } | { t: 'num'; unit: string } | { t: 'damage' } | { t: 'days' } | { t: 'holidays' }
 type Def = {
   k: K; name: string; desc: string; def: string; levels: string[]; override?: boolean; c: Ctl
   /** Screen where the rule is applied, and the role that sees it there. Left out when the rule is only recorded for now. */
@@ -25,6 +25,7 @@ const SECTIONS = [
   { id: 'billing', label: 'Contracts & billing' },
   { id: 'finance', label: 'Finance' },
   { id: 'workshop', label: 'Workshop & stock' },
+  { id: 'calendar', label: 'Working days & holidays' },
   { id: 'access', label: 'Users & access' },
   { id: 'assistant', label: 'AI assistant' },
   { id: 'matrix', label: 'Approval matrix' },
@@ -34,14 +35,14 @@ const C = ['Company'], CC = ['Company', 'Contract']
 
 const DEFS: Record<string, Def[]> = {
   rental: [
-    { k: 'typeAffa', name: 'With AFFA operator', desc: 'AFFA supplies machine and operator.', def: 'On', levels: C, c: TG, used: ['Direct hire', 'R16', 're'] },
-    { k: 'typeHired', name: 'With hired operator', desc: 'An agency operator runs our machine.', def: 'On', levels: C, c: TG, used: ['Direct hire', 'R16', 're'] },
-    { k: 'typeCustomer', name: 'With customer’s operator', desc: 'No operator charge applies.', def: 'On', levels: C, c: TG, used: ['Direct hire', 'R16', 're'] },
-    { k: 'typeEquipment', name: 'Equipment only', desc: 'Rent only, billed from meter readings.', def: 'On', levels: C, c: TG, used: ['Direct hire', 'R16', 're'] },
+    { k: 'typeAffa', name: 'With AFFA operator', desc: 'AFFA supplies machine and operator.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'typeHired', name: 'With hired operator', desc: 'An agency operator runs our machine.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'typeCustomer', name: 'With customer’s operator', desc: 'No operator charge applies.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'typeEquipment', name: 'Equipment only', desc: 'Rent only, billed from meter readings.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'meterInterval', name: 'Meter reading interval', desc: 'Equipment-only hires. Overdue readings alert the Rental Executive.', def: '3 days (AFFA to confirm · Q4)', levels: CC, override: true, c: { t: 'seg', o: [['2', '2 days'], ['3', '3 days'], ['7', 'Weekly'], ['custom', 'Custom dates']] }, used: ['Meter readings', 'R15', 're'] },
     { k: 'meterPhoto', name: 'Photo with every reading', desc: 'A reading without a photo can’t be saved or billed.', def: 'On', levels: C, c: TG, used: ['Meter readings', 'R15', 're'] },
     { k: 'custodian', name: 'Responsible on site, equipment only', desc: 'Who answers for the machine when AFFA has no operator there.', def: 'Rental Executive (Q5)', levels: CC, override: true, c: { t: 'seg', o: [['re', 'Rental Executive'], ['op', 'Named person']] } },
-    { k: 'dhMaxDays', name: 'Longest direct hire', desc: 'Longer hires need a formal contract.', def: '30 days (Q8)', levels: C, c: { t: 'num', unit: 'days' }, used: ['Direct hire', 'R16', 're'] },
+    { k: 'dhMaxDays', name: 'Longest direct hire', desc: 'Longer hires need a formal contract.', def: '30 days (Q8)', levels: C, c: { t: 'num', unit: 'days' }, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'earlyReturn', name: 'Early return', desc: 'The return day is billed in full. This decides the rest of the period.', def: 'Credit from next day (Q9)', levels: ['Company', 'Customer', 'Contract'], override: true, c: { t: 'seg', o: [['credit', 'Credit from next day'], ['fixed', 'Fixed period · no credit']] }, used: ['Contract', 'R19', 'rm'] },
     { k: 'hireIn', name: 'Hire in from suppliers', desc: 'Rent from another supplier when the fleet has nothing suitable.', def: 'On', levels: C, c: TG, used: ['Allocation calendar', 'R10', 'rm'] },
     { k: 'marginFloor', name: 'Hire-in minimum margin', desc: 'Below this the Rental Manager (or GM) approves first.', def: '15%', levels: C, c: { t: 'num', unit: '%' }, when: s => s.hireIn, used: ['Allocation calendar', 'R10', 'rm'] },
@@ -58,8 +59,8 @@ const DEFS: Record<string, Def[]> = {
     { k: 'customerSignoff', name: 'Customer signs timesheets', desc: 'Signed on the phone or as a photo of the paper sheet.', def: 'On', levels: CC, override: true, c: TG },
   ],
   deposit: [
-    { k: 'deposit', name: 'Deposit', desc: 'Separate from an advance; not the machine’s full value. Mandatory makes it a required field on every new rental.', def: 'Optional', levels: ['Company', 'Branch', 'Customer'], override: true, c: { t: 'seg', o: [['off', 'Off'], ['optional', 'Optional'], ['mandatory', 'Mandatory']] }, used: ['Direct hire', 'R16', 're'] },
-    { k: 'depositAmount', name: 'Deposit amount', desc: 'The fixed amount offered on new rentals.', def: 'OMR 500.000 (Q3)', levels: CC, override: true, c: { t: 'num', unit: 'OMR' }, when: s => s.deposit !== 'off', used: ['Direct hire', 'R16', 're'] },
+    { k: 'deposit', name: 'Deposit', desc: 'Separate from an advance; not the machine’s full value. Mandatory makes it a required field on every new rental.', def: 'Optional', levels: ['Company', 'Branch', 'Customer'], override: true, c: { t: 'seg', o: [['off', 'Off'], ['optional', 'Optional'], ['mandatory', 'Mandatory']] }, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'depositAmount', name: 'Deposit amount', desc: 'The fixed amount offered on new rentals.', def: 'OMR 500.000 (Q3)', levels: CC, override: true, c: { t: 'num', unit: 'OMR' }, when: s => s.deposit !== 'off', used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'beyondDeposit', name: 'Charge damage above the deposit', desc: 'Whether AFFA may bill more than the deposit covers.', def: 'Off (Q3)', levels: C, c: TG },
     { k: 'depositRefund', name: 'Refund the deposit', desc: 'When the balance goes back to the customer.', def: 'After the final invoice', levels: C, c: { t: 'seg', o: [['return', 'After return inspection'], ['invoice', 'After final invoice']] } },
     { k: 'extraCharges', name: 'Who may add extra charges', desc: 'Manual lines such as a lost bucket tooth, with reason and evidence.', def: 'Finance Manager', levels: C, c: { t: 'seg', o: [['fm', 'Finance Manager'], ['fmrm', 'Finance or Rental Manager']] } },
@@ -76,8 +77,8 @@ const DEFS: Record<string, Def[]> = {
   ],
   finance: [
     { k: 'multiCurrency', name: 'Other currencies', desc: 'Base currency is OMR. If on, receipts and payments can be in other currencies with the day’s rate.', def: 'Off (Q18)', levels: C, c: TG, used: ['Cash & bank', 'F06', 'fm'] },
-    { k: 'vat', name: 'Oman VAT', desc: 'On rental invoices and quotes.', def: 'On (Q21)', levels: C, c: TG, used: ['Direct hire', 'R16', 're'] },
-    { k: 'vatRate', name: 'VAT rate', desc: 'Confirm with AFFA’s accountant. Posted invoices keep their old rate.', def: '5%', levels: C, c: { t: 'num', unit: '%' }, when: s => s.vat, used: ['Direct hire', 'R16', 're'] },
+    { k: 'vat', name: 'Oman VAT', desc: 'On rental invoices and quotes.', def: 'On (Q21)', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'vatRate', name: 'VAT rate', desc: 'Confirm with AFFA’s accountant. Posted invoices keep their old rate.', def: '5%', levels: C, c: { t: 'num', unit: '%' }, when: s => s.vat, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'writeOff', name: 'Write-offs', desc: 'Finance may write off an invoice that can’t be collected.', def: 'On', levels: C, c: TG, used: ['Receivables', 'F04', 'fm'] },
     { k: 'writeOffLimit', name: 'Write-off limit', desc: 'Above this the GM approves.', def: 'OMR 500.000', levels: C, c: { t: 'num', unit: 'OMR' }, when: s => s.writeOff, used: ['Receivables', 'F04', 'fm'] },
     { k: 'creditBreach', name: 'Customer on credit hold', desc: 'What happens when someone starts a new rental.', def: 'Block', levels: ['Company', 'Customer'], override: true, c: { t: 'seg', o: [['block', 'Block'], ['warn', 'Warn'], ['off', 'Off']] }, used: ['Customers', 'R03', 're'] },
@@ -102,6 +103,10 @@ const DEFS: Record<string, Def[]> = {
     { k: 'fieldSignIn', name: 'Field staff sign-in', desc: 'How operators and mechanics sign in to the Field App.', def: 'Phone number + PIN', levels: C, c: { t: 'seg', o: [['pin', 'Phone number + PIN'], ['email', 'Email + password']] } },
     { k: 'auditorRole', name: 'External auditor access', desc: 'Read-only books, reports and audit trail, one company at a time.', def: 'On', levels: C, c: TG },
   ],
+  calendar: [
+    { k: 'weekOff', name: 'Weekly days off', desc: 'Days the company does not work. Shaded in every calendar.', def: 'Friday, Saturday', levels: C, c: { t: 'days' }, used: ['Calendar', 'CAL', 'gm'] },
+    { k: 'holidays', name: 'Public and company holidays', desc: 'Dates marked as non-working, with a name. Moon-sighted holidays can be moved when confirmed.', def: 'Oman public holidays', levels: C, c: { t: 'holidays' }, used: ['Calendar', 'CAL', 'gm'] },
+  ],
   assistant: [
     { k: 'assistant', name: 'AI assistant', desc: '“Answers only” reads data the user may see. “Answers and actions” also prepares records; the user always confirms before anything is saved.', def: 'Answers and actions (Q26)', levels: C, c: { t: 'seg', o: [['off', 'Off'], ['answers', 'Answers only'], ['actions', 'Answers and actions']] } },
     { k: 'assistantVoice', name: 'Voice input', desc: 'Speak instead of typing. Values are read back before saving; typing always works.', def: 'Off (optional module)', levels: C, c: TG, when: s => s.assistant !== 'off' },
@@ -113,6 +118,8 @@ const FINANCE_KEYS = DEFS.finance.map(d => d.k)
 function show(d: Def, v: unknown): string {
   if (d.c.t === 'toggle') return v ? 'On' : 'Off'
   if (d.c.t === 'num') return d.c.unit === 'OMR' ? `OMR ${Number(v).toFixed(3)}` : `${v}${d.c.unit === '%' ? '%' : ` ${d.c.unit}`}`
+  if (d.c.t === 'days') return (v as number[]).length ? [...(v as number[])].sort().map(i => DAY_NAMES[i]).join(', ') : 'none'
+  if (d.c.t === 'holidays') return `${(v as unknown[]).length} holidays`
   if (d.c.t === 'seg') return d.c.o.find(o => o[0] === String(v))?.[1] ?? String(v)
   return 'table updated'
 }
@@ -191,6 +198,8 @@ export default function AD05Policy(props: Props) {
                   {d.c.t === 'toggle' && <Toggle label={d.name} on={!!cur[d.k]} onChange={v => put(d.k, v)} />}
                   {d.c.t === 'seg' && <Segmented size="sm" value={String(cur[d.k])} onChange={(v: string) => put(d.k, typeof live[d.k] === 'boolean' ? v === 'true' : v)} options={d.c.o.map(([value, label]) => ({ value, label }))} />}
                   {d.c.t === 'num' && <div className="flex items-center gap-2"><input type="number" min={0} value={String(cur[d.k])} onChange={e => put(d.k, e.target.value === '' ? '' : Number(e.target.value))} className={`${inputCls} !w-28`} aria-label={d.name} /><span className="text-[13px] text-muted">{d.c.unit}</span></div>}
+                  {d.c.t === 'days' && <div className="flex flex-wrap gap-2">{DAY_NAMES.map((n, i) => { const on = (cur.weekOff ?? []).includes(i); return <button key={n} type="button" aria-pressed={on} onClick={() => put('weekOff', on ? cur.weekOff.filter(x => x !== i) : [...cur.weekOff, i])} className={`h-9 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${on ? 'border-primary bg-primary-tint text-primary-strong' : 'border-border text-muted hover:border-primary/50'}`}>{n.slice(0, 3)}</button> })}</div>}
+                  {d.c.t === 'holidays' && <Holidays v={cur.holidays} onChange={v => put('holidays', v)} />}
                   {d.c.t === 'damage' && <Damage v={cur.damage} onChange={v => put('damage', v)} />}
                 </Row>
               ))}
@@ -263,6 +272,24 @@ function Row({ d, changed, children }: { d: Def; changed: boolean; children: Rea
         <p className="mt-2 text-[12px] text-muted">Default: {d.def}</p>
         {d.used && <p className="mt-1 flex items-center gap-1 text-[12px] text-finance-ink"><Zap className="h-3 w-3" />Applied in {d.used[0]}</p>}
       </div>
+    </div>
+  )
+}
+
+function Holidays({ v, onChange }: { v: Settings['holidays']; onChange: (v: Settings['holidays']) => void }) {
+  const [date, setDate] = useState(''), [name, setName] = useState('')
+  const add = () => { if (!date || !name.trim()) return; onChange([...v.filter(h => h.date !== date), { date, name: name.trim() }].sort((a, b) => a.date.localeCompare(b.date))); setDate(''); setName('') }
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Holiday date" className={`${inputCls} !h-9 !w-[150px]`} />
+        <input value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }} placeholder="Holiday name" aria-label="Holiday name" className={`${inputCls} !h-9 min-w-0 flex-1`} />
+        <Button size="sm" type="button" onClick={add} disabled={!date || !name.trim()}>Add holiday</Button>
+      </div>
+      <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-[12px] border border-line">
+        {v.map(h => <li key={h.date} className="flex items-center gap-3 px-3 py-2 text-[13px]"><span className="tabular w-[92px] shrink-0 text-muted">{new Date(h.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span><span className="min-w-0 flex-1 truncate font-medium">{h.name}</span><button type="button" aria-label={`Remove ${h.name} ${h.date}`} onClick={() => onChange(v.filter(x => x !== h))} className="rounded p-1 text-faint hover:bg-page hover:text-alert"><X className="h-3.5 w-3.5" /></button></li>)}
+        {!v.length && <li className="px-3 py-3 text-[13px] text-muted">No holidays marked.</li>}
+      </ul>
     </div>
   )
 }

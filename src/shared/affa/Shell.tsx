@@ -153,6 +153,8 @@ const NAV: Record<Role, NavItem[]> = {
   ],
 }
 
+for (const r of Object.keys(NAV) as Role[]) NAV[r].splice(1, 0, { key: 'mycal', en: 'Calendar', ar: 'التقويم', Icon: CalendarDays, to: 'CAL' })
+
 type Hit = { id: string; sub: string; to: ScreenKey; focus?: string; tab?: string }
 /** Records that live only on their own screen. */
 const FIXED: { group: string; items: Hit[] }[] = [

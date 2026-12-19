@@ -28,7 +28,7 @@ export default function R18ContractBuilder(props: Props) {
   const [signatory, setSignatory] = useState(FORMAL.contact)
   const [unit, setUnit] = useState<Record<string, string>>({ L1: 'JCB-031', L2: 'RR-007' })
   const [op, setOp] = useState<Record<string, string>>({ L1: '', L2: 'ravi' })
-  const needsOp = need.op === 'affa'
+  const needsOp = need.op === 'affa' || need.op === 'hired'
   // The two sample classes keep their worked examples; every other class is built from the fleet and its bookings.
   const sample = (l: (typeof LINES)[number]) => { const c = lineClass(l); return c === 'Backhoe loader' && l.id === 'L1' ? 'L1' : c === 'Road roller' && l.id === 'L2' ? 'L2' : null }
   const unitsOf = (l: (typeof LINES)[number]): Unit[] => { const k = sample(l); return k ? UNITS[k] : fleetUnits(lineClass(l), fleet, l.from, l.to) }

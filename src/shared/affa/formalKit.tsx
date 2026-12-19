@@ -51,7 +51,7 @@ export type QuoteLine = { id: string; from: string; to: string; months: number; 
 /** Quote lines built from the need: one per machine. Kept in place so every screen that imports it sees the change. */
 export const LINES: QuoteLine[] = []
 export let TRANSPORT = 0
-const OPLABEL: Record<string, string> = { affa: 'with AFFA operator', customer: 'customer operator', equipment: 'equipment only' }
+const OPLABEL: Record<string, string> = { affa: 'with AFFA operator', hired: 'with hired operator', customer: 'customer operator', equipment: 'equipment only' }
 
 function sync() {
   const n = formalNeedStore.get(), c = customerStore.get().find(x => x.id === n.custId)

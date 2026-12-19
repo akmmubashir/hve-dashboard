@@ -1,14 +1,25 @@
 import React, { useState } from 'react'
 import {
   TrendingUp, Wallet, PiggyBank, Landmark, AlarmClock, TriangleAlert, Clock3, Recycle, Wrench, FileWarning,
-  Check, X, MessageSquareWarning, UserRoundCog, ShieldCheck, ArrowUpRight, ArrowDownRight, ChevronRight } from 'lucide-react'
+  Check, X, MessageSquareWarning, UserRoundCog, ShieldCheck, ArrowUpRight, ArrowDownRight, ChevronRight, Plus } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
-import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, Thumb, Bar, Avatar, Modal } from '../../../shared/affa/ui'
+import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, Thumb, Bar, Avatar, Modal, inputCls } from '../../../shared/affa/ui'
 import { AreaChart, Donut, MiniCalendar } from '../../../shared/affa/charts'
 import { useAffa } from '../../../shared/affa/context'
 import { HeroCard, FigureCard } from '../../../shared/affa/hero'
 import { omr, omrK, IMG } from '../../../shared/affa/data'
 import { settingsStore } from '../../../shared/affa/settings'
+import { createStore, useStore } from '../../../shared/affa/store'
+import { staticEvents, calMine, useCalMine } from '../../../shared/affa/calendarData'
+import type { ScreenKey } from '../../../shared/affa/context'
+
+type Item = { time: string; label: string; tone: 'rental' | 'alert' | 'finance' | 'fleet'; to?: ScreenKey; opts?: Record<string, unknown>; mine?: boolean }
+/** The GM's diary now lives in the Calendar module; this page shows January's items by day. */
+const DIARY: Record<number, Item[]> = {}
+for (const x of staticEvents('gm')) if (x.date.startsWith('2027-01')) (DIARY[Number(x.date.slice(8))] ??= []).push({ time: x.time, label: x.label, tone: x.tone === 'workshop' ? 'rental' : x.tone, to: x.to, opts: x.opts })
+const calNotes = {
+  set: (f: (x: Record<number, { time: string; label: string; id?: string }[]>) => Record<number, { time: string; label: string; id?: string }[]>) => { const cur: Record<number, { time: string; label: string }[]> = {}; for (const m of calMine.get().gm ?? []) if (m.date.startsWith('2027-01')) (cur[Number(m.date.slice(8))] ??= []).push(m); const next = f(cur); const rest = (calMine.get().gm ?? []).filter(m => !m.date.startsWith('2027-01')); calMine.set(all => ({ ...all, gm: [...rest, ...Object.entries(next).flatMap(([d, l]) => l.map(n => ({ id: (n as { id?: string }).id ?? `m${d}${n.time}${n.label}`, date: `2027-01-${d.padStart(2, '0')}`, time: n.time, label: n.label, tone: 'rental' as const, mine: true })))] })) },
+}
 
 type Props = Partial<typeof args>
 
@@ -17,6 +28,16 @@ export default function G06GMDashboard(props: Props) {
   const ctx = useAffa()
   const [confirm, setConfirm] = useState(false)
   const approved = ctx.flags.amendmentApproved
+  const [day, setDay] = useState(20)
+  const [remTime, setRemTime] = useState('09:00')
+  const [remLabel, setRemLabel] = useState('')
+  const mineAll = useCalMine()
+  const notes: Record<number, { time: string; label: string }[]> = {}
+  for (const m of mineAll.gm ?? []) if (m.date.startsWith('2027-01')) (notes[Number(m.date.slice(8))] ??= []).push(m)
+  const items: Item[] = [...(DIARY[day] ?? []), ...(notes[day] ?? []).map(n => ({ ...n, tone: 'rental' as const, mine: true }))].sort((a, b) => a.time.localeCompare(b.time))
+  const tones: Record<number, string[]> = {}
+  for (const [k, v] of Object.entries(DIARY)) tones[Number(k)] = [...new Set(v.map(i => i.tone))]
+  const marks = [...new Set([...Object.keys(DIARY).map(Number), ...Object.keys(notes).filter(k => notes[Number(k)]?.length).map(Number)])]
 
   return (
     <Shell role="gm" active="overview" context="All companies (consolidated)">
@@ -142,7 +163,12 @@ export default function G06GMDashboard(props: Props) {
 
           {/* Right rail */}
           <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6 md:max-[1359px]:grid-cols-2 [&>*]:min-w-0">
-            <Card><MiniCalendar marks={[21, 24, 26, 28]} selected={20} /></Card>
+            <Card><MiniCalendar marks={marks} tones={tones} selected={day} onSelect={setDay} />
+              <div className="mt-4 border-t border-line pt-3">
+                <div className="mb-2 flex items-center justify-between"><p className="text-[13px] font-semibold">{day === 20 ? 'Today' : `${day} Jan`} · {items.length ? `${items.length} item${items.length > 1 ? 's' : ''}` : 'free'}</p>{day !== 20 && <button onClick={() => setDay(20)} className="text-[12px] font-medium text-primary hover:underline">Back to today</button>}</div>
+                {items.length ? <ul className="space-y-1.5">{items.slice(0, 3).map((it, i) => <li key={i} className="flex items-center gap-2 text-[12px]"><span className={`h-2 w-2 shrink-0 rounded-full ${it.tone === 'alert' ? 'bg-alert' : it.tone === 'finance' ? 'bg-finance' : it.tone === 'fleet' ? 'bg-fleet' : 'bg-rental'}`} /><span className="tabular w-10 shrink-0 text-muted">{it.time}</span>{it.to ? <button onClick={() => ctx.navigate(it.to!, it.opts)} className="min-w-0 truncate text-start font-medium hover:text-primary hover:underline">{it.label}</button> : <span className="min-w-0 truncate font-medium">{it.label}</span>}</li>)}{items.length > 3 && <li className="text-[12px] text-muted">+{items.length - 3} more in the schedule below</li>}</ul> : <p className="text-[12px] text-muted">Nothing scheduled. Add a reminder in the schedule below.</p>}
+              </div>
+            </Card>
             <Card>
               <CardHeader title="Pending approvals" sub="Limits apply per company" action={<span className="grid h-7 min-w-7 place-items-center rounded-full bg-alert-tint px-2 text-[13px] font-bold text-alert-ink">{approved ? approvalsPending - 1 : approvalsPending}</span>} />
               <div className="space-y-2.5">
@@ -182,16 +208,26 @@ export default function G06GMDashboard(props: Props) {
               </div>
             </Card>
             <Card>
-              <CardHeader title="Today’s schedule" sub="20 Jan 2027 · GST" />
-              <ol className="relative space-y-3 border-s-2 border-line ps-4">
-                {[['09:00', 'Branch review — Sohar', 'rental'], ['11:30', 'CR-012 replacement review', 'alert'], ['14:00', 'Duqm Marine Works account call', 'finance'], ['16:00', 'Period close checkpoint', 'fleet']].map(([t, l, c]) => (
-                  <li key={t} className="relative">
-                    <span className={`absolute -start-[23px] top-1.5 h-3 w-3 rounded-full ring-4 ring-card ${c === 'alert' ? 'bg-alert' : c === 'finance' ? 'bg-finance' : c === 'fleet' ? 'bg-fleet' : 'bg-rental'}`} />
-                    <p className="tabular text-[12px] text-muted">{t}</p>
-                    <p className="text-[13px] font-medium">{l}</p>
-                  </li>
-                ))}
-              </ol>
+              <CardHeader title={day === 20 ? 'Today’s schedule' : 'Schedule'} sub={`${String(day).padStart(2, '0')} Jan 2027 · GST`} action={day !== 20 ? <button onClick={() => setDay(20)} className="text-[12px] font-medium text-primary hover:underline">Back to today</button> : undefined} />
+              {items.length ? (
+                <ol className="relative space-y-3 border-s-2 border-line ps-4">
+                  {items.map((it, i) => (
+                    <li key={it.time + it.label + i} className="relative">
+                      <span className={`absolute -start-[23px] top-1.5 h-3 w-3 rounded-full ring-4 ring-card ${it.tone === 'alert' ? 'bg-alert' : it.tone === 'finance' ? 'bg-finance' : it.tone === 'fleet' ? 'bg-fleet' : 'bg-rental'}`} />
+                      <p className="tabular text-[12px] text-muted">{it.time}{it.mine && ' · your reminder'}</p>
+                      <div className="flex items-start gap-2">
+                        {it.to ? <button onClick={() => ctx.navigate(it.to!, it.opts)} className="min-w-0 flex-1 text-start text-[13px] font-medium hover:text-primary hover:underline">{it.label}</button> : <p className="min-w-0 flex-1 text-[13px] font-medium">{it.label}</p>}
+                        {it.mine && <button aria-label="Remove reminder" onClick={() => calNotes.set(x => ({ ...x, [day]: (x[day] ?? []).filter(n => !(n.time === it.time && n.label === it.label)) }))} className="rounded p-1 text-faint hover:bg-page hover:text-alert"><X className="h-3.5 w-3.5" /></button>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="text-[13px] text-muted">Nothing scheduled on this day.</p>}
+              <form className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3" onSubmit={e => { e.preventDefault(); if (!remLabel.trim()) return; calNotes.set(x => ({ ...x, [day]: [...(x[day] ?? []), { time: remTime, label: remLabel.trim() }] })); setRemLabel(''); ctx.toast(`Reminder added for ${day} Jan.`) }}>
+                <input type="time" value={remTime} onChange={e => setRemTime(e.target.value)} aria-label="Reminder time" className={`${inputCls} !h-9 w-[110px]`} />
+                <input value={remLabel} onChange={e => setRemLabel(e.target.value)} placeholder="Add a reminder" aria-label="Reminder" className={`${inputCls} !h-9 min-w-0 flex-1`} />
+                <Button size="sm" variant="primary" type="submit" icon={<Plus className="h-3.5 w-3.5" />}>Add</Button>
+              </form>
             </Card>
           </aside>
         </div>

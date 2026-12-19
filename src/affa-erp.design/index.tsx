@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
+const CALScreen = lazy(() => import('../screens/shared/calendar.screen'))
 const G06GMDashboard = lazy(() => import('../screens/gm/gm-dashboard.screen'))
 const R01RentalDashboard = lazy(() => import('../screens/rental/rental-dashboard.screen'))
 const R04MyWork = lazy(() => import('../screens/rental/my-work.screen'))
@@ -164,7 +165,7 @@ export const viewport = 'web'
 
 /** Which role "owns" a screen: picked automatically when its URL is opened directly, with no one signed in yet. */
 const OWNER: Record<ScreenKey, Role> = {
-  G06: 'gm', R01: 'rm', R16: 're', R19: 'rm', R24: 'rm', R02: 'rm', R05: 'rm', R08: 'rm', R10: 'rm', R11: 'rm', R12: 'rm', R20: 'rm', R22: 'rm', R03: 're', R14: 're', R15: 're', R13: 're', R18: 're', W01: 'wm', W03: 'wm', R04: 're', W14: 'wm', P01: 'ps', F01: 'fm', F10: 'fm', V01: 'gm', AD05: 'admin',
+  CAL: 'gm', G06: 'gm', R01: 'rm', R16: 're', R19: 'rm', R24: 'rm', R02: 'rm', R05: 'rm', R08: 'rm', R10: 'rm', R11: 'rm', R12: 'rm', R20: 'rm', R22: 'rm', R03: 're', R14: 're', R15: 're', R13: 're', R18: 're', W01: 'wm', W03: 'wm', R04: 're', W14: 'wm', P01: 'ps', F01: 'fm', F10: 'fm', V01: 'gm', AD05: 'admin',
   W05: 'wm', W08: 'wm', W10: 'wm', P02: 'ps', P04: 'ps', P06: 'ps', P08: 'ps', ST01: 'ps', ST05: 'ps', S02: 'ps',
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
@@ -266,6 +267,7 @@ export default function AffaErp() {
   }), [role, lang, flags, navState, steps, navigate, back, setFlag, toast, toastMsg, scope, setScope, signIn, signOut])
 
   const screens: Record<ScreenKey, React.ReactNode> = {
+    CAL: <CALScreen />,
     G06: <G06GMDashboard />,
     R01: <R01RentalDashboard />,
     R16: <R16DirectHire chooser={navState?.focus === 'chooser'} depositMode={settings.deposit} />,

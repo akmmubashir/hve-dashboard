@@ -86,6 +86,19 @@ export type Settings = {
   // AI assistant
   assistant: 'off' | 'answers' | 'actions'
   assistantVoice: boolean
+  // Working days: weekly days off (0 = Sunday … 6 = Saturday) and marked holidays
+  weekOff: number[]
+  holidays: Holiday[]
+}
+
+export type Holiday = { date: string; name: string }
+export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+/** Why a date is not a working day, or null for a normal working day. */
+export function nonWorking(s: Pick<Settings, 'weekOff' | 'holidays'>, date: string): string | null {
+  const h = s.holidays.find(x => x.date === date)
+  if (h) return h.name
+  const dow = new Date(date + 'T00:00:00').getDay()
+  return s.weekOff.includes(dow) ? 'Weekly day off' : null
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -104,6 +117,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewRepairs: 8, reviewDownDays: 30, reviewLoss: true,
   userCreators: 'managers', secondAdmin: false, fieldSignIn: 'pin', auditorRole: true,
   assistant: 'actions', assistantVoice: false,
+  weekOff: [5, 6],
+  holidays: [{ date: '2027-01-06', name: 'Al Isra wal Miraj' }, { date: '2027-03-10', name: 'Eid al-Fitr' }, { date: '2027-03-11', name: 'Eid al-Fitr' }, { date: '2027-03-12', name: 'Eid al-Fitr' }, { date: '2027-05-17', name: 'Eid al-Adha' }, { date: '2027-05-18', name: 'Eid al-Adha' }, { date: '2027-05-19', name: 'Eid al-Adha' }, { date: '2027-06-07', name: 'Islamic New Year' }, { date: '2027-07-23', name: 'Renaissance Day' }, { date: '2027-08-15', name: 'Prophet’s Birthday' }, { date: '2027-11-18', name: 'National Day' }],
 }
 
 export const settingsStore = createStore<Settings>(DEFAULT_SETTINGS, 'settings')

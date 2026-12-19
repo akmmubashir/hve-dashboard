@@ -153,3 +153,6 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 
 ## Separate rental modules
 - Enquiries lists Formal contracts and Direct hiring (type column + filter); "New enquiry" opens the choose popup. Formal contracts and Direct hiring are their own modules (rm and re); "New formal contract" goes to the contract page, "New direct hire" to the direct hire page. Tests Z9, Z12.
+
+## Calendar module (all roles)
+- Sidebar "Calendar" for all 10 roles: month grid with events by type, day agenda, to-do list (tick, add, remove), add own events. GM dashboard calendar shares the same data. Test Z14; full suite 81/81.
