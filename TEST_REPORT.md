@@ -156,3 +156,6 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 
 ## Calendar module (all roles)
 - Sidebar "Calendar" for all 10 roles: month grid with events by type, day agenda, to-do list (tick, add, remove), add own events. GM dashboard calendar shares the same data. Test Z14; full suite 81/81.
+
+## Confirmation popups
+- Shared ConfirmModal/useConfirm: requisition approve, quote approve (RM), extra-work approve/reject, part approve, calendar to-do done/reopen/delete, event remove. Z14, Z16.

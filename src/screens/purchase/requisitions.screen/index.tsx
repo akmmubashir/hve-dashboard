@@ -3,6 +3,7 @@ import { FileSearch, Flame, Clock, CheckCheck, ShoppingCart, Plus, Search } from
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, KpiCard, Pill, Status, StateGate, Button, Segmented, Avatar, Breadcrumbs, inputCls } from '../../../shared/affa/ui'
 import { FilterNote, THead } from '../../../shared/affa/lists'
+import { useConfirm } from '../../../shared/affa/confirm'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { reqStore, RestockModal, EmergencyModal, type PReq as Req } from '../../../shared/affa/stockForms'
@@ -18,6 +19,7 @@ type F = 'open' | 'blocking' | 'pending' | 'ordered' | 'all'
 export default function P02Requisitions(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
+  const { ask, node: confirmNode } = useConfirm()
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<string>('RQ-0139')
@@ -88,7 +90,7 @@ export default function P02Requisitions(props: Props) {
               </dl>
               <div className="mt-5 space-y-2">
                 {d.s === 'pending' && d.req && <p className="rounded-[12px] bg-workshop-tint px-3 py-2.5 text-[13px] text-workshop-ink">{d.req} is waiting for approval.</p>}
-                {d.s === 'pending' && !d.req && <Button variant="primary" className="w-full" icon={<CheckCheck className="h-4 w-4" />} onClick={() => { reqApproved.set(a => [...a, d.id]); ctx.toast(`${d.id} approved — request quotes from suppliers next.`) }}>Approve requisition</Button>}
+                {d.s === 'pending' && !d.req && <Button variant="primary" className="w-full" icon={<CheckCheck className="h-4 w-4" />} onClick={() => ask({ title: `Approve ${d.id}?`, text: 'Quotes will be requested from suppliers next. The approval is recorded against your name.', confirmLabel: 'Approve requisition', onConfirm: () => { reqApproved.set(a => [...a, d.id]); ctx.toast(`${d.id} approved — request quotes from suppliers next.`) } })}>Approve requisition</Button>}
                 {d.s === 'approved' && <Button variant="primary" className="w-full" onClick={() => ctx.navigate('P04', { focus: d.id })}>Compare quotes</Button>}
                 {d.po && <Button className="w-full" onClick={() => ctx.navigate('P06', { focus: d.po })}>Open {d.po}</Button>}
                 <Button variant="ghost" className="w-full" onClick={() => ctx.navigate('ST01', { focus: d.no })}>Check stock in other stores</Button>
@@ -99,6 +101,7 @@ export default function P02Requisitions(props: Props) {
       </StateGate>
       {modal === 'restock' && <RestockModal onClose={() => setModal(null)} onDone={m => { setModal(null); ctx.toast(m) }} />}
       {modal === 'emergency' && <EmergencyModal onClose={() => setModal(null)} onDone={m => { setModal(null); ctx.toast(m, 'info') }} />}
+    {confirmNode}
     </Shell>
   )
 }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useConfirm } from '../../../shared/affa/confirm'
 import { Phone, FileText, Send, Clock3, Undo2, Gauge, Check, ChevronRight, Plus, Inbox, TriangleAlert } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Pill, Button, Segmented, StateGate, IconChip } from '../../../shared/affa/ui'
@@ -9,6 +10,7 @@ type Props = Partial<typeof args>
 export default function R04MyWork(props: Props) {
   const { state, show } = { ...args, ...props }
   const ctx = useAffa()
+  const { ask, node: confirmNode } = useConfirm()
   const [view, setView] = useState<'open' | 'done'>(show as 'open' | 'done')
   const [done, setDone] = useState<string[]>(['t-dispatch-jcb'])
 
@@ -57,7 +59,7 @@ export default function R04MyWork(props: Props) {
                 return (
                   <li key={t.id} className="group flex items-start gap-3 rounded-[12px] px-3 py-3.5 sm:gap-4">
                     <button
-                      onClick={() => toggle(t.id)}
+                      onClick={() => ask({ title: isDone ? 'Reopen this task?' : 'Mark this task as done?', text: <><b className="text-ink">{t.title}</b><br />{isDone ? 'It goes back to your to-do list.' : 'It moves to Done. You can reopen it later.'}</>, confirmLabel: isDone ? 'Reopen' : 'Mark as done', onConfirm: () => toggle(t.id) })}
                       aria-label={isDone ? `Reopen ${t.title}` : `Mark ${t.title} done`}
                       className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors duration-150 ${isDone ? 'border-rental bg-rental text-white' : 'border-border bg-card hover:border-rental'}`}
                     >
@@ -127,6 +129,7 @@ export default function R04MyWork(props: Props) {
           </div>
         </div>
       </StateGate>
+    {confirmNode}
     </Shell>
   )
 }

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useConfirm } from '../../../shared/affa/confirm'
 import { ShieldAlert, Play, Pause, Square, CircleCheck, Circle, PackageSearch, Camera, UserRoundCog, Phone, PenLine, Check, X, RotateCcw, ShieldCheck, Link2, BadgeCheck, Lock } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Status, Avatar, Modal, StateGate, Breadcrumbs, Bar } from '../../../shared/affa/ui'
@@ -17,6 +18,7 @@ type TaskState = 'todo' | 'running' | 'paused' | 'done'
 export default function W14JobCard(props: Props) {
   const { state, stage } = { ...args, ...props }
   const ctx = useAffa()
+  const { ask, node: confirmNode } = useConfirm()
   const [pauseFor, setPauseFor] = useState<number | null>(null)
   const [returned, setReturned] = useState(false)
   const { ownWorkshop, opQc } = useSettings()
@@ -94,14 +96,14 @@ export default function W14JobCard(props: Props) {
                   {mj.tasks.map((t, i) => t.extra?.status === 'waiting' && (
                     <div key={`${i}-${t.name}`} className="flex flex-wrap items-center gap-3 py-3 text-[14px]">
                       <span className="flex-1"><b>Extra work:</b> {t.name} · est. {omr(t.extra.est)}</span>
-                      <Button size="sm" onClick={() => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.filter((_, k) => k !== i) })); ctx.toast('Extra work rejected — Anil is told why.', 'info') }}>Reject</Button>
-                      <Button size="sm" variant="primary" onClick={() => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.map((y, k) => (k === i ? { ...y, extra: { ...y.extra!, status: 'approved' } } : y)) })); ctx.toast(`Extra work approved — added to JOB-0092 (${omr(t.extra!.est)}).`) }}>Approve</Button>
+                      <Button size="sm" onClick={() => ask({ title: 'Reject this extra work?', text: 'It is removed from the job card and the mechanic is told it was rejected.', confirmLabel: 'Reject', tone: 'danger', onConfirm: () => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.filter((_, k) => k !== i) })); ctx.toast('Extra work rejected — Anil is told why.', 'info') } })}>Reject</Button>
+                      <Button size="sm" variant="primary" onClick={() => ask({ title: 'Approve this extra work?', text: 'It is added to the job card and the estimate is added to the job cost.', confirmLabel: 'Approve', onConfirm: () => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.map((y, k) => (k === i ? { ...y, extra: { ...y.extra!, status: 'approved' } } : y)) })); ctx.toast(`Extra work approved — added to JOB-0092 (${omr(t.extra!.est)}).`) } })}>Approve</Button>
                     </div>
                   ))}
                   {mj.parts.filter(p => p.status === 'withWm').map(p => (
                     <div key={p.id} className="flex flex-wrap items-center gap-3 py-3 text-[14px]">
                       <span className="flex-1"><b>Part:</b> {p.part} × {p.qty} · {p.partNo}</span>
-                      <Button size="sm" variant="primary" onClick={() => { updateJob('JOB-0092', j => ({ ...j, parts: j.parts.map(y => (y.id === p.id ? { ...y, status: 'toStore' } : y)) })); ctx.toast(`${p.id} approved — sent to the store.`) }}>Approve → store</Button>
+                      <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.part}?`, text: 'The request goes to the store to issue the part.', confirmLabel: 'Approve', onConfirm: () => { updateJob('JOB-0092', j => ({ ...j, parts: j.parts.map(y => (y.id === p.id ? { ...y, status: 'toStore' } : y)) })); ctx.toast(`${p.id} approved — sent to the store.`) } })}>Approve → store</Button>
                     </div>
                   ))}
                 </div>
@@ -248,6 +250,7 @@ export default function W14JobCard(props: Props) {
       </Modal>
       {claim === 'open' && <WarrantyClaimModal onClose={() => setClaim('none')} onDone={m => { setClaim('sent'); ctx.toast(m) }} />}
       {outOpen && <ExternalRepairModal job="JOB-0092" asset="EX-024" vendor="Gulf Hydraulics" onClose={() => setOutOpen(false)} onDone={m => { setOutOpen(false); setOutStatus('Updated just now — see activity log'); ctx.toast(m) }} />}
+    {confirmNode}
     </Shell>
   )
 }

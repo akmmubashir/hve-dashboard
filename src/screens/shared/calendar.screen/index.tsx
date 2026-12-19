@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useConfirm } from '../../../shared/affa/confirm'
 import { ChevronLeft, ChevronRight, Plus, X, Check, CalendarDays } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Segmented, inputCls } from '../../../shared/affa/ui'
@@ -16,6 +17,7 @@ const short = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7
 
 export default function CalendarScreen() {
   const ctx = useAffa()
+  const { ask, node: confirmNode } = useConfirm()
   const role = (ctx.role ?? 'gm') as Role
   const st = useSettings()
   const mine = useCalMine(), allTodos = useCalTodos()
@@ -104,7 +106,7 @@ export default function CalendarScreen() {
                     <p className="tabular text-[12px] text-muted">{x.time} · {TONE_LABEL[x.tone]}{x.mine && ' · yours'}</p>
                     {x.to ? <button onClick={() => go(x)} className="text-start text-[14px] font-medium hover:text-primary hover:underline">{x.label}</button> : <p className="text-[14px] font-medium">{x.label}</p>}
                   </div>
-                  {x.mine && <button aria-label="Remove event" onClick={() => removeMine(role, x.id)} className="rounded p-1 text-faint hover:bg-page hover:text-alert"><X className="h-3.5 w-3.5" /></button>}
+                  {x.mine && <button aria-label="Remove event" onClick={() => ask({ title: 'Remove this event?', text: <><b className="text-ink">{x.label}</b><br />This can’t be undone.</>, confirmLabel: 'Remove', tone: 'danger', onConfirm: () => removeMine(role, x.id) })} className="rounded p-1 text-faint hover:bg-page hover:text-alert"><X className="h-3.5 w-3.5" /></button>}
                 </li>
               ))}
               {dayTodos.map(x => (
@@ -132,12 +134,12 @@ export default function CalendarScreen() {
             <ul className="space-y-1.5">
               {[...todos].sort((a, b) => Number(a.done) - Number(b.done) || (a.due ?? '9').localeCompare(b.due ?? '9')).map(x => (
                 <li key={x.id} className="flex items-start gap-2.5 rounded-[12px] px-1.5 py-1.5 hover:bg-page/70">
-                  <button role="checkbox" aria-checked={x.done} aria-label={`${x.done ? 'Reopen' : 'Done'}: ${x.text}`} onClick={() => setTodos(role, l => l.map(y => y.id === x.id ? { ...y, done: !y.done } : y))} className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${x.done ? 'border-primary bg-primary text-white' : 'border-border'}`}>{x.done && <Check className="h-3 w-3" />}</button>
+                  <button role="checkbox" aria-checked={x.done} aria-label={`${x.done ? 'Reopen' : 'Done'}: ${x.text}`} onClick={() => ask({ title: x.done ? 'Reopen this to-do?' : 'Mark this to-do as done?', text: <><b className="text-ink">{x.text}</b><br />{x.done ? 'It goes back to your open list.' : 'It moves to the done list. You can reopen it later.'}</>, confirmLabel: x.done ? 'Reopen' : 'Mark as done', onConfirm: () => setTodos(role, l => l.map(y => y.id === x.id ? { ...y, done: !y.done } : y)) })} className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${x.done ? 'border-primary bg-primary text-white' : 'border-border'}`}>{x.done && <Check className="h-3 w-3" />}</button>
                   <div className="min-w-0 flex-1">
                     {x.to && !x.done ? <button onClick={() => go(x)} className="text-start text-[13px] font-medium hover:text-primary hover:underline">{x.text}</button> : <p className={`text-[13px] font-medium ${x.done ? 'text-faint line-through' : ''}`}>{x.text}</p>}
                     {x.due && <p className={`tabular text-[12px] ${!x.done && x.due < TODAY ? 'font-medium text-alert' : 'text-muted'}`}>{x.due === TODAY ? 'Due today' : `Due ${short(x.due)}`}</p>}
                   </div>
-                  <button aria-label="Remove to-do" onClick={() => setTodos(role, l => l.filter(y => y.id !== x.id))} className="rounded p-1 text-faint hover:bg-page hover:text-alert"><X className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Remove to-do" onClick={() => ask({ title: 'Delete this to-do?', text: <><b className="text-ink">{x.text}</b><br />This can’t be undone.</>, confirmLabel: 'Delete', tone: 'danger', onConfirm: () => setTodos(role, l => l.filter(y => y.id !== x.id)) })} className="rounded p-1 text-faint hover:bg-page hover:text-alert"><X className="h-3.5 w-3.5" /></button>
                 </li>
               ))}
               {!todos.length && <li className="text-[13px] text-muted">Nothing to do. Add one below.</li>}
@@ -149,6 +151,7 @@ export default function CalendarScreen() {
           </Card>
         </aside>
       </div>
+    {confirmNode}
     </Shell>
   )
 }

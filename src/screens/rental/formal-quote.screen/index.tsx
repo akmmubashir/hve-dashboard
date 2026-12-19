@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useConfirm } from '../../../shared/affa/confirm'
 import {
   Search, ShieldCheck, CalendarDays, CircleCheck, TriangleAlert, Info, Save, Send, Clock3, UserCheck, ArrowRight,
   Upload, X, Undo2, Mail, FileSignature, Percent, Forward,
@@ -23,6 +24,7 @@ type Props = Partial<typeof args>
 export default function R13FormalQuote(props: Props) {
   const { state } = { ...args, ...props }
   const ctx = useAffa()
+  const { ask, node: confirmNode } = useConfirm()
   const custList = useCustomers()
   const need = useFormalNeed()
   const setNeed = (p: Partial<typeof need>) => formalNeedStore.set(x => ({ ...x, ...p }))
@@ -185,7 +187,7 @@ export default function R13FormalQuote(props: Props) {
                 </ol>
                 {stage === 'withRm' && (
                   rm
-                    ? <Button variant="primary" className="mt-4 w-full" icon={<UserCheck className="h-4 w-4" />} onClick={rmApprove}>Approve as Rental Manager</Button>
+                    ? <Button variant="primary" className="mt-4 w-full" icon={<UserCheck className="h-4 w-4" />} onClick={() => ask({ title: `Approve ${FORMAL.quote}?`, text: needsGm ? `${discount}% is above your limit, so after your approval it moves to the GM.` : 'The quote becomes ready to send to the customer.', confirmLabel: 'Approve quote', onConfirm: rmApprove })}>Approve as Rental Manager</Button>
                     : <Button className="mt-4 w-full" icon={<UserCheck className="h-4 w-4" />} onClick={() => { ctx.setRole('rm'); ctx.toast('Viewing as Salim Al Harthy (Rental Manager).', 'info') }}>Switch to Salim (RM) to approve</Button>
                 )}
                 {stage === 'withGm' && <Button className="mt-4 w-full" icon={<Forward className="h-4 w-4" />} onClick={() => { ctx.setRole('gm'); ctx.navigate('G04', { focus: FORMAL.quote }) }}>Open in GM approvals</Button>}
@@ -232,6 +234,7 @@ export default function R13FormalQuote(props: Props) {
         logAudit({ who: ctx.role === 'rm' ? 'salim' : 'ahmed', name: ctx.role === 'rm' ? 'Salim Al Harthy' : 'Ahmed Al Balushi', kind: 'change', action: 'Marked quote lost', rec: FORMAL.quote, diff: reason })
         ctx.toast(`${FORMAL.quote} is marked lost: ${reason.toLowerCase()}.`, 'info')
       }} />}
+    {confirmNode}
     </Shell>
   )
 }
