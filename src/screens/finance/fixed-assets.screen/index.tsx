@@ -39,7 +39,7 @@ export default function F08Assets(props: Props) {
           ]} />
           {f !== 'all' && <FilterNote label={f} onClear={() => setF('all')} />}
         </div>
-        <DataTable<Fa> rows={shown} rowKey={r => r.id} onRow={setOpen} selected={open?.id} cols={[
+        <DataTable<Fa> viewKey="fixed-assets" rows={shown} rowKey={r => r.id} onRow={setOpen} selected={open?.id} cols={[
           { h: 'Asset', r: r => <span className="flex items-center gap-3"><Thumb src={ASSETS[r.id].img} size={32} /><span><b className="block">{r.id}</b><span className="text-[12px] text-muted">{ASSETS[r.id].name} · {ASSETS[r.id].year}</span></span></span> },
           { h: 'Cost', end: true, r: r => r.g === 'offbook' ? <span className="text-faint">—</span> : omr(r.cost, { bare: true }) },
           { h: 'Accumulated', end: true, r: r => r.g === 'offbook' ? '' : omr(r.acc, { bare: true }) },

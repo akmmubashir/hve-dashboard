@@ -3,6 +3,7 @@ import { ChevronRight, Camera } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Status, Pill, StateGate, Thumb, Modal, Field, inputCls } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch } from '../../../shared/affa/rentalKit'
+import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/view'
 import { useAffa } from '../../../shared/affa/context'
 import { omr, ASSETS, type AssetId } from '../../../shared/affa/data'
 import { useStore } from '../../../shared/affa/store'
@@ -21,6 +22,7 @@ export default function R20Returns(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const checks = useStore(returnStore)
   const [collect, setCollect] = useState(false)
+  const [view, setView] = useView('returns')
   const rows = RET.map(r => (checks[r.asset] && r.group === 'today' ? { ...r, group: 'inspection' as const, due: 'Collected 20 Jan', ops: 'pending', stage: `Waiting for inspection · ${checks[r.asset].meter.toLocaleString()} h${checks[r.asset].damage ? ` · ${checks[r.asset].damage}` : ''}` } : r.order === 'CT-2027-0142' && ctx.flags.returnStarted ? { ...r, group: 'inspection' as const, stage: 'Inspection started' } : r))
   const shown = rows.filter(r => (filter === 'week' ? r.group === 'today' || r.group === 'week' : r.group === filter || (filter === 'damage' && !!r.damage)))
 
@@ -38,7 +40,13 @@ export default function R20Returns(props: Props) {
               { value: 'closed', label: 'Closed this month', count: rows.filter(r => r.group === 'closed').length },
             ]} />
           </div>
-          {shown.length === 0 ? <NoMatch text="No returns in this view." onClear={() => setFilter('week')} /> : (
+          <ViewBar value={view} onChange={setView} />
+          {shown.length === 0 ? <NoMatch text="No returns in this view." onClear={() => setFilter('week')} /> : view === 'cards' ? (
+            <RecordCards items={shown.map(r => ({
+              key: r.order + r.asset, title: r.asset, sub: `${ASSETS[r.asset].name} · ${r.order}`, lead: <Thumb src={ASSETS[r.asset].img} size={40} />, onClick: () => ctx.navigate('R24'), tone: r.damage ? 'alert' as const : undefined,
+              fields: [['Customer', r.customer], ['Due', r.due], ['Stage', r.stage], ['Damage', r.damage ? <span className="font-semibold text-alert">{omr(r.damage)}</span> : <span className="text-faint">—</span>], ['Ops closure', <Status s={r.ops} />], ['Finance closure', <Status s={r.fin} />]],
+            }))} />
+          ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[920px] text-[14px]">
                 <THead cols={['Machine', 'Order', 'Customer', 'Due', 'Stage', 'Ops closure', 'Finance closure', 'Damage', '']} end={['Damage']} />

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useId, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Building2, X, ChevronRight, FilterX, CalendarDays } from 'lucide-react'
 import { Shell, PageHeader } from './Shell'
+import { useView, ViewBar, RecordCards } from './view'
 import { Breadcrumbs, Card, Pill, StateGate, Button, type Tone } from './ui'
 import { useAffa } from './context'
 import { omr } from './data'
@@ -110,22 +111,20 @@ export function FinFrame({ active, crumb, title, sub, actions, state, period = '
 export type CountItem = { key: string; label: string; count: number; tone?: 'alert' | 'workshop' | 'finance' | 'muted'; amount?: number }
 
 export function CountTabs({ items, value, onChange }: { items: CountItem[]; value: string; onChange: (k: string) => void }) {
+  const uid = useId()
   return (
-    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-[16px] bg-page p-1">
       {items.map(it => {
         const on = it.key === value
         const dot = { alert: 'bg-alert', workshop: 'bg-workshop', finance: 'bg-finance', muted: 'bg-faint' }[it.tone ?? 'muted']
         return (
-          <button
-            key={it.key}
-            onClick={() => onChange(it.key)}
-            aria-pressed={on}
-            className={`flex shrink-0 items-center gap-2 rounded-[12px] border px-3 py-2 text-start transition-[background-color,border-color,color] duration-150 ${on ? 'border-finance bg-finance-tint text-finance-ink' : 'border-line bg-card text-ink hover:bg-page'}`}
-          >
-            {it.key !== 'all' && <span className={`h-2 w-2 rounded-full ${dot}`} />}
-            <span className="whitespace-nowrap text-[13px] font-medium">{it.label}</span>
-            <span className={`tabular rounded-full px-1.5 text-[12px] font-semibold ${on ? 'bg-finance text-white' : 'bg-page text-ink'}`}>{it.count}</span>
-            {it.amount !== undefined && <span className="tabular whitespace-nowrap text-[12px] text-muted">{omr(it.amount)}</span>}
+          <button key={it.key} onClick={() => onChange(it.key)} aria-pressed={on}
+            className={`relative flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] px-3.5 text-[13px] font-semibold transition-colors ${on ? 'text-primary-strong' : 'text-muted hover:text-ink'}`}>
+            {on && <motion.span layoutId={`ct-${uid}`} className="absolute inset-0 rounded-[12px] bg-card shadow-[0_1px_3px_rgba(16,24,40,.12)] ring-1 ring-primary/25" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            {it.key !== 'all' && <span className={`relative h-2 w-2 rounded-full ${dot}`} />}
+            <span className="relative">{it.label}</span>
+            <span className={`tabular relative rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-4 ${on ? 'bg-primary text-white' : 'bg-border/70 text-muted'}`}>{it.count}</span>
+            {it.amount !== undefined && <span className="tabular relative whitespace-nowrap text-[12px] font-normal text-muted">{omr(it.amount)}</span>}
           </button>
         )
       })}
@@ -146,7 +145,27 @@ export function FilterNote({ label, onClear }: { label: string; onClear: () => v
 
 export type Col<T> = { h: string; r: (row: T) => React.ReactNode; end?: boolean; w?: string }
 
-export function DataTable<T>({ cols, rows, rowKey, onRow, selected, empty = 'No records match this filter.', minW = 860, foot }: {
+export function DataTable<T>({ viewKey, ...p }: {
+  cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; onRow?: (r: T) => void; selected?: string | null; empty?: string; minW?: number; foot?: React.ReactNode
+  /** Give the table a card / list switch, remembered under this name. */
+  viewKey?: string
+}) {
+  const [view, setView] = useView(viewKey ?? 'none')
+  if (!viewKey) return <TableBody {...p} />
+  const [first, ...rest] = p.cols
+  return (
+    <>
+      <ViewBar value={view} onChange={setView} />
+      {view === 'list' ? <TableBody {...p} /> : (
+        <RecordCards empty={<p className="px-6 py-12 text-center text-[13px] text-muted">{p.empty ?? 'No records match this filter.'}</p>} items={p.rows.map(r => ({
+          key: p.rowKey(r), title: first.r(r), fields: rest.map(c => [c.h, c.r(r)] as [string, React.ReactNode]).filter(([, v]) => v !== '' && v != null), onClick: p.onRow ? () => p.onRow!(r) : undefined,
+        }))} />
+      )}
+    </>
+  )
+}
+
+function TableBody<T>({ cols, rows, rowKey, onRow, selected, empty = 'No records match this filter.', minW = 860, foot }: {
   cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; onRow?: (r: T) => void; selected?: string | null; empty?: string; minW?: number; foot?: React.ReactNode
 }) {
   return (

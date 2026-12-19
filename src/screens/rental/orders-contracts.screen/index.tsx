@@ -6,6 +6,7 @@ import { CountChips, SearchBox, THead, NoMatch } from '../../../shared/affa/rent
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { downloadCsv } from '../../../shared/affa/actions'
+import { useScopeRel, branchOf } from '../../../shared/affa/scopeData'
 import { ORDER_ROWS, NEW_DH_ROW, EXEC_COLOR, type OrderRow } from '../../../shared/affa/rentalData'
 import { FORMAL, quoteTotals } from '../../../shared/affa/formalKit'
 import { formalAtLeast } from '../../../shared/affa/context'
@@ -22,9 +23,10 @@ export default function R08OrdersContracts(props: Props) {
   const [filter, setFilter] = useState<Filter>((['expiring', 'approval', 'unbilled', 'active', 'draft'].includes(focus ?? '') ? focus : filterArg) as Filter)
   const [q, setQ] = useState('')
 
+  const { inBranch } = useScopeRel()
   const fs = ctx.flags.formalStage
   const newCt: OrderRow = { id: FORMAL.contract, kind: 'Formal', customer: FORMAL.customer, site: FORMAL.site, assets: fs === 'allocated' ? ['JCB-036', 'RR-007'] : ['Not assigned'], start: '01 Feb', end: '30 Apr 2027', basis: 'Monthly', status: fs === 'allocated' ? 'reserved' : 'draft', statusLabel: fs === 'allocated' ? 'Allocated' : 'Awaiting allocation', exec: FORMAL.exec, unbilled: null, value: quoteTotals(ctx.flags.formalDiscount).sub }
-  const rows = [...(formalAtLeast(fs, 'contract') ? [newCt] : []), ...(ctx.flags.directHireConfirmed ? [NEW_DH_ROW] : []), ...ORDER_ROWS].filter(r => !re || r.exec === 'Ahmed Al Balushi')
+  const rows = [...(formalAtLeast(fs, 'contract') ? [newCt] : []), ...(ctx.flags.directHireConfirmed ? [NEW_DH_ROW] : []), ...ORDER_ROWS].filter(r => !re || r.exec === 'Ahmed Al Balushi').filter(r => inBranch(branchOf(r.site)))
   const byKind = rows.filter(r => kind === 'all' || r.kind === kind)
   const test: Record<Filter, (r: OrderRow) => boolean> = {
     all: () => true,

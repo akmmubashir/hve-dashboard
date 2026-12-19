@@ -9,6 +9,7 @@ import { usePeople } from '../../../shared/affa/people'
 import { logAudit } from '../../../shared/affa/auditLog'
 import { useAffa, asker, type ScreenKey, type NavOpts } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
+import { useView, ViewToggle, RecordCards } from '../../../shared/affa/view'
 import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
@@ -18,6 +19,7 @@ export default function G02Companies(props: Props) {
   const ctx = useAffa()
   const view = ctx.role === 'admin' ? 'setup' : ctx.role === 'gm' ? 'performance' : viewArg
   const [open, setOpen] = useState<string | null>(ctx.focus ?? 'Sohar')
+  const [layout, setLayout] = useView('companies')
   const go = (to: ScreenKey, opts?: NavOpts) => ctx.navigate(to, opts)
 
   if (view === 'setup') return <Setup state={state} />
@@ -26,10 +28,33 @@ export default function G02Companies(props: Props) {
 
   return (
     <Shell role="gm" active="companies" context="All companies (consolidated)">
-      <PageHeader title="Companies & branches" sub="2 companies · 4 branches. Open a branch to see the records behind its numbers." />
-      <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Period', value: 'Jan 2027 (MTD)' }, { label: 'Basis', value: 'Recognized' }, { label: 'Utilization', value: 'Billable ÷ available hours' }]} />
+      <PageHeader title="Companies & branches" sub="2 companies · 4 branches. Open a branch to see the records behind its numbers." actions={<ViewToggle value={layout} onChange={setLayout} />} />
+      {/* <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Period', value: 'Jan 2027 (MTD)' }, { label: 'Basis', value: 'Recognized' }, { label: 'Utilization', value: 'Billable ÷ available hours' }]} /> */}
 
       <StateGate state={state} emptyTitle="No branches in your scope" emptyText="Your user is not assigned to any company. Ask an administrator to add one.">
+        {layout === 'cards' ? (
+          <div className="space-y-6">
+            {COMPANIES.map(co => {
+              const rows = BRANCHES.filter(b => b.co === co.name)
+              const s = rows.reduce((a, b) => ({ rev: a.rev + b.rev, cost: a.cost + b.cost, ar: a.ar + b.ar, units: a.units + b.units }), { rev: 0, cost: 0, ar: 0, units: 0 })
+              return (
+                <Card key={co.name} pad={false}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-4 pb-0 sm:p-6 sm:pb-0">
+                    <div><p className="flex items-center gap-2 text-[16px] font-semibold"><Building2 className="h-4 w-4 text-primary" />{co.name}</p><p className="text-[12px] text-muted">{rows.length} {rows.length === 1 ? 'branch' : 'branches'} · {s.units} units</p></div>
+                    <div className="flex flex-wrap gap-2 text-[12px]"><Pill tone="green">Revenue {omr(s.rev)}</Pill><Pill tone="grey">Profit {omr(s.rev - s.cost)}</Pill><Pill tone="red">Overdue {omr(s.ar)}</Pill></div>
+                  </div>
+                  <RecordCards items={rows.map(b => ({
+                    key: b.name, title: b.name, sub: `Manager · ${b.manager}`, lead: <Avatar name={b.manager} size={40} />, onClick: () => go('G03', { focus: `branch:${b.name}` }),
+                    badge: b.over ? <Pill tone="red">+18% maint.</Pill> : undefined,
+                    fields: [['Units', `${b.units} · ${b.onRent} on rent`], ['Revenue', omr(b.rev)], ['Cost', omr(b.cost)], ['Profit', <b>{omr(b.rev - b.cost)}</b>],
+                      ['Utilization', <span className="flex items-center gap-2"><Bar value={b.util} color={b.util < 70 ? '#D97706' : '#2563EB'} /><span className="tabular text-[12px]">{b.util}%</span></span>], ['Overdue AR', <span className="text-alert">{omr(b.ar)}</span>]],
+                    foot: <span className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted"><span>{b.contracts} contracts</span><span>{b.jobs} workshop jobs</span><span>{b.approvals} approvals</span></span>,
+                  }))} />
+                </Card>
+              )
+            })}
+          </div>
+        ) : (
         <Card pad={false}>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] text-[14px]">
@@ -108,7 +133,7 @@ export default function G02Companies(props: Props) {
               </tfoot>
             </table>
           </div>
-        </Card>
+        </Card>)}
         <p className="mt-3 text-[12px] text-muted">Inter-company rentals between the two companies are eliminated from group totals. Costs before 01 Jul 2026 are imported from Focus.</p>
       </StateGate>
     </Shell>
@@ -119,12 +144,13 @@ function Setup({ state }: { state: string }) {
   const ctx = useAffa()
   const added = useStore(branchStore)
   const [adding, setAdding] = useState(false)
+  const [layout, setLayout] = useView('companies-setup')
   return (
     <Shell role="admin" active="companies" context="Group administration">
       <PageHeader
         title="Companies & branches"
         sub="Legal entities and the branches under them. Users, approval limits and policies are scoped to these."
-        actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add branch</Button>}
+        actions={<><ViewToggle value={layout} onChange={setLayout} /><Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Add branch</Button></>}
       />
       <StateGate state={state} emptyTitle="No companies set up" emptyText="Add the first legal entity to start assigning users and branches.">
         <div className="space-y-6">
@@ -139,6 +165,13 @@ function Setup({ state }: { state: string }) {
                   </div>
                   <div className="flex flex-wrap items-center gap-2"><Pill tone="green">Active</Pill>{co.focus && <Imported />}</div>
                 </div>
+                {layout === 'cards' ? (
+                  <RecordCards items={rows.map(b => ({
+                    key: b.name, title: b.name, sub: b.code, lead: <Avatar name={b.manager} size={40} />,
+                    badge: 'draft' in b ? <Pill tone="grey">Opens {b.live}</Pill> : b.migrating ? <Pill tone="amber">Migration</Pill> : <Pill tone="green">Live</Pill>,
+                    fields: [['Branch manager', b.manager], ['Live since', b.live], ['Users', <CountLink n={b.users} onClick={() => ctx.navigate('AD02', { focus: `branch:${b.name}` })} />], ['Units', <CountLink n={b.units} onClick={() => ctx.navigate('G03', { focus: `branch:${b.name}` })} />]],
+                  }))} />
+                ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] text-[14px]">
                     <THead cols={['Branch', 'Code', 'Branch manager', 'Users', 'Units', 'Live since', 'Status']} end={[3, 4]} />
@@ -156,7 +189,7 @@ function Setup({ state }: { state: string }) {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>)}
               </Card>
             )
           })}

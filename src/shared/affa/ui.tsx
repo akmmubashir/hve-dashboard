@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useId, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Check, Clock, Lock, X, Truck, Wrench, Bookmark, Archive, TriangleAlert, CircleCheck, CloudOff,
@@ -6,6 +6,7 @@ import {
   RefreshCw, ShieldOff, Inbox, Database, EyeOff, MoreVertical,
 } from 'lucide-react'
 import { PEOPLE, initials } from './data'
+import { useScopeRel, scaleText } from './scopeData'
 import { cn } from '../../lib/utils'
 import { Button as ShButton } from '../../components/ui/button'
 import { Card as ShCard } from '../../components/ui/card'
@@ -124,11 +125,14 @@ export function KpiCard({ tint = 'primary', icon, label, value, basis, delta, de
   tint?: KpiTint; icon: React.ReactNode; label: string; value: React.ReactNode; basis?: string; delta?: number; deltaGood?: 'up' | 'down'; deltaSuffix?: string; spark?: number[]; onClick?: () => void; foot?: React.ReactNode
 }) {
   const t = KPI_TINT[tint]
+  const { rel } = useScopeRel()
+  if (typeof value === 'string') value = scaleText(value, rel)
+  if (spark && rel !== 1) spark = spark.map(d => d * rel)
   return (
     <button
       disabled={!onClick}
       onClick={onClick}
-      className={`group flex min-w-0 flex-col [container-type:inline-size] rounded-[22px] border border-line/60 ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
+      className={`group flex w-full min-w-0 flex-col break-words [container-type:inline-size] rounded-[22px] border border-line/60 ${t.bg} p-5 text-start shadow-[var(--shadow-soft)] transition-[transform,box-shadow] duration-150 ease-out enabled:hover:-translate-y-0.5 enabled:hover:shadow-[0_6px_20px_rgba(16,24,40,0.08)] focus-visible:outline-2 focus-visible:outline-primary`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className={`grid h-10 w-10 place-items-center rounded-full ${t.chip} shadow-sm`}>{icon}</span>
@@ -184,36 +188,46 @@ export function IconChip({ children, tone = 'primary', size = 36 }: { children: 
 
 /* ---------- Tabs ---------- */
 
+/** "On rent 112" → text and a small count badge, so numbers read as numbers. */
+function withCount(label: string, active: boolean) {
+  const m = /^(.*?)[\s·]+(\d[\d,]*)$/.exec(label)
+  if (!m || !m[1].trim()) return label
+  return <>{m[1].trim()}<span className={`ms-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-px text-[11px] font-semibold leading-4 ${active ? 'bg-primary text-white' : 'bg-border/70 text-muted'}`}>{m[2]}</span></>
+}
+
+/** Filter tabs: one rounded track, a green pill slides to the chosen tab. Scrolls sideways on a phone. */
 export function Tabs({ tabs, value, onChange }: { tabs: string[]; value: string; onChange: (t: string) => void }) {
+  const uid = useId()
   return (
-    <div className="no-scrollbar -mb-px flex gap-1 overflow-x-auto border-b border-border">
-      {tabs.map(t => (
-        <button
-          key={t}
-          onClick={() => onChange(t)}
-          className={`relative shrink-0 whitespace-nowrap px-3 pb-3 pt-1 text-[14px] font-medium transition-colors ${value === t ? 'text-primary' : 'text-muted hover:text-ink'}`}
-        >
-          {t}
-          {value === t && <motion.span layoutId="tab-underline" className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} />}
-        </button>
-      ))}
+    <div className="no-scrollbar -mx-1 flex max-w-full gap-1 overflow-x-auto rounded-[16px] bg-page p-1">
+      {tabs.map(t => {
+        const on = value === t
+        return (
+          <button key={t} aria-pressed={on} onClick={() => onChange(t)}
+            className={`relative inline-flex shrink-0 items-center whitespace-nowrap rounded-[12px] px-3.5 py-2 text-[13px] font-semibold transition-colors ${on ? 'text-primary-strong' : 'text-muted hover:text-ink'}`}>
+            {on && <motion.span layoutId={`tab-${uid}`} className="absolute inset-0 rounded-[12px] bg-card shadow-[0_1px_3px_rgba(16,24,40,.12)] ring-1 ring-primary/25" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            <span className="relative inline-flex items-center">{withCount(t, on)}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }
 
 export function Segmented<T extends string>({ options, value, onChange, size = 'md' }: { options: { value: T; label: string; disabled?: boolean }[]; value: T; onChange: (v: any) => void; size?: 'sm' | 'md' }) {
+  const uid = useId()
   return (
-    <div className="inline-flex max-w-full flex-wrap gap-1 rounded-[12px] bg-page p-1">
-      {options.map(o => (
-        <button
-          key={o.value}
-          disabled={o.disabled}
-          onClick={() => onChange(o.value)}
-          className={`whitespace-nowrap rounded-[9px] font-medium transition-[background-color,color,box-shadow] duration-150 ${size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3.5 py-2 text-[13px]'} ${value === o.value ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'} disabled:opacity-40`}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className="no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-[14px] bg-page p-1">
+      {options.map(o => {
+        const on = value === o.value
+        return (
+          <button key={o.value} aria-pressed={on} disabled={o.disabled} onClick={() => onChange(o.value)}
+            className={`relative inline-flex shrink-0 items-center whitespace-nowrap rounded-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${size === 'sm' ? 'px-3 py-1.5 text-[12px]' : 'px-4 py-2 text-[13px]'} ${on ? 'text-white' : 'text-muted hover:text-ink'}`}>
+            {on && <motion.span layoutId={`seg-${uid}`} className="absolute inset-0 rounded-[10px] bg-primary shadow-sm shadow-primary/30" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            <span className="relative inline-flex items-center">{on ? o.label : withCount(o.label, false)}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

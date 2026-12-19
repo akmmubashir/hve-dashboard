@@ -44,10 +44,10 @@ export default function F01Finance(props: Props) {
   return (
     <Shell role="fm" active="dashboard" context="AFFA Heavy Equipment LLC">
       <PageHeader title="Finance" sub="Fatma Al Lawati · books are per company — AFFA Heavy Equipment LLC selected" actions={<Button onClick={() => { downloadCsv('AFFA finance Jan 2027', [['Figure', 'OMR', 'Basis'], ['Revenue', '76700.000', 'Recognized'], ['Expenses', '55650.000', 'Recognized'], ['Profit', '21050.000', 'Recognized'], ['Cash and bank', '33400.000', 'Book'], ['Receivables', '34000.000', 'Invoiced'], ['Payables', '18000.000', 'Billed to us'], [], ['Draft invoice', 'Customer', 'Amount ex VAT', 'VAT'], ...drafts.map(d => [d.id, d.c, d.amt.toFixed(3), vatOf(d.amt).toFixed(3)])]); ctx.toast('Finance summary downloaded as CSV.') }}>Export</Button>} />
-      <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branches', value: 'Muscat, Sohar, Duqm' }, { label: 'Period', value: locked ? 'Jan 2027 (locked)' : 'Jan 2027 (open)' }, { label: 'Compare', value: 'Dec 2026' }, { label: 'Refreshed', value: '20 Jan 09:30 GST' }]} />
+      <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branches', value: 'Muscat, Sohar, Duqm' }, { label: 'Period', value: locked ? 'Jan 2027 (locked)' : 'Jan 2027 (open)' }, { label: 'Compare', value: 'Dec 2026' }, ]} />
 
       <StateGate state={state} emptyTitle="No company selected" emptyText="Finance books are kept per company. Pick a company in the context bar to see its figures.">
-        <div className="mb-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="mb-6 grid gap-4 md:grid-cols-2">
           <HeroCard title="Revenue" sub="Last 12 months · OMR thousands · tap a month" value={omr(76700)} note="This month so far · 5.8% above last month" labels={["Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan"]} data={[61, 63, 62, 66, 68, 65, 70, 72, 71, 73, 72.5, 76.7]} format={v => v.toFixed(1) + 'K'} onOpen={() => ctx.navigate('F12')} />
           <FigureCard title="Profit this month" value={omr(21050)} note="After all costs, 27.4% of revenue" action="Open reports" onAction={() => ctx.navigate('F12')} />
         </div>

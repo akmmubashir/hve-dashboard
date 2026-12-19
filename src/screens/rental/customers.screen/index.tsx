@@ -9,6 +9,7 @@ import { askContact } from '../../../shared/affa/actions'
 import { ORDER_ROWS, type Customer } from '../../../shared/affa/rentalData'
 import { TradeHireModal } from '../../../shared/affa/thirdPartyHire'
 import { useCustomers, customerStore, upsert, CustomerFormModal, type CustomerRec } from '../../../shared/affa/registry'
+import { useScopeRel, branchOf } from '../../../shared/affa/scopeData'
 import { useSettings } from '../../../shared/affa/settings'
 import { raise } from '../../../shared/affa/approvals'
 
@@ -21,7 +22,9 @@ export default function R03Customers(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const st = useSettings()
-  const CUSTOMERS = useCustomers()
+  const { inBranch, scope: sc } = useScopeRel()
+  const CUSTOMERS = useCustomers().filter(c => inBranch(branchOf(c.city)))
+  const where = sc.company === null ? 'companies' : sc.branch ?? 'branches'
   const [form, setForm] = useState<{ c?: CustomerRec } | null>(null)
   const [sel, setSel] = useState<CustomerRec | null>(null)
   const [trade, setTrade] = useState<string | null>(null)
@@ -36,7 +39,7 @@ export default function R03Customers(props: Props) {
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:p-6 sm:pb-4">
             <CountChips<F> value={filter} onChange={setFilter} items={[
               { value: 'mine', label: 'My customers', count: CUSTOMERS.filter(test.mine).length },
-              { value: 'all', label: 'All Sohar', count: CUSTOMERS.length },
+              { value: 'all', label: `All ${where}`, count: CUSTOMERS.length },
               { value: 'watch', label: 'Credit watch', count: CUSTOMERS.filter(test.watch).length, tone: 'warn' },
               { value: 'hold', label: 'On hold', count: CUSTOMERS.filter(test.hold).length, tone: 'alert' },
               { value: 'overdue', label: 'Has overdue', count: CUSTOMERS.filter(test.overdue).length, tone: 'alert' },

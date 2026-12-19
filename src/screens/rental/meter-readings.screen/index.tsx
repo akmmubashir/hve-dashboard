@@ -3,6 +3,7 @@ import { Camera, TriangleAlert } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, StateGate, Thumb, Field, inputCls } from '../../../shared/affa/ui'
 import { CountChips, THead, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
+import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/view'
 import { useAffa } from '../../../shared/affa/context'
 import { useSettings, intervalText } from '../../../shared/affa/settings'
 import { createStore, useStore } from '../../../shared/affa/store'
@@ -18,6 +19,7 @@ export default function R15MeterReadings(props: Props) {
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [sel, setSel] = useState<Reading | null>(null)
+  const [view, setView] = useView('meter-readings')
   const st = useSettings()
   const saved = useStore(readingStore)
   const [val, setVal] = useState('')
@@ -49,7 +51,14 @@ export default function R15MeterReadings(props: Props) {
               { value: 'recorded', label: 'Recorded this week', count: rows.filter(r => r.group === 'recorded').length },
             ]} />
           </div>
-          {shown.length === 0 ? <NoMatch text="No readings in this view." onClear={() => setFilter('due')} /> : (
+          <ViewBar value={view} onChange={setView} />
+          {shown.length === 0 ? <NoMatch text="No readings in this view." onClear={() => setFilter('due')} /> : view === 'cards' ? (
+            <RecordCards items={shown.map(r => ({
+              key: r.id, title: r.asset, sub: `${r.order} · ${r.site}`, lead: <Thumb src={ASSETS[r.asset].img} size={40} />, onClick: () => pick(r), tone: r.group === 'overdue' ? 'alert' as const : undefined,
+              badge: r.photo ? <Pill tone="green" icon={<Camera className="h-3 w-3" />}>Photo</Pill> : r.group === 'recorded' ? <Pill tone="amber" icon={<TriangleAlert className="h-3 w-3" />}>No photo</Pill> : undefined,
+              fields: [['Schedule', r.schedule], ['Last reading', r.last], ['Due', <span className={r.group === 'overdue' ? 'font-semibold text-alert' : ''}>{r.due}</span>]],
+            }))} />
+          ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-[14px]">
                 <THead cols={['Machine', 'Order · site', 'Schedule', 'Last reading', 'Due', 'Evidence']} />

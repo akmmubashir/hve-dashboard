@@ -3,6 +3,7 @@ import { Truck, Check, TriangleAlert, MapPin } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Avatar, StateGate, Thumb, type Tone } from '../../../shared/affa/ui'
 import { CountChips, NoMatch, Drawer, Facts } from '../../../shared/affa/rentalKit'
+import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/view'
 import { useAffa } from '../../../shared/affa/context'
 import { useSaved } from '../../../shared/affa/store'
 import { ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
@@ -18,6 +19,7 @@ export default function R14Dispatch(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.focus as F) || (filterArg as F))
   const [done, setDone] = useSaved<string[]>('dispatched', [])
   const [sel, setSel] = useState<Job | null>(null)
+  const [view, setView] = useView('dispatch', 'cards')
   // Flow 8: CT-2027-0151 joins the board once its vehicles are allocated. A mandatory deposit blocks it until Finance records the receipt.
   const formalJobs: Job[] = ctx.flags.formalStage === 'allocated' ? formalDispatch(ctx.flags.depositMandatory) : []
   // Flow 1: the direct hire confirmed in R16 waits here for its truck.
@@ -29,15 +31,36 @@ export default function R14Dispatch(props: Props) {
     <Shell role="re" active="dispatch" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Dispatch" sub="Machines leaving the yard today. Nothing goes out without a passed pre-dispatch check and a confirmed order." />
       <StateGate state={state} emptyTitle="Nothing to dispatch today" emptyText="Confirmed orders starting tomorrow will show here from 16:00.">
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <CountChips<F> value={filter} onChange={setFilter} items={[
             { value: 'today', label: 'To dispatch', count: rows.filter(j => j.stage !== 'delivered').length },
             { value: 'blocked', label: 'Blocked', count: rows.filter(j => j.stage === 'blocked').length, tone: 'alert' },
             { value: 'transit', label: 'In transit', count: rows.filter(j => j.stage === 'transit').length },
             { value: 'delivered', label: 'Delivered today', count: rows.filter(j => j.stage === 'delivered').length },
           ]} />
+          <ViewToggle value={view} onChange={setView} />
         </div>
-        {shown.length === 0 ? <Card><NoMatch text="Nothing in this view." onClear={() => setFilter('today')} /></Card> : (
+        {shown.length === 0 ? <Card><NoMatch text="Nothing in this view." onClear={() => setFilter('today')} /></Card> : view === 'list' ? (
+          <Card pad={false}><div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-[14px]">
+              <thead><tr className="border-b border-line bg-page/60 text-[12px] text-muted">{['Machine', 'Order', 'Customer', 'Site · leaves', 'Checks', 'Operator', 'Stage', ''].map(h => <th key={h} className="px-4 py-3 text-start font-medium first:ps-6 last:pe-6">{h}</th>)}</tr></thead>
+              <tbody>
+                {shown.map(j => (
+                  <tr key={j.id} onClick={() => setSel(j)} className="h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
+                    <td className="px-4 ps-6"><span className="flex items-center gap-3"><Thumb src={ASSETS[j.asset as AssetId]?.img ?? IMG.backhoe} size={32} /><b>{j.asset}</b></span></td>
+                    <td className="px-4 font-medium">{j.order}</td>
+                    <td className="px-4 text-muted">{j.customer}</td>
+                    <td className="px-4 text-[13px]">{j.site} · <span className="tabular">{j.time}</span></td>
+                    <td className="px-4 text-[13px]">{j.checks.filter(c => c[1]).length}/{j.checks.length} passed</td>
+                    <td className="px-4 text-[13px]">{j.op ?? <span className="text-muted">Equipment only</span>}</td>
+                    <td className="px-4"><Pill tone={STG[j.stage].tone}>{STG[j.stage].label}</Pill></td>
+                    <td className="px-4 pe-6 text-end">{j.stage === 'ready' ? <Button size="sm" variant="primary" icon={<Truck className="h-3.5 w-3.5" />} onClick={e => { e.stopPropagation(); setDone(d => [...d, j.id]); ctx.toast(`${j.asset} dispatched to ${j.site}.`) }}>Dispatch</Button> : j.stage === 'blocked' ? <Button size="sm" onClick={e => { e.stopPropagation(); setSel(j) }}>Resolve</Button> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div></Card>
+        ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {shown.map(j => (
               <Card key={j.id} className="flex flex-col">

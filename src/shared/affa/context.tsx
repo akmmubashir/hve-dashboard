@@ -105,7 +105,7 @@ export function useAffa(): AffaCtx {
 }
 
 export const ROLE_HOME: Record<Role, ScreenKey> = {
-  gm: 'G06', rm: 'R01', re: 'R04', wm: 'W01', ps: 'P01', fm: 'F01', admin: 'AD05',
+  gm: 'G06', rm: 'R01', re: 'R04', wm: 'W01', ps: 'P01', fm: 'F01', admin: 'G02',
   op: 'OP01', mech: 'MC01', aud: 'F12',
 }
 

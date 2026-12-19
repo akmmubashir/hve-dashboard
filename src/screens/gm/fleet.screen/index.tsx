@@ -3,6 +3,8 @@ import { Search, TriangleAlert, Download, Plus } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Status, Bar, Thumb, StateGate, Segmented, inputCls } from '../../../shared/affa/ui'
 import { THead, FilterNote } from '../../../shared/affa/lists'
+import { useScopeRel } from '../../../shared/affa/scopeData'
+import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/view'
 import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { downloadCsv } from '../../../shared/affa/actions'
@@ -18,8 +20,10 @@ export default function G03Fleet(props: Props) {
   const [status, setStatus] = useState<string>(initial.status ?? statusArg)
   const [branch, setBranch] = useState<string | null>(initial.branch ?? null)
   const [q, setQ] = useState('')
+  const [view, setView] = useView('fleet')
 
-  const units = useVehicles()
+  const { inBranch, label: scopeText } = useScopeRel()
+  const units = useVehicles().filter(u => inBranch(u.branch))
   const [adding, setAdding] = useState(false)
   const mayAdd = ['gm', 'rm', 'wm', 'admin', 'fm'].includes(ctx.role ?? 'gm')
   const rows = useMemo(() => units.filter(u =>
@@ -35,10 +39,10 @@ export default function G03Fleet(props: Props) {
     <Shell role="gm" active="fleet" context="All companies (consolidated)">
       <PageHeader
         title="Fleet"
-        sub={`${n('all')} units across 4 branches · ${n('all') - n('hiredin')} owned, ${n('hiredin')} hired-in. Open a unit for its Vehicle 360.`}
+        sub={`${n('all')} units across ${new Set(units.map(u => u.branch)).size} branch${new Set(units.map(u => u.branch)).size === 1 ? '' : 'es'} · ${n('all') - n('hiredin')} owned, ${n('hiredin')} hired-in. Open a unit for its Vehicle 360.`}
         actions={<><Button icon={<Download className="h-4 w-4" />} disabled={!rows.length} onClick={() => { downloadCsv('fleet 20 Jan 2027', [['Unit', 'Name', 'Class', 'Owned or hired-in', 'Branch', 'Status', 'Where', 'Utilization %', 'Lifetime profit OMR'], ...rows.map(u => [u.id, u.name, u.cls, u.own, u.branch, u.status, u.where, u.util, u.profit === null ? '' : u.profit.toFixed(3)])]); ctx.toast(`${rows.length} units downloaded.`) }}>Export</Button>{mayAdd && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>Register vehicle</Button>}</>}
       />
-      <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Status', value: 'Live' }, { label: 'Utilization', value: 'Jan 2027 MTD · billable ÷ available' }, { label: 'Profit', value: 'Lifetime · Recognized' }]} />
+      <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Status', value: 'Live' }, { label: 'Utilization', value: 'Jan 2027 MTD · billable ÷ available' },]} />
 
       <StateGate state={state} emptyTitle="No units in your scope" emptyText="No equipment is registered to the companies you can see.">
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -52,6 +56,14 @@ export default function G03Fleet(props: Props) {
         {branch && <FilterNote label={`${branch} branch`} count={rows.length} onClear={() => setBranch(null)} />}
 
         <Card pad={false}>
+          <div className="px-4 pt-4 sm:px-6"><ViewBar value={view} onChange={setView} /></div>
+          {view === 'cards' ? (
+            <RecordCards empty={<p className="px-5 py-12 text-center text-[14px] text-muted">No units match these filters. Clear the search or pick another status.</p>} items={rows.map(u => ({
+              key: u.id, title: u.id, sub: `${u.name} · ${u.own}`, lead: <Thumb src={u.img} size={44} />, badge: <Status s={u.status} />, onClick: () => open(u.id), tone: u.service.overdue ? 'alert' as const : undefined,
+              fields: [['Branch', u.branch], ['Where / customer', u.where], ['Utilization', <span className="flex items-center gap-2"><Bar value={u.util} color={u.util < 60 ? '#D97706' : '#2563EB'} /><span className="tabular text-[12px]">{u.util}%</span></span>],
+                ['Lifetime profit', u.profit === null ? <span className="font-normal text-muted">Hired-in · n/a</span> : <span className={u.profit < 0 ? 'text-alert' : ''}>{omr(u.profit)}</span>], ['Next service', u.service.overdue ? <span className="text-alert">{u.service.label}</span> : u.service.label]],
+            }))} />
+          ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] text-[14px]">
               <THead cols={['Unit', 'Branch', 'Status', 'Where / customer', 'Utilization', 'Lifetime profit', 'Next service']} end={[5]} />
@@ -72,7 +84,7 @@ export default function G03Fleet(props: Props) {
                 )}
               </tbody>
             </table>
-          </div>
+          </div>)}
           <p className="border-t border-line px-5 py-3 text-[12px] text-muted">Showing {rows.length} sample units of {n(status)}. Hired-in units carry no lifetime profit — their cost is the hire-in charge.</p>
         </Card>
       </StateGate>

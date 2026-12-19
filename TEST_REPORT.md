@@ -103,3 +103,18 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - Saved copies in the browser use new names (`vehicles-v2`, `customers-v2`, `parts-v2`), so everyone sees the new data without clearing anything.
 - Not changed: finance figures (receivables, ledger, invoices), which already had their own sample rows and totals.
 - Results: 73 of 73 flows pass, no sideways scrolling at 360 and 768 px. One older test expected "no other machine of this type" and now correctly sees a free machine to move to.
+
+## Cards, filter tabs, company/branch switch, role switch
+
+- **Companion cards** (Profit this month, Waiting for you, Open requisitions…) are redesigned: icon, label, big figure, small trend line and one action button. **Pending approvals** now has a coloured edge on the item that needs you, amount and limit as chips, and plain rows with an arrow for the rest. The big green charts are unchanged.
+- **Filter tabs** everywhere (Tabs, Segmented, counted chips) share one look: a track with a pill that slides to the chosen tab; numbers such as "On rent 112" show as small badges. They scroll sideways on a phone.
+- **Company / branch switch** now changes data: Fleet, Customers, Contracts & direct hires and Operators narrow to the chosen branch; the headline figures on every dashboard card and hero chart are rescaled to that branch or company (GM, Sohar → revenue 85,400 becomes 29,356). On the scope a role starts in, nothing is hidden. Not yet scoped: tables with their own typed rows (branch comparison, receivables, ledger), spare parts, workshop job cards.
+- **Role switch** opens that role's first sidebar tab (Administrator now lands on Companies & branches). The Back button is gone on the first sidebar tab.
+- Results: 73 of 73 flows, no sideways scrolling at 320, 390, 768 and 1024 px.
+
+## Broken screens, card/list view, one tab style
+
+- **Fixed:** GM dashboard right column ran off the screen and made the page scroll sideways (long approval text stretched the column); Vehicle 360 "Accounting ROI" card shrank to a sliver (cards now fill their grid cell).
+- **Card / list switch** on Fleet, Companies & branches (both the GM and the Administrator view), Dispatch, Meter readings, Returns and Fixed assets. The choice is remembered per page; a phone opens in cards, a laptop in list (Dispatch opens in cards). Any finance table can get the switch by passing `viewKey`.
+- **One tab style:** Tabs, Segmented, counted chips and the Finance count tabs all use the same sliding-pill look as Fleet health.
+- Results: 74 of 74 flows (new: card/list on six pages, remembered after reload); no sideways scrolling at 320, 390, 768, 1024 and 1920 px.

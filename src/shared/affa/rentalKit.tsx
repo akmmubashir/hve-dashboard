@@ -1,25 +1,22 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X } from 'lucide-react'
 import { inputCls } from './ui'
 
-/** Counted filter chips: every count is a button that filters the list beneath it. */
+/** Counted filter tabs: one rounded track, a white pill slides to the chosen tab, each count is a small badge. */
 export function CountChips<T extends string>({ items, value, onChange }: { items: { value: T; label: string; count: number; tone?: 'alert' | 'warn' }[]; value: T; onChange: (v: T) => void }) {
+  const uid = useId()
   return (
-    <div className="no-scrollbar flex gap-1.5 overflow-x-auto" role="tablist">
+    <div className="no-scrollbar flex max-w-full gap-1 overflow-x-auto rounded-[16px] bg-page p-1" role="tablist">
       {items.map(i => {
         const on = i.value === value
-        const countTone = on ? 'bg-rental text-white' : i.tone === 'alert' ? 'bg-alert-tint text-alert-ink' : i.tone === 'warn' ? 'bg-workshop-tint text-workshop-ink' : 'bg-page text-ink'
+        const countTone = on ? 'bg-primary text-white' : i.tone === 'alert' ? 'bg-alert-tint text-alert-ink' : i.tone === 'warn' ? 'bg-workshop-tint text-workshop-ink' : 'bg-border/70 text-muted'
         return (
-          <button
-            key={i.value}
-            role="tab"
-            aria-selected={on}
-            onClick={() => onChange(i.value)}
-            className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] border px-3 text-[13px] font-medium transition-[background-color,border-color,color] duration-150 ${on ? 'border-rental-line bg-rental-tint text-rental-ink' : 'border-line bg-card text-muted hover:text-ink'}`}
-          >
-            {i.label}
-            <span className={`tabular rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${countTone}`}>{i.count}</span>
+          <button key={i.value} role="tab" aria-selected={on} onClick={() => onChange(i.value)}
+            className={`relative inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] px-3.5 text-[13px] font-semibold transition-colors ${on ? 'text-primary-strong' : 'text-muted hover:text-ink'}`}>
+            {on && <motion.span layoutId={`cc-${uid}`} className="absolute inset-0 rounded-[12px] bg-card shadow-[0_1px_3px_rgba(16,24,40,.12)] ring-1 ring-primary/25" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            <span className="relative">{i.label}</span>
+            <span className={`tabular relative rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-4 ${countTone}`}>{i.count}</span>
           </button>
         )
       })}

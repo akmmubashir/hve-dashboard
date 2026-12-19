@@ -7,6 +7,7 @@ import { useAffa, asker } from '../../../shared/affa/context'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { createStore, useStore } from '../../../shared/affa/store'
 import { askContact } from '../../../shared/affa/actions'
+import { useScopeRel, branchOf } from '../../../shared/affa/scopeData'
 import { OPERATORS, OP_COLOR, type Operator } from '../../../shared/affa/rentalData'
 import { usePeople, peopleStore, canManage, UserFormModal } from '../../../shared/affa/people'
 import { useSettings, APPROVER } from '../../../shared/affa/settings'
@@ -39,7 +40,9 @@ export default function R11Operators(props: Props) {
     .map(p => ({ who: p.id, name: p.name, licence: p.licence ?? '', licenceExpiry: p.licenceExpiry ?? '', skills: p.certs ?? [], status: 'available', site: '—', machine: '—', hoursMonth: 0, missing: 0, phone: p.phone }))
   const ops = [...OPERATORS, ...added].map(o => ({ ...o, ...changes[o.who] }))
   const test: Record<F, (o: Operator) => boolean> = { all: () => true, onsite: o => o.status === 'onsite', available: o => o.status === 'available', missing: o => o.missing > 0, licence: o => !!o.expiring }
-  const shown = ops.filter(test[filter])
+  const { inBranch } = useScopeRel()
+  const inScoped = ops.filter(o => inBranch(branchOf(o.site)))
+  const shown = inScoped.filter(test[filter])
 
   return (
     <Shell role="rm" active="operators" context="AFFA Heavy Equipment LLC · Sohar">

@@ -1,8 +1,7 @@
 import React, { useState } from 'react'
 import {
   TrendingUp, Wallet, PiggyBank, Landmark, AlarmClock, TriangleAlert, Clock3, Recycle, Wrench, FileWarning,
-  Check, X, MessageSquareWarning, UserRoundCog, ShieldCheck, ArrowUpRight, ArrowDownRight,
-} from 'lucide-react'
+  Check, X, MessageSquareWarning, UserRoundCog, ShieldCheck, ArrowUpRight, ArrowDownRight, ChevronRight } from 'lucide-react'
 import { Shell, PageHeader, ContextBar } from '../../../shared/affa/Shell'
 import { Card, CardHeader, KpiCard, ActionRow, StateGate, Button, Status, Pill, Thumb, Bar, Avatar, Modal } from '../../../shared/affa/ui'
 import { AreaChart, Donut, MiniCalendar } from '../../../shared/affa/charts'
@@ -142,25 +141,26 @@ export default function G06GMDashboard(props: Props) {
           </div>
 
           {/* Right rail */}
-          <aside className="grid content-start gap-6 md:max-[1359px]:grid-cols-2">
+          <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6 md:max-[1359px]:grid-cols-2 [&>*]:min-w-0">
             <Card><MiniCalendar marks={[21, 24, 26, 28]} selected={20} /></Card>
             <Card>
-              <CardHeader title="Pending approvals" sub={`${approved ? approvalsPending - 1 : approvalsPending} awaiting you · limits apply per company`} />
-              <div className="space-y-3">
+              <CardHeader title="Pending approvals" sub="Limits apply per company" action={<span className="grid h-7 min-w-7 place-items-center rounded-full bg-alert-tint px-2 text-[13px] font-bold text-alert-ink">{approved ? approvalsPending - 1 : approvalsPending}</span>} />
+              <div className="space-y-2.5">
                 {!approved && (
-                  <div className="rounded-[14px] border border-fleet-line bg-fleet-tint/60 p-4">
+                  <div className="relative overflow-hidden rounded-[18px] border border-fleet-line bg-fleet-tint/50 p-4 ps-5">
+                    <span className="absolute inset-y-0 start-0 w-1.5 bg-fleet" />
                     <div className="flex items-start gap-3">
-                      <Avatar who="fatma" size={32} />
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold">INV-2027-0298 discount −OMR 300.000</p>
-                        <p className="text-[12px] text-muted">Fatma Al Lawati · Duqm Marine Works · Breakdown compensation</p>
+                      <Avatar who="fatma" size={36} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14px] font-semibold leading-5">Discount on INV-2027-0298</p>
+                        <p className="mt-0.5 text-[12px] text-muted">Fatma Al Lawati · Duqm Marine Works · Breakdown compensation</p>
                       </div>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-                      <div className="rounded-lg bg-card p-2"><p className="text-muted">Amount</p><p className="tabular font-semibold">OMR 300.000</p></div>
-                      <div className="rounded-lg bg-card p-2"><p className="text-muted">FM limit</p><p className="tabular font-semibold">{omr(settingsStore.get().discountLimit)}</p></div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
+                      <span className="tabular rounded-full bg-card px-2.5 py-1 font-semibold text-alert-ink ring-1 ring-line">−OMR 300.000</span>
+                      <span className="rounded-full bg-card px-2.5 py-1 text-muted ring-1 ring-line">FM limit <b className="tabular text-ink">{omr(settingsStore.get().discountLimit)}</b></span>
                     </div>
-                    <p className="mt-2 text-[12px] text-muted">Route FM → GM: above FM limit, so you decide. Fatma can’t approve her own request.</p>
+                    <p className="mt-2 text-[12px] leading-5 text-muted">Above the FM limit, so you decide. Fatma can’t approve her own request.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button size="sm" variant="primary" onClick={() => setConfirm(true)} icon={<Check className="h-3.5 w-3.5" />}>Approve</Button>
                       <Button size="sm" onClick={() => ctx.navigate('F10')}>Evidence</Button>
@@ -169,13 +169,13 @@ export default function G06GMDashboard(props: Props) {
                   </div>
                 )}
                 {APPROVALS.map(a => (
-                  <button key={a.id} onClick={() => ctx.navigate(a.to)} className="flex w-full items-start gap-3 rounded-[12px] border border-line p-3 text-start hover:bg-page">
-                    <Avatar who={a.who} size={28} />
+                  <button key={a.id} onClick={() => ctx.navigate(a.to)} className="group flex w-full items-center gap-3 rounded-[16px] bg-page/70 p-3 text-start transition-colors hover:bg-primary-tint">
+                    <Avatar who={a.who} size={36} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium">{a.title}</p>
-                      <p className="text-[12px] text-muted">{a.sub}</p>
+                      <p className="truncate text-[13px] font-semibold">{a.title}</p>
+                      <p className="truncate text-[12px] text-muted">{a.sub}</p>
                     </div>
-                    <Status s="pending" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary rtl:rotate-180" />
                   </button>
                 ))}
               </div>

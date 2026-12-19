@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { useScopeRel, scaleText } from './scopeData'
+import { ChevronRight, CircleAlert, TrendingUp, Wrench } from 'lucide-react'
 
 /** Smooth line through the points (Catmull-Rom turned into bezier curves). */
 function smooth(pts: number[][]) {
@@ -19,6 +20,9 @@ export function HeroCard({ title, sub, value, note, labels, data, format = (v: n
   title: string; sub?: string; value: string; note?: string; labels: string[]; data: number[]; format?: (v: number) => string; onOpen?: () => void; className?: string
 }) {
   const id = useId().replace(/:/g, '')
+  const { rel } = useScopeRel()
+  data = rel === 1 ? data : data.map(d => d * rel)
+  value = scaleText(value, rel)
   const [hover, setHover] = useState(data.length - 1)
   const W = 520, H = 200, padX = 16, padT = 34, padB = 30
   const min = Math.min(...data), max = Math.max(...data)
@@ -64,14 +68,44 @@ export function HeroCard({ title, sub, value, note, labels, data, format = (v: n
   )
 }
 
-/** A white companion card: one figure, one sentence, one button — like "This month earning". */
-export function FigureCard({ title, value, note, action, onAction, tone = 'primary' }: { title: string; value: string; note: string; action: string; onAction: () => void; tone?: 'primary' | 'alert' | 'workshop' }) {
+const FIG_TONE = {
+  primary: { chip: 'bg-primary-tint text-primary', num: 'text-ink', line: '#059669', Icon: TrendingUp },
+  alert: { chip: 'bg-alert-tint text-alert', num: 'text-alert', line: '#DC2626', Icon: CircleAlert },
+  workshop: { chip: 'bg-workshop-tint text-workshop', num: 'text-workshop', line: '#D97706', Icon: Wrench },
+}
+/** A repeatable little wave when a screen gives no real trend. */
+function wave(seed: string) {
+  let h = 7; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) % 997
+  return Array.from({ length: 10 }, (_, i) => 40 + ((h * (i + 3)) % 23) + i * 3)
+}
+
+/** The white companion card next to a hero: icon, label, one figure, a small trend and one action. */
+export function FigureCard({ title, value, note, action, onAction, tone = 'primary', icon, trend, badge }: { title: string; value: string; note: string; action: string; onAction: () => void; tone?: 'primary' | 'alert' | 'workshop'; icon?: React.ReactNode; trend?: number[]; badge?: string }) {
+  const t = FIG_TONE[tone]
+  const id = useId().replace(/:/g, '')
+  const { rel } = useScopeRel()
+  value = scaleText(value, rel)
+  const data = trend ?? wave(title)
+  const W = 220, H = 64, min = Math.min(...data), max = Math.max(...data)
+  const pts = data.map((v, i) => [Math.round((i / (data.length - 1)) * W * 10) / 10, Math.round((6 + (1 - (v - min) / (max - min || 1)) * (H - 14)) * 10) / 10])
+  const line = smooth(pts)
   return (
-    <div className="flex flex-col rounded-[26px] border border-line/70 bg-card p-6 text-center shadow-[var(--shadow-soft)]">
-      <p className="text-[14px] font-semibold text-ink">{title}</p>
-      <p className={`tabular mt-5 text-[28px] font-bold leading-9 tracking-tight ${tone === 'alert' ? 'text-alert' : tone === 'workshop' ? 'text-workshop' : 'text-ink'}`}>{value}</p>
-      <p className="mx-auto mt-2 max-w-[22ch] text-[13px] leading-5 text-muted">{note}</p>
-      <button onClick={onAction} className="mt-auto h-11 rounded-xl bg-primary text-[14px] font-semibold text-white shadow-sm shadow-primary/30 transition-[transform,background-color] hover:bg-primary-strong active:scale-[0.98]">{action}</button>
+    <div className="flex min-w-0 flex-col rounded-[26px] border border-line/70 bg-card p-5 text-start shadow-[var(--shadow-soft)]">
+      <div className="flex items-center gap-2.5">
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${t.chip}`}>{icon ?? <t.Icon className="h-5 w-5" />}</span>
+        <p className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{title}</p>
+        {badge && <span className="shrink-0 rounded-full bg-page px-2 py-1 text-[11px] font-semibold text-muted">{badge}</span>}
+      </div>
+      <p className={`tabular mt-4 text-[26px] font-bold leading-9 tracking-tight ${t.num}`}>{value}</p>
+      <p className="mt-1 text-[13px] leading-5 text-muted">{note}</p>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-3 h-14 w-full flex-1" aria-hidden>
+        <defs><linearGradient id={`f${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={t.line} stopOpacity=".22" /><stop offset="100%" stopColor={t.line} stopOpacity="0" /></linearGradient></defs>
+        <path d={`${line} L${W} ${H} L0 ${H} Z`} fill={`url(#f${id})`} />
+        <path d={line} fill="none" stroke={t.line} strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <button onClick={onAction} className="group mt-3 flex h-11 items-center justify-between rounded-xl bg-primary-tint px-4 text-[14px] font-semibold text-primary-strong transition-colors hover:bg-primary hover:text-white">
+        {action}<ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+      </button>
     </div>
   )
 }

@@ -405,7 +405,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
             <div className="my-1 border-t border-line" />
             <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-faint">Preview as role</p>
             {(Object.keys(ROLE_LABEL) as Role[]).filter(r => (st.ownWorkshop || r !== 'mech') && (st.auditorRole || r !== 'aud')).map(r => (
-              <button key={r} onClick={() => { setOpen(null); ctx.setRole(r); ctx.setScope?.(loadScope(r) ?? homeScope(r)); ctx.navigate(ROLE_HOME[r]) }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
+              <button key={r} onClick={() => { setOpen(null); ctx.setScope?.(loadScope(r) ?? homeScope(r)); if (ctx.signIn) ctx.signIn(r); else { ctx.setRole(r); ctx.navigate(ROLE_HOME[r]) } }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
                 <Avatar who={ROLE_LABEL[r].personKey} size={28} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium">{ROLE_LABEL[r].en}</span>
@@ -519,12 +519,17 @@ function Toast() {
 
 export function PageHeader({ title, sub, actions, crumbs }: { title: React.ReactNode; sub?: React.ReactNode; actions?: React.ReactNode; crumbs?: React.ReactNode }) {
   const ctx = useAffa()
+  const here = ROUTE_SCREENS[useLocation().pathname]
+  // The first tab of the side bar is the top of the app: nothing to go back to.
+  const first = ctx.role ? NAV[ctx.role as Role]?.[0] : undefined
+  const atTop = !!first && first.to === here && !ctx.focus
+  const showBack = ctx.canGoBack && !atTop
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {(ctx.canGoBack || crumbs) && (
+        {(showBack || crumbs) && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            {ctx.canGoBack && (
+            {showBack && (
               <button onClick={ctx.back} className="inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[12px] font-medium text-muted hover:bg-card hover:text-ink">
                 <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />Back
               </button>
