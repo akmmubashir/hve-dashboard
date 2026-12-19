@@ -10,6 +10,7 @@ import {
   Activity, TrendingUp, HandCoins, ClipboardCheck, Contact, RotateCcw, Eye, Lock,
 } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
+import { usePerms } from './permissions'
 import { watchTables } from './stackTables'
 import { useAffa, canOpen, ROLE_HOME, ROLE_LABEL, ROUTE_SCREENS, type Role, type ScreenKey } from './context'
 import { Avatar } from './ui'
@@ -207,7 +208,8 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
   const gmDone = useStore(gmDoneStore)
   const waiting = inboxCount(role, reqs, gmDone, ctx.flags)
   const jobs = useBoard().all.length
-  const items = NAV[role].filter(i => st.ownWorkshop || i.key !== 'mechanics').map(i => (i.key === 'approvals' ? { ...i, badge: waiting || undefined } : i.key === 'board' ? { ...i, badge: jobs || undefined } : i.key === 'timesheets' && role === 'rm' ? { ...i, badge: ctx.flags.timesheetApproved ? 27 : 28 } : i))
+  usePerms()
+  const items = NAV[role].filter(i => (st.ownWorkshop || i.key !== 'mechanics') && (!i.to || canOpen(role, i.to))).map(i => (i.key === 'approvals' ? { ...i, badge: waiting || undefined } : i.key === 'board' ? { ...i, badge: jobs || undefined } : i.key === 'timesheets' && role === 'rm' ? { ...i, badge: ctx.flags.timesheetApproved ? 27 : 28 } : i))
   // Auditors read everything in their scope and change nothing: stop any button that would save.
   const readOnly = role === 'aud' ? (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button')

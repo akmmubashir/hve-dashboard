@@ -1,4 +1,5 @@
 import React, { createContext, useContext } from 'react'
+import { viewAllowed, setBaseCan } from './permissions'
 
 export type ScreenKey =
   | 'G06' | 'R01' | 'R16' | 'R19' | 'R24' | 'W01' | 'W14' | 'P01' | 'F01' | 'F10' | 'V01' | 'AD05'
@@ -153,6 +154,9 @@ export const asker = (role: Role | null) => { const r = role ?? 'gm'; return { b
 
 /** Who may open which screen. Menu, search and assistant follow the same rule; a blocked address shows a “no access” page. */
 export function canOpen(role: Role | null, key: ScreenKey): boolean {
+  return baseCanOpen(role, key) && (!role || viewAllowed(role, key))
+}
+function baseCanOpen(role: Role | null, key: ScreenKey): boolean {
   if (!role) return false
   if (key === 'LOGIN' || key === 'PROFILE') return true
   if (role === 'op') return key === 'OP01'
@@ -169,6 +173,7 @@ export function canOpen(role: Role | null, key: ScreenKey): boolean {
   return true
 }
 /** External auditor: each company’s books and the evidence behind them, nothing that changes a record. */
+setBaseCan((r, k) => baseCanOpen(r, k))
 const AUDITOR: ScreenKey[] = ['F01', 'F03', 'F04', 'F05', 'F06', 'F07', 'F08', 'F09', 'F10', 'F11', 'F12', 'F13', 'F14', 'F15', 'AD06', 'CU01', 'V01', 'R19', 'W14', 'P01', 'P06']
 
 export function Provider({ value, children }: { value: AffaCtx; children: React.ReactNode }) {

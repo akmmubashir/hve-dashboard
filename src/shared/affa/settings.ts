@@ -53,6 +53,12 @@ export type Settings = {
   poLimit: number
   hireInLimit: number
   gmLimit: number
+  creditNoteLimit: number
+  creditRaiseLimit: number
+  stockAdjLimit: number
+  penaltyWaiverLimit: number
+  depositWaiverPct: number
+  salvageLimit: number
   // Workshop and stock
   /** Own workshop with mechanics (mechanic role, job timers, parts requests) — or outside repair only, where the Workshop Manager just logs the vendor's status. */
   ownWorkshop: boolean
@@ -93,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cancelRule: 'terms', cancelAfter: 'advance', downtime: true, fuelOut: false, confirmBreakdown: false, invoiceLayout: 'one', fuel: 'affa',
   multiCurrency: false, vat: true, vatRate: 5, writeOff: true, writeOffLimit: 500, creditBreach: 'block', payroll: 'accounting', expenseLimit: 50,
   discountLimit: 250, rateLimit: 10, poLimit: 1000, hireInLimit: 1000, gmLimit: 50000,
+  creditNoteLimit: 150, creditRaiseLimit: 2000, stockAdjLimit: 100, penaltyWaiverLimit: 300, depositWaiverPct: 50, salvageLimit: 500,
   ownWorkshop: true, partsApproval: 'store', jobAssign: 'manual', extraWorkLimit: 50, opQc: true, lowStock: 5, emergencyLimit: 200,
   reviewRepairs: 8, reviewDownDays: 30, reviewLoss: true,
   userCreators: 'managers', secondAdmin: false, fieldSignIn: 'pin', auditorRole: true,

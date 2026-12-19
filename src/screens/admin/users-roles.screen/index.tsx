@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
 import { Plus, Search, PenLine, UserX, UserCheck, Smartphone, Mail, Settings2 } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, Button, Pill, Avatar, StateGate, Segmented, inputCls } from '../../../shared/affa/ui'
+import { Card, Button, Pill, Avatar, StateGate, Segmented, Tabs, inputCls } from '../../../shared/affa/ui'
 import { THead, FilterNote, CountLink } from '../../../shared/affa/lists'
 import { Drawer, Facts } from '../../../shared/affa/rentalKit'
 import { useAffa } from '../../../shared/affa/context'
 import { usePeople, peopleStore, UserFormModal, DeactivateModal, FIELD_ROLES, ROLE_NAMES, type Person } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
+import RolePermissions from './permissions'
 import { roleLimit } from '../../../shared/affa/rules'
 
 type Props = Partial<typeof args>
@@ -20,6 +21,7 @@ export default function AD02Users(props: Props) {
   const [branch, setBranch] = useState<string | null>(fb)
   const [role, setRole] = useState<string>(roleArg)
   const [q, setQ] = useState('')
+  const [page, setPage] = useState('Users')
   const [form, setForm] = useState<{ p?: Person } | null>(null)
   const [selId, setSelId] = useState<string | null>(null)
   const [deact, setDeact] = useState<Person | null>(null)
@@ -41,7 +43,9 @@ export default function AD02Users(props: Props) {
           <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setForm({})}>Add user</Button>
         </>} />
 
-      <StateGate state={state} emptyTitle="No users yet" emptyText="Add the first user and assign a role and scope.">
+      <div className="mb-4"><Tabs tabs={['Users', 'Role permissions']} value={page} onChange={setPage} /></div>
+      {page === 'Role permissions' && <RolePermissions />}
+      {page === 'Users' && <StateGate state={state} emptyTitle="No users yet" emptyText="Add the first user and assign a role and scope.">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <Segmented size="sm" value={role} onChange={setRole} options={roles.map(([v, l]) => ({ value: v, label: `${l} ${count(v)}` }))} />
           <div className="relative ms-auto w-full sm:w-56">
@@ -74,7 +78,7 @@ export default function AD02Users(props: Props) {
           </div>
           <p className="border-t border-line px-5 py-3 text-[12px] text-muted">Users are deactivated, never deleted. Approval limits come from the role (Approval rules); an admin cannot raise their own limit.</p>
         </Card>
-      </StateGate>
+      </StateGate>}
 
       <Drawer open={!!sel} onClose={() => setSelId(null)} title={sel?.name ?? ''} sub={sel ? `${sel.id} · ${sel.title}` : ''}
         footer={sel && <>

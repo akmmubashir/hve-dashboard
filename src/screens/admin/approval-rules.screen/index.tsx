@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { Lock, ArrowRight, Pencil, CalendarClock, Info } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, Button, Pill, StateGate, Modal, Field, inputCls } from '../../../shared/affa/ui'
+import { Card, Button, Pill, StateGate, Modal, Field, Tabs, inputCls } from '../../../shared/affa/ui'
 import { THead, CountLink } from '../../../shared/affa/lists'
 import { useAffa, asker } from '../../../shared/affa/context'
 import { useStore } from '../../../shared/affa/store'
 import { useSettings } from '../../../shared/affa/settings'
 import { raise, useApprovals, gmDoneStore } from '../../../shared/affa/approvals'
-import { RULES, limitText, showLimit, ruleSchedule, useRuleVersions, TODAY, type Rule } from '../../../shared/affa/rules'
+import { RULES, ROUTE_ROLES, limitText, showLimit, ruleSchedule, useRuleVersions, useRoutes, withRoute, TODAY, type Rule } from '../../../shared/affa/rules'
 import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
@@ -20,6 +20,7 @@ export default function AD03ApprovalRules(props: Props) {
   const done = useStore(gmDoneStore)
   const sched = useStore(ruleSchedule)
   const vers = useRuleVersions()
+  const routes = useRoutes()
   const [edit, setEdit] = useState<Rule | null>(null)
   const admin = ctx.role === 'admin'
   const asked = (r: Rule) => (r.key ? reqs.find(q => q.status === 'waiting' && q.link?.startsWith(`rule:${r.key}:`)) : undefined)
@@ -45,7 +46,8 @@ export default function AD03ApprovalRules(props: Props) {
             <table className="w-full min-w-[900px] text-[14px]">
               <THead cols={['Transaction', 'Route', 'Limits', 'Open now', 'Version', '']} end={[3]} />
               <tbody>
-                {RULES.map(r => {
+                {RULES.map(base => {
+                  const r = withRoute(base, routes)
                   const n = r.open.filter(isOpen).length + reqs.filter(q => q.status === 'waiting' && q.type === r.name).length
                   const wait = asked(r), later = sched.find(s => s.key === r.key), ver = vers[r.name]
                   return (
@@ -59,7 +61,7 @@ export default function AD03ApprovalRules(props: Props) {
                       </td>
                       <td className="px-5 text-end">{n ? (ctx.role === 'gm' ? <CountLink n={n} onClick={() => ctx.navigate('G04')} /> : n) : <span className="text-muted">0</span>}</td>
                       <td className="px-5 text-[13px] text-muted">v{ver?.v ?? r.v} · {ver?.since ?? '01 Jan 2027'}</td>
-                      <td className="px-5 text-end">{r.key && admin && <Button size="sm" variant="ghost" disabled={!!wait} icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setEdit(r)}>Edit</Button>}</td>
+                      <td className="px-5 text-end">{admin && <Button size="sm" variant="ghost" disabled={!!wait || !!reqs.find(q => q.status === 'waiting' && q.link?.startsWith(`route:${encodeURIComponent(r.name)}:`))} icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setEdit(r)}>Edit</Button>}</td>
                     </tr>
                   )
                 })}
@@ -68,7 +70,11 @@ export default function AD03ApprovalRules(props: Props) {
           </div>
         </Card>
       </StateGate>
-      {edit && <EditRule rule={edit} now={st[edit.key!]} onClose={() => setEdit(null)} onSend={(value, date, reason) => {
+      {edit && <EditRule rule={edit} now={edit.key ? st[edit.key] : 0} onClose={() => setEdit(null)} onRoute={(first, above, date, reason) => {
+        const r = raise({ ...asker(ctx.role), type: 'Approval rule change', title: `${edit.name}: route ${edit.route.join(' → ')} → ${first} → ${above}`, approver: 'gm', amount: 0, amountLabel: 'Route', route: 'Every change to an approval route needs the GM.', reason, evidence: 'Approval rules', to: 'AD03', link: `route:${encodeURIComponent(edit.name)}:${first}|${above}:${date}`,
+          approved: `Approved. ${edit.name} now goes ${first} → ${above} from ${date}.`, rejected: `Rejected. ${edit.name} keeps its route.` })
+        setEdit(null); ctx.toast(`${r.id} sent to Nasser Al Said. The old route counts until it is approved.`, 'info')
+      }} onSend={(value, date, reason) => {
         const r = raise({ ...asker(ctx.role), type: 'Approval rule change', title: `${edit.name}: ${edit.first} limit ${showLimit(edit, st[edit.key!])} → ${showLimit(edit, value)}`, approver: 'gm', amount: 0, amountLabel: `${showLimit(edit, st[edit.key!])} → ${showLimit(edit, value)}`,
           route: 'Every change to an approval limit needs the GM.', reason, evidence: 'Approval rules', to: 'AD03', link: `rule:${edit.key}:${value}:${date}`,
           approved: `Approved. ${edit.first} approves ${edit.name.toLowerCase()} up to ${showLimit(edit, value)} from ${date}.`, rejected: `Rejected. The limit stays at ${showLimit(edit, st[edit.key!])}.` })
@@ -78,22 +84,35 @@ export default function AD03ApprovalRules(props: Props) {
   )
 }
 
-function EditRule({ rule, now, onClose, onSend }: { rule: Rule; now: number; onClose: () => void; onSend: (value: number, date: string, reason: string) => void }) {
+function EditRule({ rule, now, onClose, onSend, onRoute }: { rule: Rule; now: number; onClose: () => void; onSend: (value: number, date: string, reason: string) => void; onRoute: (first: string, above: string, date: string, reason: string) => void }) {
+  const [what, setWhat] = useState(rule.key ? 'Limit' : 'Route')
+  const [first, setFirst] = useState(rule.route[0])
+  const [above, setAbove] = useState(rule.route[1])
   const [value, setValue] = useState(String(now))
   const [date, setDate] = useState(TODAY)
   const [reason, setReason] = useState('')
   const [tried, setTried] = useState(false)
   const n = Number(value)
   const bad = value === '' || !(n >= 0) ? 'Enter 0 or more.' : rule.unit === 'pct' && n > 100 ? 'Enter 100% or less.' : n === now ? 'This is the limit today. Enter a different one.' : undefined
-  const send = () => { setTried(true); if (!bad && reason.trim()) onSend(n, date, reason.trim()) }
+  const routeBad = first === above ? 'The first approver and the escalation must be different.' : first === rule.route[0] && above === rule.route[1] ? 'This is the route today. Pick a different one.' : undefined
+  const send = () => { setTried(true); if (!reason.trim()) return; if (what === 'Route') { if (!routeBad) onRoute(first, above, date, reason.trim()) } else if (!bad) onSend(n, date, reason.trim()) }
   return (
-    <Modal open onClose={onClose} title={`Change “${rule.name}”`} sub={`Today: ${rule.first} up to ${showLimit(rule, now)}, ${rule.above} above`}
+    <Modal open onClose={onClose} title={`Change “${rule.name}”`} sub={rule.key ? `Today: ${rule.route.join(' → ')} · ${rule.first} up to ${showLimit(rule, now)}` : `Today: ${rule.route.join(' → ')} · ${rule.fixed}`}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={send}>Send to GM</Button></>}>
       <div className="space-y-4">
+        {rule.key && <Tabs tabs={['Limit', 'Route']} value={what} onChange={setWhat} />}
+        {what === 'Route' ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="First approver" required><Select value={first} onChange={e => setFirst(e.target.value)} className={inputCls}>{ROUTE_ROLES.map(r => <option key={r[0]}>{r[0]}</option>)}</Select></Field>
+            <Field label="If above their limit, goes to" required error={tried ? routeBad : undefined}><Select value={above} onChange={e => setAbove(e.target.value)} className={inputCls}>{ROUTE_ROLES.map(r => <option key={r[0]}>{r[0]}</option>)}</Select></Field>
+            <Field label="Starts on" required><Select value={date} onChange={e => setDate(e.target.value)} className={inputCls}><option>{TODAY}</option><option>01 Feb 2027</option><option>01 Mar 2027</option></Select></Field>
+          </div>
+        ) : (<>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={`New ${rule.first} limit (${rule.unit === 'pct' ? '%' : 'OMR'})`} required error={tried ? bad : undefined}><input value={value} onChange={e => setValue(e.target.value)} inputMode="decimal" className={inputCls} /></Field>
           <Field label="Starts on" required><Select value={date} onChange={e => setDate(e.target.value)} className={inputCls}><option>{TODAY}</option><option>01 Feb 2027</option><option>01 Mar 2027</option></Select></Field>
         </div>
+        </>)}
         <Field label="Reason" required error={tried && !reason.trim() ? 'Say why. It stays in the history.' : undefined}><textarea value={reason} onChange={e => setReason(e.target.value)} className={`${inputCls} h-20 py-2`} /></Field>
         <p className="flex gap-2 rounded-[12px] bg-primary-tint px-3 py-2.5 text-[13px] text-primary-strong"><Info className="mt-0.5 h-4 w-4 shrink-0" />Requests already open keep the limit they were sent under.</p>
       </div>

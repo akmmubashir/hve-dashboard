@@ -132,3 +132,11 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - Tabs, Segmented, counted chips and Finance count tabs share the Fleet health look (white track, green-tint pill with count badge) on Profitability, Approvals, Risks, Policy settings, Vehicle 360, Contract 360, Dispatch, Job board, Users & roles, Master data & rates and Audit.
 - Under 640 px every one of them becomes a single dropdown with the same choices (only one of the two is rendered, so nothing is duplicated).
 - Results: 74 of 74 flows pass (six failed once on load-start timeouts and passed on re-run); no sideways scrolling at 320, 390, 768 and 1024 px.
+
+## Role permissions and approval routes
+
+- **Users & roles → Role permissions:** for GM, Rental Manager, Rental Executive, Workshop, Purchase, Finance, Admin and Auditor, 10 areas × View / Create / Edit / Delete / Approve / Export. Only the Administrator can edit; changes from the default are marked and a role can be reset. Admin keeps View and Edit on Users and Policy (locked) so nobody locks themselves out.
+- **Enforced today:** View. Removing it hides the area's menu items and blocks the address. The other five are stored and shown but not yet checked inside each screen.
+- **Approval rules:** every rule (including Scrap disposal) can now change its route (first approver and who it goes to above their limit), not only its limit. The change goes to the GM like a limit change and shows in the rule's version.
+- **Not wired:** a live request still goes to the approver it was built with; the route changed here updates the rule list, limit text and history.
+- Tests: Z7 (hide Fleet from the Rental Manager, reset, change a route and approve it). 75 flows; two failed once on load timing and passed on re-run.
