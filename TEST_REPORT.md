@@ -126,3 +126,9 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - **List pages** always show cards on a phone (the card/list switch only appears from tablet width up).
 - Attention centre rows give the text the full width and put the action button below it on a phone.
 - Results: 74 flows pass (two are timing-sensitive under load and pass when re-run), no sideways scrolling at 320, 390, 768 and 1024 px.
+
+## Tabs as one style, dropdown on phones
+
+- Tabs, Segmented, counted chips and Finance count tabs share the Fleet health look (white track, green-tint pill with count badge) on Profitability, Approvals, Risks, Policy settings, Vehicle 360, Contract 360, Dispatch, Job board, Users & roles, Master data & rates and Audit.
+- Under 640 px every one of them becomes a single dropdown with the same choices (only one of the two is rendered, so nothing is duplicated).
+- Results: 74 of 74 flows pass (six failed once on load-start timeouts and passed on re-run); no sideways scrolling at 320, 390, 768 and 1024 px.

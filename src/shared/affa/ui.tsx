@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react'
+import { usePhone } from './view'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Check, Clock, Lock, X, Truck, Wrench, Bookmark, Archive, TriangleAlert, CircleCheck, CloudOff,
@@ -6,6 +7,7 @@ import {
   RefreshCw, ShieldOff, Inbox, Database, EyeOff, MoreVertical,
 } from 'lucide-react'
 import { PEOPLE, initials } from './data'
+import { Select } from '../../components/ui/select'
 import { useScopeRel, scaleText } from './scopeData'
 import { cn } from '../../lib/utils'
 import { Button as ShButton } from '../../components/ui/button'
@@ -195,40 +197,63 @@ function withCount(label: string, active: boolean) {
   return <>{m[1].trim()}<span className={`ms-1.5 inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-px text-[11px] font-semibold leading-4 ${active ? 'bg-primary text-white' : 'bg-border/70 text-muted'}`}>{m[2]}</span></>
 }
 
+/** On a phone every tab strip becomes one dropdown with the same choices. */
+export function PhoneSelect({ options, value, onChange }: { options: { value: string; label: string }[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="max-w-full">
+      <Select value={value} onChange={e => onChange(e.target.value)} searchable={false} className="h-11 w-full rounded-[12px] border border-line bg-card px-3.5 text-[14px] font-semibold text-ink">
+        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </Select>
+    </div>
+  )
+}
+
 /** Filter tabs: one rounded track, a green pill slides to the chosen tab. Scrolls sideways on a phone. */
 export function Tabs({ tabs, value, onChange }: { tabs: string[]; value: string; onChange: (t: string) => void }) {
   const uid = useId()
+  const phone = usePhone()
+  if (phone) return (
+    <PhoneSelect value={value} onChange={onChange} options={tabs.map(t => ({ value: t, label: t }))} />
+  )
   return (
-    <div className="flex max-w-full flex-wrap gap-1 rounded-[16px] bg-page p-1 sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:none]">
+    <>
+    <div className="hidden max-w-full gap-1 rounded-[16px] border border-line bg-card p-1 sm:flex sm:overflow-x-auto sm:[scrollbar-width:none]">
       {tabs.map(t => {
         const on = value === t
         return (
           <button key={t} aria-pressed={on} onClick={() => onChange(t)}
             className={`relative inline-flex shrink-0 items-center whitespace-nowrap rounded-[12px] px-3.5 py-2 text-[13px] font-semibold transition-colors ${on ? 'text-primary-strong' : 'text-muted hover:text-ink'}`}>
-            {on && <motion.span layoutId={`tab-${uid}`} className="absolute inset-0 rounded-[12px] bg-card shadow-[0_1px_3px_rgba(16,24,40,.12)] ring-1 ring-primary/25" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            {on && <motion.span layoutId={`tab-${uid}`} className="absolute inset-0 rounded-[12px] bg-primary-tint ring-1 ring-primary/30" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
             <span className="relative inline-flex items-center">{withCount(t, on)}</span>
           </button>
         )
       })}
     </div>
+    </>
   )
 }
 
 export function Segmented<T extends string>({ options, value, onChange, size = 'md' }: { options: { value: T; label: string; disabled?: boolean }[]; value: T; onChange: (v: any) => void; size?: 'sm' | 'md' }) {
   const uid = useId()
+  const phone = usePhone()
+  if (phone) return (
+    <PhoneSelect value={String(value)} onChange={onChange} options={options.map(o => ({ value: o.value, label: o.label }))} />
+  )
   return (
-    <div className="flex max-w-full flex-wrap gap-1 rounded-[16px] bg-page p-1 sm:inline-flex sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:none]">
+    <>
+    <div className="hidden max-w-full gap-1 rounded-[16px] border border-line bg-card p-1 sm:inline-flex sm:overflow-x-auto sm:[scrollbar-width:none]">
       {options.map(o => {
         const on = value === o.value
         return (
           <button key={o.value} aria-pressed={on} disabled={o.disabled} onClick={() => onChange(o.value)}
             className={`relative inline-flex shrink-0 items-center whitespace-nowrap rounded-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${size === 'sm' ? 'px-3 py-1.5 text-[12px]' : 'px-3.5 py-2 text-[13px]'} ${on ? 'text-primary-strong' : 'text-muted hover:text-ink'}`}>
-            {on && <motion.span layoutId={`seg-${uid}`} className="absolute inset-0 rounded-[12px] bg-card shadow-[0_1px_3px_rgba(16,24,40,.12)] ring-1 ring-primary/25" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            {on && <motion.span layoutId={`seg-${uid}`} className="absolute inset-0 rounded-[12px] bg-primary-tint ring-1 ring-primary/30" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
             <span className="relative inline-flex items-center">{withCount(o.label, on)}</span>
           </button>
         )
       })}
     </div>
+    </>
   )
 }
 

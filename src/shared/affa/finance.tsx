@@ -1,9 +1,10 @@
 import React, { useId, useEffect, useState } from 'react'
+import { usePhone } from './view'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Building2, X, ChevronRight, FilterX, CalendarDays } from 'lucide-react'
 import { Shell, PageHeader } from './Shell'
 import { useView, ViewBar, RecordCards } from './view'
-import { Breadcrumbs, Card, Pill, StateGate, Button, type Tone } from './ui'
+import { Breadcrumbs, PhoneSelect, Card, Pill, StateGate, Button, type Tone } from './ui'
 import { useAffa } from './context'
 import { omr } from './data'
 import { Select } from '../../components/ui/select'
@@ -112,15 +113,20 @@ export type CountItem = { key: string; label: string; count: number; tone?: 'ale
 
 export function CountTabs({ items, value, onChange }: { items: CountItem[]; value: string; onChange: (k: string) => void }) {
   const uid = useId()
+  const phone = usePhone()
+  if (phone) return (
+    <PhoneSelect value={value} onChange={onChange} options={items.map(it => ({ value: it.key, label: `${it.label} (${it.count})` }))} />
+  )
   return (
-    <div className="flex max-w-full flex-wrap gap-1 rounded-[16px] bg-page p-1 sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:none]">
+    <>
+    <div className="hidden max-w-full gap-1 rounded-[16px] border border-line bg-card p-1 sm:flex sm:overflow-x-auto sm:[scrollbar-width:none]">
       {items.map(it => {
         const on = it.key === value
         const dot = { alert: 'bg-alert', workshop: 'bg-workshop', finance: 'bg-finance', muted: 'bg-faint' }[it.tone ?? 'muted']
         return (
           <button key={it.key} onClick={() => onChange(it.key)} aria-pressed={on}
             className={`relative flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-[12px] px-3.5 text-[13px] font-semibold transition-colors ${on ? 'text-primary-strong' : 'text-muted hover:text-ink'}`}>
-            {on && <motion.span layoutId={`ct-${uid}`} className="absolute inset-0 rounded-[12px] bg-card shadow-[0_1px_3px_rgba(16,24,40,.12)] ring-1 ring-primary/25" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
+            {on && <motion.span layoutId={`ct-${uid}`} className="absolute inset-0 rounded-[12px] bg-primary-tint ring-1 ring-primary/30" transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} />}
             {it.key !== 'all' && <span className={`relative h-2 w-2 rounded-full ${dot}`} />}
             <span className="relative">{it.label}</span>
             <span className={`tabular relative rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-4 ${on ? 'bg-primary text-white' : 'bg-border/70 text-muted'}`}>{it.count}</span>
@@ -129,6 +135,7 @@ export function CountTabs({ items, value, onChange }: { items: CountItem[]; valu
         )
       })}
     </div>
+    </>
   )
 }
 
