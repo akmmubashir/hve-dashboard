@@ -16,12 +16,13 @@ function smooth(pts: number[][]) {
 }
 
 /** The big green card at the top of a dashboard: one number, one picture, one tap. */
-export function HeroCard({ title, sub, value, note, labels, data, format = (v: number) => String(v), onOpen, className = '' }: {
+export function HeroCard({ title, sub, value, note, labels, data, format = (v: number) => String(Math.round(v * 100) / 100), onOpen, className = '' }: {
   title: string; sub?: string; value: string; note?: string; labels: string[]; data: number[]; format?: (v: number) => string; onOpen?: () => void; className?: string
 }) {
   const id = useId().replace(/:/g, '')
   const { rel } = useScopeRel()
-  data = rel === 1 ? data : data.map(d => d * rel)
+  const whole = data.every(Number.isInteger)
+  data = rel === 1 ? data : data.map(d => (whole ? Math.round(d * rel) : d * rel))
   value = scaleText(value, rel)
   const [hover, setHover] = useState(data.length - 1)
   const W = 520, H = 200, padX = 16, padT = 34, padB = 30
@@ -53,8 +54,8 @@ export function HeroCard({ title, sub, value, note, labels, data, format = (v: n
         <path d={line} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
         <line x1={hx} x2={hx} y1={hy} y2={H - padB} stroke="#fff" strokeOpacity=".4" strokeDasharray="3 4" />
         <circle cx={hx} cy={hy} r="6" fill="#059669" stroke="#fff" strokeWidth="2.5" />
-        <g transform={`translate(${Math.min(Math.max(hx, 36), W - 36)} ${Math.max(hy - 34, 2)})`}>
-          <rect x="-34" width="68" height="24" rx="8" fill="#fff" />
+        <g transform={`translate(${Math.min(Math.max(hx, 36 + format(data[hover]).length * 2), W - 36 - format(data[hover]).length * 2)} ${Math.max(hy - 34, 2)})`}>
+          <rect x={-(Math.max(68, format(data[hover]).length * 8.5 + 20)) / 2} width={Math.max(68, format(data[hover]).length * 8.5 + 20)} height="24" rx="8" fill="#fff" />
           <text textAnchor="middle" x="0" y="16" fontSize="13" fontWeight="700" fill="#065F46">{format(data[hover])}</text>
         </g>
         {labels.map((l, i) => (

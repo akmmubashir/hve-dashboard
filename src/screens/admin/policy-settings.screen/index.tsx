@@ -173,7 +173,7 @@ export default function AD05Policy(props: Props) {
 
       <StateGate state={state}>
         <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <nav className="no-scrollbar flex gap-1 overflow-x-auto lg:flex-col">
+          <nav className="no-scrollbar flex gap-1 overflow-x-auto rounded-[16px] border border-line bg-card p-2 shadow-[0_1px_2px_rgba(16,24,40,.04)] lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)] lg:flex-col lg:self-start lg:overflow-y-auto">
             {SECTIONS.map(s => {
               const n = changed.filter(d => DEFS[s.id]?.includes(d)).length
               return (

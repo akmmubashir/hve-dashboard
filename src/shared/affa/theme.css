@@ -87,3 +87,9 @@ button, [role='button'], a, label { touch-action: manipulation; }
   table.stk td:empty { display: none; }
   table.stk td > * { min-width: 0; }
 }
+
+/* Tailwind 4 resets buttons to the default arrow; anything you can press should show a hand. */
+@layer base {
+button:not(:disabled), [role='button']:not([aria-disabled='true']), a[href], summary, select:not(:disabled), label[for], input[type='checkbox']:not(:disabled), input[type='radio']:not(:disabled), input[type='range']:not(:disabled), [role='tab'], [role='switch'], [role='menuitem'], [role='option'] { cursor: pointer; }
+button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
+}
