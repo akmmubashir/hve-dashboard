@@ -1,10 +1,15 @@
 import React, { useState } from 'react'
 import { Sparkles, FilePlus2, Hourglass } from 'lucide-react'
 import { Card, Pill, Button, Avatar } from '../../../shared/affa/ui'
-import { useAffa } from '../../../shared/affa/context'
+import { useAffa, asker } from '../../../shared/affa/context'
+import { useStore } from '../../../shared/affa/store'
+import { raise, useApprovals, linked } from '../../../shared/affa/approvals'
 import { useSheets, buildInvoices, sheetFixStore, type Sheet } from '../../../shared/affa/billing'
 import { vatOf } from '../../../shared/affa/invoices'
+import { useBillingPlans, setUpBilling, overCredit, invoiceRow, rowInvoiceStore } from '../../../shared/affa/billingPlan'
 import { omr } from '../../../shared/affa/data'
+import { PaymentModal } from '../../../shared/affa/PaymentModal'
+import { usePayState } from '../../../shared/affa/payments'
 import { FinFrame, Fig, CountTabs, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
 
 type Props = Partial<typeof args>
@@ -17,6 +22,10 @@ export default function F02Billing(props: Props) {
   const build = (l: Sheet[]) => { const ids = buildInvoices(l); setOpen(null); ctx.toast(`${l.length} draft invoice line${l.length === 1 ? '' : 's'} on ${ids.join(', ')} · ${omr(sum(l))} ex VAT. Post them from Invoices → Draft.`) }
 
   const rows = useSheets(ctx.flags)
+  const plans = useBillingPlans()
+  const rowInv = useStore(rowInvoiceStore)
+  const apprs = useApprovals()
+  const [payFor, setPayFor] = useState<{ ref: string; customer: string } | null>(null)
   const by = (g: string) => rows.filter(r => r.group === g)
   const ready = by('ready')
   const shown = f === 'all' ? rows : by(f)
@@ -29,6 +38,36 @@ export default function F02Billing(props: Props) {
       sub="Approved, locked usage not yet on an invoice. Only clean sheets can be built."
       actions={<Button variant="success" icon={<FilePlus2 className="h-4 w-4" />} disabled={!ready.length} onClick={() => build(ready)}>Build invoices ({ready.length})</Button>}
     >
+      {plans.length > 0 && (
+        <Card className="mb-6">
+          <h3 className="text-[15px] font-semibold">New hires and contracts · set up billing</h3>
+          <p className="mb-3 text-[12px] text-muted">Rental confirmed these. Finance checks credit, bills any money up front, and sees what is due and when.</p>
+          <ul className="space-y-3">
+            {plans.map(p => (
+              <li key={p.id} className="rounded-[14px] border border-line p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0"><p className="text-[14px] font-semibold">{p.ref} · {p.customer}</p><p className="text-[12px] text-muted">{p.kind} · {p.summary} · {p.basis}</p></div>
+                  <span className="flex flex-wrap gap-1.5"><Pill tone={p.status === 'new' ? 'amber' : 'green'}>{p.status === 'new' ? 'To set up' : 'Billing set up'}</Pill>{overCredit(p) && <Pill tone="red">Over credit limit</Pill>}</span>
+                </div>
+                <dl className="mt-3 grid gap-x-6 gap-y-1 text-[13px] sm:grid-cols-2">
+                  {([['Expected rental (ex VAT)', omr(p.estimate)], ['VAT', omr(vatOf(p.estimate))], ['Up front', p.upfront.length || p.deposit ? [...p.upfront.map(u => `${u[0]} ${omr(u[1])}`), ...(p.deposit ? [`Deposit ${omr(p.deposit)}`] : [])].join(' · ') : 'Nothing'], ['Credit', `${omr(p.creditUsed)} used of ${omr(p.creditLimit)}`]] as [string, string][]).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="text-end font-medium">{v}</dd></div>)}
+                </dl>
+                <p className="mt-3 text-[12px] font-semibold text-muted">Invoices expected</p>
+                <ul className="mt-1 space-y-0.5 text-[13px]">{p.schedule.map((s, k) => <li key={s[0]} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><span className="min-w-0">{s[0]} <span className="text-muted">· {s[1]}</span></span><span className="flex items-center gap-2"><span className="tabular">{omr(s[2])}</span>{rowInv[p.id]?.[k] ? <button onClick={() => ctx.navigate('F03', { focus: rowInv[p.id][k] })} className="text-[12px] font-medium text-primary hover:underline">{rowInv[p.id][k]}</button> : p.status === 'set' ? <Button size="sm" onClick={() => ctx.toast(invoiceRow(p.id, k))}>Make invoice</Button> : null}</span></li>)}</ul>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {p.status === 'new' ? (() => {
+                    const cr = linked(apprs, `credit:${p.ref}`)
+                    if (overCredit(p) && cr?.status !== 'approved') return cr?.status === 'waiting' ? <Pill tone="amber">Credit limit: waiting for the GM</Pill> : <Button size="sm" variant="primary" onClick={() => { raise({ ...asker(ctx.role), type: 'Credit limit exceeded', title: `${p.ref} · ${p.customer} goes over the credit limit`, approver: 'gm', amount: p.estimate, amountLabel: omr(p.estimate), route: 'Over the credit limit needs the GM.', reason: `${omr(p.creditUsed)} used of ${omr(p.creditLimit)}; this ${p.kind.toLowerCase()} adds about ${omr(p.estimate)}.`, evidence: p.ref, to: 'F02', link: `credit:${p.ref}`, approved: `Approved. Finance can set up billing for ${p.ref}.`, rejected: `Not approved. ${p.ref} waits for the customer to pay or a deposit.` }); ctx.toast(`${p.ref} is over the credit limit. Sent to the GM.`) }}>Ask the GM to approve the credit</Button>
+                    return <Button size="sm" variant="primary" onClick={() => ctx.toast(setUpBilling(p.id))}>Set up billing</Button>
+                  })() : p.inv ? <Button size="sm" onClick={() => ctx.navigate('F03', { focus: p.inv })}>Open {p.inv}</Button> : <span className="text-[12px] text-muted">Nothing due up front.</span>}
+                  <Button size="sm" onClick={() => setPayFor({ ref: p.ref, customer: p.customer })}>Record payment</Button>
+                  <PayLine ref2={p.ref} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card className="mb-6">
         <div className="grid gap-6 sm:grid-cols-3">
           <Fig big label="Ready to bill" v={sum(ready)} period={`Jan 2027 · ${ready.reduce((a, r) => a + r.h, 0)} h`} basis="Estimated" tone="finance" onClick={() => setF('ready')} />
@@ -75,8 +114,15 @@ export default function F02Billing(props: Props) {
           </ul>
         </>}
       </Drawer>
+      {payFor && <PaymentModal contract={payFor.ref} customer={payFor.customer} onClose={() => setPayFor(null)} />}
     </FinFrame>
   )
+}
+
+function PayLine({ ref2 }: { ref2: string }) {
+  const s = usePayState(ref2)
+  if (!s.received && !s.deposit) return null
+  return <span className="text-[12px] text-muted">{s.deposit ? (s.depositIn ? 'Deposit in · ' : 'Deposit waiting · ') : ''}Received {omr(s.received)}</span>
 }
 
 export const args = {

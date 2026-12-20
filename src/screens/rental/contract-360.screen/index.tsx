@@ -5,6 +5,8 @@ import {
 } from 'lucide-react'
 import { ReplaceModal, ExtendModal, CancelModal, EarlyReturnModal, amendStore, type Amendment } from '../../../shared/affa/contractChanges'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
+import { PayStrip } from '../../../shared/affa/PaymentModal'
+import { usePayState } from '../../../shared/affa/payments'
 import { Card, CardHeader, KpiCard, Button, Status, Pill, Avatar, Tabs, Thumb, StateGate, Breadcrumbs, Bar, Imported, Modal, Field, inputCls } from '../../../shared/affa/ui'
 import { useAffa, asker } from '../../../shared/affa/context'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
@@ -210,6 +212,7 @@ function DirectHireRecord() {
   const ctx = useAffa()
   const st = useSettings()
   const extra = useStore(dhExtStore).days, days = 3 + extra
+  const pay = usePayState('DH-0391')
   const waiting = useApprovals().find(r => r.link?.startsWith('dhext:') && r.status === 'waiting')
   const [extend, setExtend] = useState(false)
   const value = Math.round((days * 120 + 165) * (st.vat ? 100 + st.vatRate : 100) * 10) / 1000
@@ -229,11 +232,12 @@ function DirectHireRecord() {
         <span>Direct hires create the same contract record as formal contracts — billing, receipts and history use one flow.</span>
       </div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <KpiCard tint="rental" icon={<Receipt className="h-5 w-5" />} label="Invoiced" value="No invoices yet" basis="Billing starts after dispatch" />
-        <KpiCard tint="finance" icon={<Banknote className="h-5 w-5" />} label="Collected" value="—" basis="No receipts recorded" />
+        <KpiCard tint="rental" icon={<Receipt className="h-5 w-5" />} label="Invoiced" value={pay.invoiced ? omr(pay.invoiced) : 'No invoices yet'} basis="Billing starts after dispatch" />
+        <KpiCard tint="finance" icon={<Banknote className="h-5 w-5" />} label="Collected" value={pay.received ? omr(pay.received) : '—'} basis={pay.received ? 'Payments recorded by Finance' : 'No receipts recorded'} />
         <KpiCard tint="primary" icon={<Wallet className="h-5 w-5" />} label="Estimated value" value={omr(value)} basis={`${days} days × OMR 120.000 + transport + mobilization${st.vat ? ' + VAT' : ''}`} />
         <KpiCard tint="workshop" icon={<Clock3 className="h-5 w-5" />} label="Timesheets" value="0" basis="First sheet due 21 Jan" />
       </div>
+      <div className="mt-4"><PayStrip contract="DH-0391" customer="Al Batinah Contracting LLC" /></div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <LineCard
           img={IMG.excavator} id="EX-019" title="Excavator CAT 320 · Owned · transfer from Muscat" kind="With AFFA operator"

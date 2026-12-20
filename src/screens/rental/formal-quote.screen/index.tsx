@@ -188,16 +188,16 @@ export default function R13FormalQuote(props: Props) {
                 {stage === 'withRm' && (
                   rm
                     ? <Button variant="primary" className="mt-4 w-full" icon={<UserCheck className="h-4 w-4" />} onClick={() => ask({ title: `Approve ${FORMAL.quote}?`, text: needsGm ? `${discount}% is above your limit, so after your approval it moves to the GM.` : 'The quote becomes ready to send to the customer.', confirmLabel: 'Approve quote', onConfirm: rmApprove })}>Approve as Rental Manager</Button>
-                    : <Button className="mt-4 w-full" icon={<UserCheck className="h-4 w-4" />} onClick={() => { ctx.setRole('rm'); ctx.toast('Viewing as Salim Al Harthy (Rental Manager).', 'info') }}>Switch to Salim (RM) to approve</Button>
+                    : <p className="mt-4 text-[12px] text-muted">Waiting for the Rental Manager (Salim Al Harthy). It is in his Focus Point.</p>
                 )}
-                {stage === 'withGm' && <Button className="mt-4 w-full" icon={<Forward className="h-4 w-4" />} onClick={() => { ctx.setRole('gm'); ctx.navigate('G04', { focus: FORMAL.quote }) }}>Open in GM approvals</Button>}
+                {stage === 'withGm' && (ctx.role === 'gm' ? <Button className="mt-4 w-full" icon={<Forward className="h-4 w-4" />} onClick={() => ctx.navigate('FP01')}>Open it in Focus Point</Button> : <p className="mt-4 text-[12px] text-muted">With the GM (Nasser Al Said). It is in his Focus Point.</p>)}
               </Card>
             )}
 
             {formalAtLeast(stage, 'approved') && (
               <Card>
                 <CardHeader title="Customer" sub={`${FORMAL.contact} · ${FORMAL.email}`} />
-                {stage === 'approved' && <Button variant="primary" className="w-full" icon={<Mail className="h-4 w-4" />} onClick={() => { if (ctx.role !== 're') ctx.setRole('re'); setStage('sent'); ctx.toast(`${FORMAL.quote} emailed to ${FORMAL.contact} as PDF. Valid until 27 Jan 2027.`) }}>Send quote to customer</Button>}
+                {stage === 'approved' && <Button variant="primary" className="w-full" icon={<Mail className="h-4 w-4" />} onClick={() => { setStage('sent'); ctx.toast(`${FORMAL.quote} emailed to ${FORMAL.contact} as PDF. Valid until 27 Jan 2027.`) }}>Send quote to customer</Button>}
                 {stage === 'sent' && (
                   <div className="space-y-2">
                     <p className="text-[13px] text-muted">Sent 20 Jan 2027 · valid until 27 Jan. Record the customer’s answer.</p>

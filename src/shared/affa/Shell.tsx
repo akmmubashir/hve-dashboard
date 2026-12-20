@@ -99,6 +99,7 @@ const NAV: Record<Role, NavItem[]> = {
   fm: [
     { key: 'dashboard', en: 'Finance dashboard', ar: 'اللوحة المالية', Icon: LayoutDashboard, to: 'F01' },
     { key: 'billing', en: 'Billing queue', ar: 'قائمة الفوترة', Icon: Receipt, to: 'F02' },
+    { key: 'paydue', en: 'Payments due', ar: 'المدفوعات المستحقة', Icon: Banknote, to: 'F16' },
     { key: 'invoices', en: 'Invoices', ar: 'الفواتير', Icon: FileText, to: 'F03' },
     { key: 'ar', en: 'Receivables', ar: 'الذمم المدينة', Icon: Banknote, to: 'F04' },
     { key: 'ap', en: 'Payables', ar: 'الذمم الدائنة', Icon: Wallet, to: 'F05' },

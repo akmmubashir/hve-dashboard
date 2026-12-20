@@ -5,6 +5,7 @@ import { useAffa } from '../../../shared/affa/context'
 import { omr } from '../../../shared/affa/data'
 import { useInvoices, isPosted, credited, postInvoice, patchInv, vatOf, r3, CreditNoteModal, EditDraftModal, type Inv } from '../../../shared/affa/invoices'
 import { postingBlocked } from '../../../shared/affa/books'
+import { PaymentModal } from '../../../shared/affa/PaymentModal'
 import { logAudit } from '../../../shared/affa/auditLog'
 import { downloadCsv } from '../../../shared/affa/actions'
 import { FinFrame, Fig, CountTabs, DataTable, Drawer, KV, FilterNote, SectionTitle, Basis, useFilter, STATE_OPTIONS } from '../../../shared/affa/finance'
@@ -17,6 +18,7 @@ export default function F03Invoices(props: Props) {
   const [f, setF] = useFilter(filter, KEYS)
   const [openId, setOpen] = useState<string | null>(ctx.focus && /^(INV|CN)-/.test(ctx.focus) ? ctx.focus : null)
   const [modal, setModal] = useState<'credit' | 'edit' | null>(null)
+  const [payFor, setPayFor] = useState<Inv | null>(null)
 
   const rows = useInvoices(ctx.flags)
   const open = rows.find(r => r.id === openId) ?? null
@@ -71,7 +73,7 @@ export default function F03Invoices(props: Props) {
       <Drawer open={!!open} onClose={() => setOpen(null)} title={open?.id ?? ''} sub={open && `${open.c} · ${open.contract}`} badge={open && <Status s={open.s} label={LBL[open.s]} />}
         footer={open && (isPosted(open)
           ? <>
-              {open.g !== 'paid' && fm && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => ctx.navigate('F06')}>Match receipt</Button>}
+              {open.g !== 'paid' && fm && <Button icon={<HandCoins className="h-4 w-4" />} onClick={() => setPayFor(open)}>Record payment</Button>}
               {fm ? credited(rows, open.id) < open.amt && <Button variant="success" icon={<FileMinus2 className="h-4 w-4" />} onClick={() => !postingBlocked(ctx.toast) && setModal('credit')}>Create credit note</Button> : <Button onClick={() => setOpen(null)}>Close</Button>}
             </>
           : !fm || open.g === 'credit' || open.g === 'cancelled' || open.against ? <Button onClick={() => setOpen(null)}>Close</Button>
@@ -92,6 +94,7 @@ export default function F03Invoices(props: Props) {
       </Drawer>
       {open && modal === 'credit' && <CreditNoteModal inv={open} list={rows} onClose={() => setModal(null)} />}
       {open && modal === 'edit' && <EditDraftModal inv={open} onClose={() => setModal(null)} />}
+      {payFor && <PaymentModal contract={payFor.contract} customer={payFor.c} onClose={() => setPayFor(null)} />}
     </FinFrame>
   )
 }

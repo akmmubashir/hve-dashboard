@@ -18,7 +18,7 @@ export type ScreenKey =
   // Field roles: operator + mechanic homes
   | 'OP01' | 'OP02' | 'OP03' | 'MC01' | 'MC02' | 'MC03' | 'MC04'
   // 360 profiles, profitability, fleet health, suppliers, stock count, payroll, expense claims
-  | 'CU01' | 'G07' | 'W09' | 'P09' | 'ST06' | 'F14' | 'F15'
+  | 'CU01' | 'G07' | 'W09' | 'P09' | 'ST06' | 'F14' | 'F15' | 'F16'
   // Entry + account
   | 'LOGIN' | 'PROFILE'
 
@@ -128,7 +128,7 @@ export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   AD02: '/users-roles', AD03: '/approval-rules', AD04: '/master-data-rates', AD05: '/policy-settings',
   AD06: '/audit', AD07: '/migration-status',
   OP01: '/operator-home', OP02: '/my-timesheets', OP03: '/my-issues', MC01: '/mechanic-home', MC02: '/mechanic-work', MC03: '/parts-requests', MC04: '/my-job-hours',
-  CU01: '/profile-360', G07: '/profitability', W09: '/fleet-health', P09: '/suppliers', ST06: '/stock-count', F14: '/payroll', F15: '/expense-claims',
+  CU01: '/profile-360', G07: '/profitability', W09: '/fleet-health', P09: '/suppliers', ST06: '/stock-count', F14: '/payroll', F15: '/expense-claims', F16: '/payments-due',
   CAL: '/calendar', FP01: '/focus-point', NT01: '/notifications', HS01: '/my-history', LOGIN: '/login', PROFILE: '/profile',
 }
 
@@ -169,7 +169,7 @@ function baseCanOpen(role: Role | null, key: ScreenKey): boolean {
   if (key.startsWith('AD')) return role === 'admin'
   if (key === 'G07') return role === 'gm' || role === 'fm'
   if (key === 'G06' || key === 'G05') return role === 'gm'
-  if (['F01', 'F04', 'F05', 'F06', 'F07', 'F08', 'F09', 'F11', 'F12', 'F13', 'F14'].includes(key)) return role === 'gm' || role === 'fm'
+  if (['F01', 'F04', 'F05', 'F06', 'F07', 'F08', 'F09', 'F11', 'F12', 'F13', 'F14', 'F16'].includes(key)) return role === 'gm' || role === 'fm'
   return true
 }
 /** External auditor: each company’s books and the evidence behind them, nothing that changes a record. */

@@ -34,6 +34,9 @@ export const isPosted = (i: Inv) => ['posted', 'overdue', 'paid'].includes(i.g)
 export const r3 = (n: number) => Math.round(n * 1000) / 1000
 export const vatOf = (n: number) => { const s = settingsStore.get(); return s.vat ? r3(n * s.vatRate / 100) : 0 }
 
+/** Every invoice as it stands, for code that is not a screen. */
+export const allInvoices = (): Inv[] => { const { added, patch } = invoiceStore.get(); return [...added, ...INVOICES].map(i => ({ ...i, ...patch[i.id] })) }
+
 export function useInvoices(fl: Flags): Inv[] {
   const { added, patch } = useStore(invoiceStore)
   const reqs = useApprovals()
@@ -60,6 +63,7 @@ export function postInvoice(i: Inv): string {
   const jv = postJournal(`${i.id} ${i.c}`, 'Invoice posting', [['1200 Receivables', i.amt, '4000 Rental revenue'], ['1200 Receivables', vat, '2200 VAT output']])
   patchInv(i.id, { date: '20 Jan', due: '19 Feb', amt: i.amt, lines: i.lines, s: 'locked', g: 'posted', note: `Posted · ${jv}` })
   logAudit({ who: 'fatma', name: 'Fatma Al Lawati', kind: 'change', action: 'Posted invoice', rec: i.id, diff: `${omr(i.amt)} + VAT ${omr(vat)} · ${jv}` })
+  void import('./payments').then(m => m.syncPayments(i.contract))
   return `${i.id} posted at ${omr(r3(i.amt + vat))} incl. VAT. Journal ${jv}.`
 }
 

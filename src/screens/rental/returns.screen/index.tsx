@@ -5,14 +5,16 @@ import { Card, Button, Status, Pill, StateGate, Thumb, Modal, Field, inputCls } 
 import { CountChips, THead, NoMatch } from '../../../shared/affa/rentalKit'
 import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/view'
 import { useAffa } from '../../../shared/affa/context'
-import { omr, ASSETS, type AssetId } from '../../../shared/affa/data'
+import { omr, ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
 import { useStore } from '../../../shared/affa/store'
 import { returnStore } from '../../../shared/affa/rentalStores'
+import { useBillingPlans, billOnReturn } from '../../../shared/affa/billingPlan'
 import { asker } from '../../../shared/affa/context'
 import { logAudit } from '../../../shared/affa/auditLog'
 import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
+const assetOf = (id: string) => (ASSETS as Record<string, { name: string; img: string }>)[id] ?? { name: id, img: IMG.excavator }
 type F = 'today' | 'week' | 'inspection' | 'damage' | 'closed'
 
 export default function R20Returns(props: Props) {
@@ -23,7 +25,10 @@ export default function R20Returns(props: Props) {
   const checks = useStore(returnStore)
   const [collect, setCollect] = useState(false)
   const [view, setView] = useView('returns')
-  const rows = RET.map(r => (checks[r.asset] && r.group === 'today' ? { ...r, group: 'inspection' as const, due: 'Collected 20 Jan', ops: 'pending', stage: `Waiting for inspection · ${checks[r.asset].meter.toLocaleString()} h${checks[r.asset].damage ? ` · ${checks[r.asset].damage}` : ''}` } : r.order === 'CT-2027-0142' && ctx.flags.returnStarted ? { ...r, group: 'inspection' as const, stage: 'Inspection started' } : r))
+  const plans = useBillingPlans()
+  // Direct hires confirmed in the system join the list so their return can be recorded.
+  const live: Ret[] = plans.filter(p => p.kind === 'Direct hire').map(p => ({ asset: p.summary.split(' ')[0], order: p.ref, customer: p.customer, due: 'Today 15:00', stage: 'Collection booked', ops: 'pending', fin: 'pending', damage: 0, group: 'today' as const }))
+  const rows = [...live, ...RET].map(r => (checks[r.asset] && r.group === 'today' ? { ...r, group: 'inspection' as const, due: 'Collected 20 Jan', ops: 'pending', stage: `Waiting for inspection · ${checks[r.asset].meter.toLocaleString()} h${checks[r.asset].damage ? ` · ${checks[r.asset].damage}` : ''}` } : r.order === 'CT-2027-0142' && ctx.flags.returnStarted ? { ...r, group: 'inspection' as const, stage: 'Inspection started' } : r))
   const shown = rows.filter(r => (filter === 'week' ? r.group === 'today' || r.group === 'week' : r.group === filter || (filter === 'damage' && !!r.damage)))
 
   return (
@@ -43,7 +48,7 @@ export default function R20Returns(props: Props) {
           <ViewBar value={view} onChange={setView} />
           {shown.length === 0 ? <NoMatch text="No returns in this view." onClear={() => setFilter('week')} /> : view === 'cards' ? (
             <RecordCards items={shown.map(r => ({
-              key: r.order + r.asset, title: r.asset, sub: `${ASSETS[r.asset].name} · ${r.order}`, lead: <Thumb src={ASSETS[r.asset].img} size={40} />, onClick: () => ctx.navigate('R24'), tone: r.damage ? 'alert' as const : undefined,
+              key: r.order + r.asset, title: r.asset, sub: `${assetOf(r.asset).name} · ${r.order}`, lead: <Thumb src={assetOf(r.asset).img} size={40} />, onClick: () => ctx.navigate('R24'), tone: r.damage ? 'alert' as const : undefined,
               fields: [['Customer', r.customer], ['Due', r.due], ['Stage', r.stage], ['Damage', r.damage ? <span className="font-semibold text-alert">{omr(r.damage)}</span> : <span className="text-faint">—</span>], ['Ops closure', <Status s={r.ops} />], ['Finance closure', <Status s={r.fin} />]],
             }))} />
           ) : (
@@ -53,7 +58,7 @@ export default function R20Returns(props: Props) {
                 <tbody>
                   {shown.map(r => (
                     <tr key={r.order + r.asset} onClick={() => ctx.navigate('R24')} className="h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60">
-                      <td className="px-4 ps-6"><span className="flex items-center gap-3"><Thumb src={ASSETS[r.asset].img} size={30} /><span><span className="block font-semibold">{r.asset}</span><span className="block text-[12px] text-muted">{ASSETS[r.asset].name}</span></span></span></td>
+                      <td className="px-4 ps-6"><span className="flex items-center gap-3"><Thumb src={assetOf(r.asset).img} size={30} /><span><span className="block font-semibold">{r.asset}</span><span className="block text-[12px] text-muted">{assetOf(r.asset).name}</span></span></span></td>
                       <td className="px-4 font-medium">{r.order}</td>
                       <td className="px-4 text-muted">{r.customer}</td>
                       <td className="tabular px-4 text-[13px]">{r.due}</td>
@@ -93,7 +98,8 @@ function CollectModal({ due, onClose }: { due: Ret[]; onClose: () => void }) {
     returnStore.set(x => ({ ...x, [asset]: { meter: m, photos, damage: damage.trim() } }))
     const me = asker(ctx.role)
     logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Recorded a return', rec: asset, diff: `${m} h · ${photos.length} photos` })
-    onClose(); ctx.toast(`${asset} is back. The workshop inspects it next; it can’t be booked until it is released.`)
+    const bill = billOnReturn(asset)
+    onClose(); ctx.toast(`${asset} is back. The workshop inspects it next; it can’t be booked until it is released.${bill ? ` ${bill}` : ''}`)
   }
   return (
     <Modal open onClose={onClose} title="Record a return" sub="What you see when you collect the machine" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Save return</Button></>}>

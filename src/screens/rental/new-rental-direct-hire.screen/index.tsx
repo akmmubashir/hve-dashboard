@@ -7,6 +7,9 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Segmented, Field, inputCls, Modal, Thumb, Avatar, StateGate, Breadcrumbs, Toggle } from '../../../shared/affa/ui'
 import { useAffa, asker } from '../../../shared/affa/context'
 import { useSettings, settingsStore, intervalText } from '../../../shared/affa/settings'
+import { registerBilling } from '../../../shared/affa/billingPlan'
+import { canOpen } from '../../../shared/affa/context'
+import { PayStrip } from '../../../shared/affa/PaymentModal'
 import { raise, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { useCustomers, customerStore, upsert, CustomerFormModal } from '../../../shared/affa/registry'
 import { omr, IMG } from '../../../shared/affa/data'
@@ -31,6 +34,7 @@ export default function R16DirectHire(props: Props) {
   const fleet = useVehicles()
   const [asset, setAsset] = useState(scenario === 'conflict' ? 'EX-024' : 'EX-019')
   const [basis, setBasis] = useState<'daily' | 'hourly'>('daily')
+  const [terms, setTerms] = useState<'return' | 'upfront'>('return')
   const [operator, setOperator] = useState('khalid')
   const [email, setEmail] = useState(scenario === 'validation' ? '' : 'rashid.saadi@albatinah.om')
   const [depositOn, setDepositOn] = useState(false)
@@ -92,6 +96,13 @@ export default function R16DirectHire(props: Props) {
     draftStore.set(null)
     if (flagged(chk)) requestService(eq.id, 'Hired out from 21 Jan while near service. The Workshop plans around the hire.')
     ctx.setFlag('directHireConfirmed', true)
+    registerBilling({
+      ref: 'DH-0391', kind: 'Direct hire', customer: cust.name, summary: `${eq.id} ${eq.cls} · ${n} day${n === 1 ? '' : 's'} from 21 Jan`, start: '21 Jan 2027',
+      basis: terms === 'upfront' ? 'Paid up front, difference settled on return' : basis === 'daily' ? 'Daily rate, billed on return' : 'Hourly, from approved timesheets', estimate: hire, terms, billOn: basis === 'daily' ? 'return' : 'timesheets',
+      upfront: [...(transport ? [['Transport — lowbed, both ways', 120] as [string, number]] : []), ...(eq.transfer ? [['Mobilization — branch transfer', eq.transfer] as [string, number]] : [])],
+      deposit: deposit ? Number(dep) : 0, schedule: [[basis === 'daily' ? 'On return' : 'After each approved timesheet', 'Return date', hire]],
+      creditLimit: cust.limit, creditUsed: cust.overdue, by: 'Ahmed Al Balushi',
+    })
     setDone(true)
   }
 
@@ -122,9 +133,10 @@ export default function R16DirectHire(props: Props) {
               <div className="rounded-[12px] bg-page p-3"><p className="text-muted">Estimated total</p><p className="tabular font-semibold">{omr(sub + vat)}</p></div>
               <div className="rounded-[12px] bg-page p-3"><p className="text-muted">Next step</p><p className="font-semibold">Dispatch checklist</p></div>
             </div>
+            <div className="mx-auto mt-4 max-w-md text-start"><PayStrip contract="DH-0391" customer={cust.name} /></div>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              <Button onClick={() => { ctx.setRole('rm'); ctx.navigate('R01') }}>See it in Orders</Button>
-              <Button variant="primary" onClick={() => { ctx.setRole('rm'); ctx.navigate('R19', { focus: 'DH-0391' }) }} icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}>Open contract record</Button>
+              {canOpen(ctx.role, 'R01') && <Button onClick={() => ctx.navigate('R01')}>See it in Orders</Button>}
+              {canOpen(ctx.role, 'R19') && <Button variant="primary" onClick={() => ctx.navigate('R19', { focus: 'DH-0391' })} icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}>Open contract record</Button>}
             </div>
           </Card>
         ) : (
@@ -199,6 +211,9 @@ export default function R16DirectHire(props: Props) {
                     <p className="mb-1.5 text-[12px] font-medium text-muted">Rate basis</p>
                     <Segmented value={basis} onChange={setBasis} options={[{ value: 'daily', label: 'Daily · OMR 120.000' }, { value: 'hourly', label: 'Hourly · OMR 16.000' }]} />
                     <p className="mt-2 text-[12px] text-muted">{basis === 'hourly' ? 'Minimum 8 h per day billed — 7 h used bills 8 h.' : 'Day of return is billed; early return reduction starts next day.'}</p>
+                    <p className="mb-1.5 mt-4 text-[12px] font-medium text-muted">Customer pays</p>
+                    <Segmented value={terms} onChange={setTerms} options={[{ value: 'return', label: 'After return' }, { value: 'upfront', label: 'Up front' }]} />
+                    <p className="mt-2 text-[12px] text-muted">{terms === 'upfront' ? 'Finance invoices the estimate now. Dispatch waits for the payment. At return, any difference is settled.' : 'Finance invoices when the machine comes back. Payment is collected after that.'}</p>
                   </div>
                   {type === 'affa' && (
                     <div>

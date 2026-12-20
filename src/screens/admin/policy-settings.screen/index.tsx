@@ -3,7 +3,7 @@ import { History, Save, Unlock, Lock, Info, ArrowRight, X, Zap } from 'lucide-re
 import { motion, AnimatePresence } from 'framer-motion'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Pill, Segmented, Toggle, Modal, Field, inputCls, StateGate, Avatar } from '../../../shared/affa/ui'
-import { useAffa, type Role, type ScreenKey } from '../../../shared/affa/context'
+import { useAffa, canOpen, type Role, type ScreenKey } from '../../../shared/affa/context'
 import { useSettings, setSettings, versionStore, DAY_NAMES, type Settings } from '../../../shared/affa/settings'
 import { useStore } from '../../../shared/affa/store'
 import { logAudit } from '../../../shared/affa/auditLog'
@@ -176,7 +176,7 @@ export default function AD05Policy(props: Props) {
       {saved && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-primary-line bg-primary-tint px-4 py-3 text-[14px]">
           <Info className="h-5 w-5 text-primary" /><span><b>{saved.name}</b> is now <b>{show(saved, live[saved.k])}</b>.</span>
-          {saved.used && <Button size="sm" className="ms-auto" icon={<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />} onClick={() => { ctx.setRole(saved.used![2]); ctx.navigate(saved.used![1]) }}>See it in {saved.used[0]}</Button>}
+          {saved.used && canOpen(ctx.role, saved.used[1]) && <Button size="sm" className="ms-auto" icon={<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />} onClick={() => ctx.navigate(saved.used![1])}>See it in {saved.used[0]}</Button>}
         </div>
       )}
 

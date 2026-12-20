@@ -106,7 +106,7 @@ export default function F10Amendment(props: Props) {
                 ) : approved ? (
                   <Button variant="success" className="w-full" icon={<ShieldCheck className="h-4 w-4" />} onClick={() => { if (!postingBlocked(ctx.toast)) ctx.toast(postInvoice(inv)) }}>Post invoice</Button>
                 ) : submitted ? (
-                  <Button className="w-full" onClick={() => { ctx.setRole('gm'); ctx.navigate('G06') }}>Open GM’s approval (Nasser Al Said)</Button>
+                  ctx.role === 'gm' ? <Button className="w-full" onClick={() => ctx.navigate('FP01')}>Open it in Focus Point</Button> : <p className="text-[12px] text-muted">It is in Nasser Al Said’s Focus Point.</p>
                 ) : within ? (
                   <Button variant="primary" className="w-full" disabled={!reason || !attached} icon={<ShieldCheck className="h-4 w-4" />} onClick={() => { ctx.setFlag('amendmentSubmitted', true); ctx.setFlag('amendmentApproved', true); patchInv(inv.id, { note: 'Discount within the Finance Manager’s limit · ready to post' }); ctx.toast(`Discount applied: ${omr(-disc)} is within your ${omr(lim)} limit. You can post the invoice now.`) }}>Apply discount</Button>
                 ) : (

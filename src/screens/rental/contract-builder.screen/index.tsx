@@ -4,14 +4,17 @@ import {
 } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Field, inputCls, Avatar, StateGate, Breadcrumbs, Thumb, Toggle } from '../../../shared/affa/ui'
-import { useAffa, formalAtLeast } from '../../../shared/affa/context'
+import { useAffa, formalAtLeast, canOpen } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
 import { useVehicles } from '../../../shared/affa/registry'
 import { freeMachines } from '../../../shared/affa/assistant'
 import { serviceCheck, flagged, blocked, ServiceChip, ServicePanel } from '../../../shared/affa/servicePlan'
 import { requestService, useSvcReqs } from '../../../shared/affa/serviceFlow'
-import { useFormalNeed, lineClass, formalAllocStore, FORMAL, LINES, quoteTotals, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
+import { registerBilling } from '../../../shared/affa/billingPlan'
+import { PayStrip } from '../../../shared/affa/PaymentModal'
+import { usePayState } from '../../../shared/affa/payments'
+import { useFormalNeed, lineClass, formalAllocStore, FORMAL, LINES, TRANSPORT, quoteTotals, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
 
 type Props = Partial<typeof args>
 
@@ -26,6 +29,7 @@ export default function R18ContractBuilder(props: Props) {
   const re = ctx.role !== 'rm'
   const [depositOn, setDepositOn] = useState(false)
   const deposit = depositMode === 'mandatory' || (depositMode === 'optional' && depositOn)
+  const depIn = usePayState(FORMAL.contract).depositIn
   const [signErr, setSignErr] = useState(false)
   const [signatory, setSignatory] = useState(FORMAL.contact)
   const [unit, setUnit] = useState<Record<string, string>>({ L1: 'JCB-031', L2: 'EXT-R' })
@@ -43,7 +47,16 @@ export default function R18ContractBuilder(props: Props) {
   const create = () => {
     if (!signatory.trim()) { setSignErr(true); ctx.toast('Add the customer’s authorised signatory — your other entries are kept.', 'warn'); return }
     ctx.setFlag('formalStage', 'contract')
-    ctx.toast(`${FORMAL.contract} created from ${FORMAL.quote}. Assign the vehicles and operators next.`)
+    const months = Math.max(...LINES.map(l => l.months), 1)
+    const monthly = (m: number) => Math.round(LINES.filter(l => l.months > m).reduce((a, l) => a + l.rate, 0) * (1 - ctx.flags.formalDiscount / 100) * 1000) / 1000
+    registerBilling({
+      ref: FORMAL.contract, kind: 'Formal contract', customer: FORMAL.customer, summary: `${LINES.length} machine${LINES.length === 1 ? '' : 's'} · ${FORMAL.from} to ${FORMAL.to}`, start: FORMAL.from,
+      basis: `Monthly, in advance · ${ctx.flags.formalDiscount}% discount`, estimate: t.rental - t.disc,
+      upfront: TRANSPORT ? [['Transport and mobilization', TRANSPORT]] : [], deposit: deposit ? 1000 : 0,
+      schedule: Array.from({ length: months }, (_, m) => [`Month ${m + 1}`, `Start of month ${m + 1}`, monthly(m)] as [string, string, number]),
+      creditLimit: FORMAL.creditLimit, creditUsed: FORMAL.creditUsed, by: 'Ahmed Al Balushi',
+    })
+    ctx.toast(`${FORMAL.contract} created from ${FORMAL.quote}. Finance has the billing plan. Assign the vehicles and operators next.`)
   }
   const allocate = () => {
     const e: string[] = []
@@ -180,9 +193,10 @@ export default function R18ContractBuilder(props: Props) {
                   <span className="grid h-11 w-11 place-items-center rounded-full bg-finance-tint text-finance"><CircleCheck className="h-6 w-6" /></span>
                   <h2 className="mt-3 text-[17px] font-semibold">{FORMAL.contract} is ready to dispatch</h2>
                   <p className="mt-1 text-[13px] text-muted">{LINES.map(l => unit[l.id]).join(' and ')} are reserved {FORMAL.from} – {FORMAL.to}. Billing starts on delivery, after the start meter and photos.</p>
-                  {deposit && <p className="mt-3 flex gap-2 rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Dispatch is blocked until Finance records the OMR 1,000.000 deposit.</p>}
+                  {deposit && !depIn && <p className="mt-3 flex gap-2 rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Dispatch is blocked until Finance records the OMR 1,000.000 deposit.</p>}
+                  <div className="mt-3"><PayStrip contract={FORMAL.contract} customer={FORMAL.customer} /></div>
                   <div className="mt-4 grid gap-2">
-                    <Button variant="primary" icon={<Truck className="h-4 w-4" />} onClick={() => { if (ctx.role !== 're') ctx.setRole('re'); ctx.navigate('R14', { focus: deposit ? 'blocked' : 'today' }) }}>Open dispatch</Button>
+                    {canOpen(ctx.role, 'R14') && <Button variant="primary" icon={<Truck className="h-4 w-4" />} onClick={() => ctx.navigate('R14', { focus: deposit && !depIn ? 'blocked' : 'today' })}>Open dispatch</Button>}
                     <Button icon={<ClipboardList className="h-4 w-4" />} onClick={() => ctx.navigate('R08')}>See it in {re ? 'Orders' : 'Contracts'}</Button>
                   </div>
                 </Card>

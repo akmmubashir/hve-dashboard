@@ -76,6 +76,7 @@ const P09Suppliers = lazy(() => import('../screens/purchase/suppliers.screen'))
 const ST06StockCount = lazy(() => import('../screens/purchase/stock-count.screen'))
 const F14Payroll = lazy(() => import('../screens/finance/payroll.screen'))
 const F15Expenses = lazy(() => import('../screens/finance/expense-claims.screen'))
+const F16PaymentsDue = lazy(() => import('../screens/finance/payments-due.screen'))
 const Login = lazy(() => import('../screens/auth/login.screen'))
 const Profile = lazy(() => import('../screens/auth/profile.screen'))
 
@@ -184,7 +185,7 @@ const OWNER: Record<ScreenKey, Role> = {
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
   OP01: 'op', OP02: 'op', OP03: 'op', MC01: 'mech', MC02: 'mech', MC03: 'mech', MC04: 'mech',
-  CU01: 're', G07: 'gm', W09: 'wm', P09: 'ps', ST06: 'ps', F14: 'fm', F15: 'fm',
+  CU01: 're', G07: 'gm', W09: 'wm', P09: 'ps', ST06: 'ps', F14: 'fm', F15: 'fm', F16: 'fm',
 }
 
 /** Who is signed in lasts until this tab is closed, so a reload keeps the same person. */
@@ -329,7 +330,7 @@ export default function AffaErp() {
     G02: <G02Companies />, G03: <G03Fleet />, G04: <FP01Focus />, G05: <G05Risks />,
     AD02: <AD02Users />, AD03: <AD03Rules />, AD04: <AD04Master />, AD06: <AD06Audit />, AD07: <AD07Migration />,
     OP01: <OP01OperatorHome />, OP02: <OP02OperatorTimesheets />, OP03: <OP03OperatorIssues />, MC01: <MC01MechanicHome />, MC02: <MC02MechanicWork />, MC03: <MC03MechanicParts />, MC04: <MC04MechanicHours />,
-    CU01: <CU01Profile360 />, G07: <G07Profitability />, W09: <W09FleetHealth />, P09: <P09Suppliers />, ST06: <ST06StockCount />, F14: <F14Payroll />, F15: <F15Expenses />,
+    CU01: <CU01Profile360 />, G07: <G07Profitability />, W09: <W09FleetHealth />, P09: <P09Suppliers />, ST06: <ST06StockCount />, F14: <F14Payroll />, F15: <F15Expenses />, F16: <F16PaymentsDue />,
   }
 
   const home = role ? SCREEN_ROUTES[ROLE_HOME[role]] : SCREEN_ROUTES.LOGIN

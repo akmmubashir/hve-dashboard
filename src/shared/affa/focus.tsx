@@ -17,6 +17,9 @@ import { TS } from './timesheetData'
 import { allPartRequests, stageOf } from './partFlow'
 import { repairableParts, useRepairs } from './outsideRepair'
 import { scrapDecidedStore, scrapMetaStore } from './scrapFlow'
+import { useBillingPlans, overCredit, rowInvoiceStore, advanceDue } from './billingPlan'
+import { omr } from './data'
+import { payState, paymentStore } from './payments'
 import { TASKS, NEW_DH_TASK, formalTask } from './rentalTasks'
 
 export type FocusKind = 'emergency' | 'approval' | 'action' | 'daily'
@@ -55,6 +58,8 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
   const repairs = useRepairs()
   const tsDone = useStore(tsStore)
   useStore(scrapDecidedStore); useStore(scrapMetaStore)
+  const plans = useBillingPlans(), planInv = useStore(rowInvoiceStore)
+  useStore(paymentStore)
   const tsApprover = useSettings().timesheetApprover
   const me = ROLE_LABEL[role].person
   const items: FocusItem[] = []
@@ -142,6 +147,15 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
 
   // Finance and Admin: items that live outside the shared stores.
   if (role === 'fm' || role === 'gm') add({ id: 'inv-0298', kind: 'action', title: 'INV-2027-0298 amendment is with the General Manager', sub: 'Customer invoice correction', to: 'F10', tone: undefined })
+  if (role === 'fm') {
+    plans.forEach(p => {
+      if (p.status === 'new') add({ id: `bp-${p.id}`, kind: 'action', title: `Set up billing: ${p.ref} · ${p.customer}`, sub: `${p.kind} · about ${omr(p.estimate)} ex VAT${p.upfront.length || p.deposit ? ' · money up front' : ''}`, tone: overCredit(p) ? 'red' : 'amber', chip: overCredit(p) ? 'Over credit' : undefined, to: 'F02' })
+      else if (p.terms === 'upfront' && payState(p.ref).received < advanceDue(p)) add({ id: `adv-${p.id}`, kind: 'action', title: `Collect the up-front payment: ${p.ref} · ${p.customer}`, sub: `${omr(advanceDue(p))} incl. VAT · dispatch waits for it`, tone: 'amber', to: 'F16' })
+      else if (p.billOn === 'return' && payState(p.ref).nextDue > 0 && planInv[p.id]?.[0]) add({ id: `ret-${p.id}`, kind: 'action', title: `Collect payment: ${p.ref} · ${p.customer}`, sub: `${omr(payState(p.ref).nextDue)} due. Post the invoice, then record the payment`, to: 'F16' })
+      else if (p.deposit > 0 && !payState(p.ref).depositIn) add({ id: `dep-${p.id}`, kind: 'action', title: `Record the deposit: ${p.ref} · ${p.customer}`, sub: `${omr(p.deposit)} refundable · dispatch waits for it`, tone: 'amber', to: 'F16' })
+      else if (!planInv[p.id]?.[0] && p.schedule.length) add({ id: `bpi-${p.id}`, kind: 'action', title: `Make the first invoice: ${p.schedule[0][0]} of ${p.ref}`, sub: `${p.customer} · ${omr(p.schedule[0][2])} · ${p.schedule[0][1]}`, to: 'F02' })
+    })
+  }
   if (role === 'fm') add({ id: 'payroll', kind: 'daily', title: 'Draft January payroll is ready to check', to: 'F14' })
   if (['wm', 'admin', 'gm'].includes(role)) add({ id: 'ins-ex024', kind: 'daily', title: 'EX-024 insurance expires 14 Feb', sub: 'Renew before the machine goes on its next hire', chip: '25 days', tone: 'amber', to: 'V01', opts: { focus: 'EX-024' } })
 

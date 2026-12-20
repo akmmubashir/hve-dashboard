@@ -7,6 +7,8 @@ import { useView, ViewBar, ViewToggle, RecordCards } from '../../../shared/affa/
 import { useAffa } from '../../../shared/affa/context'
 import { useSaved } from '../../../shared/affa/store'
 import { ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
+import { usePayState } from '../../../shared/affa/payments'
+import { useBillingPlans, advanceDue } from '../../../shared/affa/billingPlan'
 import { FORMAL, LINES, DEFAULT_ALLOC, formalAllocStore } from '../../../shared/affa/formalKit'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
 
@@ -21,9 +23,12 @@ export default function R14Dispatch(props: Props) {
   const [sel, setSel] = useState<Job | null>(null)
   const [view, setView] = useView('dispatch', 'cards')
   // Flow 8: CT-2027-0151 joins the board once its vehicles are allocated. A mandatory deposit blocks it until Finance records the receipt.
-  const formalJobs: Job[] = ctx.flags.formalStage === 'allocated' ? formalDispatch(ctx.flags.depositMandatory) : []
+  const depState = usePayState(FORMAL.contract)
+  const formalJobs: Job[] = ctx.flags.formalStage === 'allocated' ? formalDispatch(ctx.flags.depositMandatory && !depState.depositIn) : []
   // Flow 1: the direct hire confirmed in R16 waits here for its truck.
-  const dhJobs: Job[] = ctx.flags.directHireConfirmed ? [DH_JOB] : []
+  const dhPlan = useBillingPlans().find(p => p.ref === 'DH-0391'), dhPay = usePayState('DH-0391')
+  const dhWait = !!dhPlan && dhPlan.terms === 'upfront' && (dhPlan.status === 'new' || dhPay.received < advanceDue(dhPlan))
+  const dhJobs: Job[] = ctx.flags.directHireConfirmed ? [dhWait ? { ...DH_JOB, stage: 'blocked', block: 'DH-0391 is paid up front. Dispatch waits for the payment. Finance records it on the contract.', checks: [['Pre-dispatch check passed', true], ['Direct hire confirmed', true], ['Up-front payment not received', false]] } : DH_JOB] : []
   const rows = [...dhJobs, ...formalJobs, ...JOBS].map(j => (done.includes(j.id) ? { ...j, stage: 'transit' as const } : j))
   const shown = rows.filter(j => (filter === 'today' ? j.stage !== 'delivered' : j.stage === filter))
 
@@ -114,7 +119,7 @@ const JOBS: Job[] = [
 
 function formalDispatch(depositMandatory: boolean): Job[] {
   const checks: [string, boolean][] = [['Pre-dispatch check passed', true], ['Contract signed · LPO 4471', true], depositMandatory ? ['Deposit OMR 1,000.000 not received', false] : ['Deposit not required', true]]
-  const block = depositMandatory ? `${FORMAL.contract} needs its OMR 1,000.000 deposit before anything leaves the yard. Finance records the receipt; dispatch unlocks automatically.` : undefined
+  const block = depositMandatory ? `${FORMAL.contract} needs its OMR 1,000.000 deposit before anything leaves the yard. Finance records the payment on the contract; dispatch unlocks by itself.` : undefined
   const stage = depositMandatory ? 'blocked' as const : 'ready' as const
   return [
     ...LINES.map((l, i) => { const d = DEFAULT_ALLOC[l.id], al = formalAllocStore.get(); const opKey = al.op[l.id] ?? d?.op ?? '', op = al.opName[l.id] ?? d?.opName ?? '—'; const m = 6 * 60 + i * 30; return { id: `f${i + 1}`, asset: al.unit[l.id] ?? d?.unit ?? 'Assigned', order: FORMAL.contract, customer: FORMAL.customer, site: FORMAL.site, time: `${new Date(l.from).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, transport: i === 0 ? 'Low-bed LB-03 · Muscat → site' : `Low-bed LB-0${(i % 3) + 1}`, op, opKey, stage, checks, block } }),
