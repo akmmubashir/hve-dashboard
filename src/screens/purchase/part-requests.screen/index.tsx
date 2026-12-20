@@ -9,6 +9,8 @@ import { usePos } from '../../../shared/affa/purchase'
 import { availableOperators } from '../../../shared/affa/moveFlow'
 import { allPartRequests, approvePurchase, createPartPo, storeReceive, dispatchPart, PART_LABEL, PART_TONE, type PartStage } from '../../../shared/affa/partFlow'
 import { omr } from '../../../shared/affa/data'
+import { useStore } from '../../../shared/affa/store'
+import { scrapDecidedStore, scrapMetaStore } from '../../../shared/affa/scrapFlow'
 import { useRepairs, repairableParts, sendForRepair, receiveRepaired } from '../../../shared/affa/outsideRepair'
 
 type Props = Partial<typeof args>
@@ -31,6 +33,8 @@ const mine = (s: PartStage) => s === 'purReq' || s === 'purApproved' || s === 'p
 export default function P10PartRequests(props: Props) {
   const { state } = { ...args, ...props }
   const ctx = useAffa()
+  const store = ctx.role !== 'wm'
+  useStore(scrapDecidedStore); useStore(scrapMetaStore)
   const jobs = useMJobs()
   const reqs = allPartRequests(jobs)
   const repairs = useRepairs()
@@ -43,7 +47,7 @@ export default function P10PartRequests(props: Props) {
   const n = (f: F) => reqs.filter(r => (f === 'todo' ? mine(r.stage) : f === 'moving' ? r.stage === 'dispatched' || r.stage === 'collected' : r.stage === 'issued')).length
 
   return (
-    <Shell role="ps" active="partreq" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={ctx.role === 'wm' ? 'wm' : 'ps'} active="partreq" context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Part requests' }]} />} title="Part requests" sub="In stock: dispatch it and an operator brings it to the mechanic. Not in stock: approve the purchase, order it, receive it, then dispatch it." />
       <StateGate state={state} emptyTitle="No part requests" emptyText="Parts mechanics ask for appear here.">
         <div className="mb-4"><Segmented size="sm" value={filter} onChange={setFilter} options={[{ value: 'todo', label: `Needs the store ${n('todo')}` }, { value: 'moving', label: `With an operator ${n('moving')}` }, { value: 'done', label: `Received ${n('done')}` }, { value: 'all', label: 'All' }]} /></div>
@@ -64,10 +68,11 @@ export default function P10PartRequests(props: Props) {
                   {st.labels.map((l, i) => <li key={l} className={`rounded-full px-2.5 py-0.5 ${i < st.at ? 'bg-finance-tint text-finance-ink' : i === st.at ? 'bg-primary text-white' : 'bg-page text-muted'}`}>{i < st.at ? '✓ ' : ''}{l}</li>)}
                 </ol>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {r.stage === 'purReq' && <Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" />} onClick={() => ctx.toast(approvePurchase(r.job, r.id))}>Approve purchase</Button>}
-                  {r.stage === 'purApproved' && <Button size="sm" variant="primary" icon={<ShoppingCart className="h-3.5 w-3.5" />} onClick={() => setOrder(r)}>Create purchase order</Button>}
-                  {r.stage === 'po' && <Button size="sm" variant="primary" icon={<PackageCheck className="h-3.5 w-3.5" />} onClick={() => ctx.toast(storeReceive(r.job, r.id))}>Store received it</Button>}
-                  {r.stage === 'toStore' && <Button size="sm" variant="primary" icon={<Truck className="h-3.5 w-3.5" />} onClick={() => setDispatch(r)}>Dispatch · assign an operator</Button>}
+                  {!store && mine(r.stage) && <p className="text-[12px] text-muted">With the store. The Purchase / Store Manager handles it.</p>}
+                  {store && r.stage === 'purReq' && <Button size="sm" variant="primary" icon={<Check className="h-3.5 w-3.5" />} onClick={() => ctx.toast(approvePurchase(r.job, r.id))}>Approve purchase</Button>}
+                  {store && r.stage === 'purApproved' && <Button size="sm" variant="primary" icon={<ShoppingCart className="h-3.5 w-3.5" />} onClick={() => setOrder(r)}>Create purchase order</Button>}
+                  {store && r.stage === 'po' && <Button size="sm" variant="primary" icon={<PackageCheck className="h-3.5 w-3.5" />} onClick={() => ctx.toast(storeReceive(r.job, r.id))}>Store received it</Button>}
+                  {store && r.stage === 'toStore' && <Button size="sm" variant="primary" icon={<Truck className="h-3.5 w-3.5" />} onClick={() => setDispatch(r)}>Dispatch · assign an operator</Button>}
                   {(r.stage === 'dispatched' || r.stage === 'collected') && <span className="text-[12px] text-muted">{r.stage === 'dispatched' ? `Waiting for ${r.collector} to collect it.` : `${r.collector} has it. Waiting for the mechanic to confirm.`}</span>}
                 </div>
               </Card>
@@ -89,7 +94,8 @@ export default function P10PartRequests(props: Props) {
                   </div>
                   <Pill tone={!r ? 'amber' : r.status === 'back' ? 'green' : 'blue'}>{!r ? 'To send for repair' : r.status === 'approval' ? 'Waiting for the GM' : r.status === 'out' ? 'At the machine shop' : 'Back · in the request list'}</Pill>
                   {!r && <Button size="sm" variant="primary" icon={<Truck className="h-3.5 w-3.5" />} onClick={() => setSendRep(p)}>Send for outside repair</Button>}
-                  {r?.status === 'out' && <Button size="sm" variant="primary" icon={<PackageCheck className="h-3.5 w-3.5" />} onClick={() => ctx.toast(receiveRepaired(p.id))}>Received back, repaired</Button>}
+                  {r?.status === 'out' && <Button size="sm" variant="primary" icon={<PackageCheck className="h-3.5 w-3.5" />} onClick={() => ctx.toast(receiveRepaired(p.id, ctx.role))}>Received back, repaired</Button>}
+                  {p.desc && <p className="basis-full text-[12px] text-muted">Mechanic: {p.desc}</p>}
                 </li>
               )
             })}

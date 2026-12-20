@@ -80,6 +80,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'health', en: 'Fleet health', ar: 'صحة الأسطول', Icon: Activity, to: 'W09' },
     { key: 'pm', en: 'Preventive maintenance', ar: 'الصيانة الوقائية', Icon: CalendarClock, to: 'W10', badge: 5 },
     { key: 'parts', en: 'Spare parts', ar: 'قطع الغيار', Icon: Cog, to: 'ST01' },
+    { key: 'partreq', en: 'Part requests', ar: 'طلبات القطع', Icon: PackagePlus, to: 'P10' },
     { key: 'scrap', en: 'Scrap', ar: 'الخردة', Icon: Recycle, to: 'S02' },
     { key: 'expenses', en: 'Expense claims', ar: 'مطالبات المصروفات', Icon: HandCoins, to: 'F15' },
   ],

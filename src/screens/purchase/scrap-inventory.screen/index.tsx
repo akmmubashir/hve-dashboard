@@ -5,10 +5,12 @@ import { Card, Pill, StateGate, Button, Breadcrumbs, Thumb } from '../../../shar
 import { SearchBox, Drawer } from '../../../shared/affa/rentalKit'
 import { FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
-import { useSaved } from '../../../shared/affa/store'
+import { useStore } from '../../../shared/affa/store'
+import { scrapDecidedStore, scrapSoldStore, scrapMetaStore } from '../../../shared/affa/scrapFlow'
 import { omr, IMG } from '../../../shared/affa/data'
 import { useMJobs, updateJob } from '../../../shared/affa/mechanicJob'
 import { useRepairs } from '../../../shared/affa/outsideRepair'
+import { partsStore } from '../../../shared/affa/parts'
 import { raise, useApprovals, linked } from '../../../shared/affa/approvals'
 import { asker } from '../../../shared/affa/context'
 import { Modal, Field, inputCls } from '../../../shared/affa/ui'
@@ -39,21 +41,22 @@ export default function S02Scrap(props: Props) {
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
   const [q, setQ] = useState('')
   const [sel, setSel] = useState<string | null>(null)
-  const [decided, setDecided] = useSaved<Record<string, Cls>>('scrapDecided', {})
+  const decided = useStore(scrapDecidedStore)
+  const metaAll = useStore(scrapMetaStore)
   const [owner, setOwner] = useState<'none' | 'asked' | 'return' | 'replace'>('none')
   const mjobs = useMJobs()
   const reqs = useApprovals()
-  const [sold, setSold] = useSaved<Record<string, { buyer: string; amt: number }>>('scrapSold', {})
+  const sold = useStore(scrapSoldStore)
   const [sale, setSale] = useState<Item | null>(null)
   const repairs = useRepairs()
 
   // What mechanics registered on their jobs joins the yard list. Their condition is a suggestion until the store decides.
-  const live: Item[] = mjobs.flatMap(j => j.removed.map(r => ({ id: r.id, c: r.part, img: '', asset: j.asset, job: j.id, q: `1 item · ${r.kg} kg`, cls: '', suggest: r.cond, cust: 'Yard B · Sohar', est: 0, sold: null, st: 'inspect' as const, live: true,
+  const live: Item[] = mjobs.flatMap(j => j.removed.map(r => ({ id: r.id, c: r.part, img: '', asset: j.asset, job: j.id, q: `1 item · ${r.kg} kg`, cls: '', suggest: r.cond, desc: `${j.work}. ${j.inspection}`, cust: 'Yard B · Sohar', est: 0, sold: null, st: 'inspect' as const, live: true,
     trail: [`Removed by the mechanic on ${j.id}`, `Mechanic suggested ${r.cond}`] })))
   const rows: Item[] = [...live, ...ITEMS].map(i => {
-    const c = decided[i.id]
+    const c = decided[i.id] ?? (i.st === 'sale' ? 'Scrap' as Cls : undefined)
     const rep = repairs[i.id]
-    const extra = [...(c ? [`Decided ${c} · ${ctx.role === 'ps' ? 'Maryam Al Zadjali' : 'Rajesh Kumar'}`] : []), ...(rep ? [`Outside repair ${rep.no} · ${rep.sup} · ${rep.status === 'approval' ? 'waiting for the GM' : rep.status === 'back' ? 'back, repaired' : `back ${rep.due}`}`] : []), ...(i.hired && owner !== 'none' ? [OWNER_STEP[owner]] : [])]
+    const extra = [...(c && decided[i.id] ? [`Decided ${c} · ${metaAll[i.id]?.by ?? (ctx.role === 'ps' ? 'Maryam Al Zadjali' : 'Rajesh Kumar')}`] : []), ...(rep ? [`Outside repair ${rep.no} · ${rep.sup} · ${rep.status === 'approval' ? 'waiting for the GM' : rep.status === 'back' ? 'back, repaired' : `back ${rep.due}`}`] : []), ...(i.hired && owner !== 'none' ? [OWNER_STEP[owner]] : [])]
     const base = { ...i, trail: [...i.trail, ...extra] }
     if (i.hired && (owner === 'return' || owner === 'replace')) return { ...base, st: 'reuse' as const, cls: owner === 'return' ? 'Returned to owner' : 'Owner replacing' }
     if (!c) return base
@@ -62,20 +65,22 @@ export default function S02Scrap(props: Props) {
     if (sd) return { ...base, st: 'sold' as const, cls: c, est, sold: sd.amt, cust: `Buyer · ${sd.buyer}`, trail: [...base.trail, `GM disposal OK · ${ap?.trail.at(-1)?.split(' ')[0] ?? 'GM'}`, `Sold to ${sd.buyer} · ${omr(sd.amt)}`] }
     if (ap?.status === 'rejected') return { ...base, st: 'inspect' as const, cls: '', est, trail: [...base.trail, 'GM did not approve disposal. Decide again.'] }
     if (ap?.status === 'approved') return { ...base, st: 'sale' as const, cls: c, est, ready: true, trail: [...base.trail, 'GM disposal OK. Ready to sell.'] }
-    return { ...base, st: 'sale' as const, cls: c, est, trail: [...base.trail, ap ? 'Waiting for GM disposal OK' : 'Queued for GM disposal OK'] }
+    return { ...base, st: 'sale' as const, cls: c, est, trail: [...base.trail, ap ? 'Waiting for GM disposal OK' : 'Not sent to the GM yet'] }
   })
   const shown = rows.filter(i => (filter === 'all' || i.st === filter) && (!q || (i.id + i.c + i.asset + i.job).toLowerCase().includes(q.toLowerCase())))
   const inStage = (f: F) => rows.filter(i => f === 'all' || i.st === f)
   const kg = (f: F) => Math.round(inStage(f).reduce((a, i) => a + kgOf(i.q), 0))
   const d = rows.find(i => i.id === sel)
   const decide = (i: Item, c: Cls) => {
-    setDecided(x => ({ ...x, [i.id]: c }))
+    scrapDecidedStore.set(x => ({ ...x, [i.id]: c }))
+    scrapMetaStore.set(x => ({ ...x, [i.id]: { id: i.id, part: i.c, kg: kgOf(i.q), asset: i.asset, job: i.job, by: ctx.role === 'wm' ? 'Rajesh Kumar' : 'Maryam Al Zadjali', desc: i.desc ?? '' } }))
+    if (c === 'Reusable') partsStore.set(list => list.some(p => p.no === `USED-${i.id}`) ? list : [...list, { no: `USED-${i.id}`, name: `${i.c} (used)`, bin: 'Used parts', qty: 1, res: 0, cost: 0, mct: 0, dqm: 0, isNew: true }])
     if (i.live) updateJob(i.job, j => ({ ...j, removed: j.removed.map(r => (r.id === i.id ? { ...r, cond: c } : r)) }))
     if (c === 'Scrap' && !linked(reqs, `scrap:${i.id}`)) {
       const est = Math.round(kgOf(i.q) * RATE * 1000) / 1000
       raise({ ...asker(ctx.role), type: 'Scrap disposal', title: `${i.id} · ${i.c} · ${i.q}`, approver: 'gm', amount: est, amountLabel: omr(est), route: 'Every scrap disposal needs the GM.', reason: `${i.c} from ${i.asset} (${i.job}), classified Scrap.`, evidence: i.job, to: 'S02', focus: i.id, link: `scrap:${i.id}`, approved: `${i.id} approved for sale. The store can record the sale.`, rejected: `${i.id} not approved for disposal. It goes back to inspection.` })
     }
-    ctx.toast(c === 'Scrap' ? `${i.id} classified Scrap. Sent to the GM for disposal approval.` : c === 'Reusable' ? `${i.id} ${i.c.toLowerCase()} is back in stock as Used.` : `${i.id} is Repairable. Send it from Part requests: we have no lathe, so it goes to an outside shop.`)
+    ctx.toast(c === 'Scrap' ? `${i.id} classified Scrap. Sent to the GM for disposal approval.` : c === 'Reusable' ? `${i.id} ${i.c.toLowerCase()} is in stock as a used part (bin: Used parts). A mechanic can request it.` : `${i.id} is Repairable. Send it from Part requests: we have no lathe, so it goes to an outside shop.`)
   }
 
   return (
@@ -134,6 +139,7 @@ export default function S02Scrap(props: Props) {
           <div>
             {d.img && <img src={d.img} alt={d.c} className="mb-4 aspect-[4/3] w-full rounded-[12px] object-cover" />}
             <div className="flex flex-wrap items-center gap-2"><Pill tone={STATE_PILL[d.st].tone}>{STATE_PILL[d.st].label}</Pill>{d.cls && <Pill tone={d.cls === 'Scrap' ? 'red' : d.cls === 'Repairable' ? 'amber' : 'green'}>{d.cls}</Pill>}<span className="tabular text-[13px] text-muted">{d.q}</span></div>
+            {d.desc && <div className="mt-4 rounded-[12px] bg-page p-3 text-[13px]"><p className="text-[12px] font-semibold text-muted">Mechanic's description</p><p className="mt-1">{d.desc}</p>{d.suggest && <p className="mt-1 text-muted">Mechanic suggested: {d.suggest}</p>}</div>}
             <ol className="mt-4 space-y-2 border-s-2 border-workshop/30 ps-4 text-[13px]">{d.trail.map(t => <li key={t}>{t}</li>)}</ol>
             <dl className="mt-4 space-y-1.5 text-[13px]">
               {[['Custody', d.cust], ['Estimated recovery', d.est ? omr(d.est) : '—'], ['Actual', d.sold !== null ? omr(d.sold) : '—']].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}
@@ -161,12 +167,13 @@ export default function S02Scrap(props: Props) {
                 <Button variant="primary" onClick={() => { setOwner('replace'); ctx.toast('Gulf Plant Rentals sends a replacement CAT 320 on 23 Jan. Same PO, same rate; the contracts using EX-031 get the new unit.') }}>Send replacement</Button>
               </div>
             </>}
-            {d.st === 'sale' && !d.ready && <p className="mt-4 rounded-[12px] bg-page p-3 text-[13px] text-muted">Waiting for the GM to approve the disposal. It shows in his Focus Point.</p>}
+            {d.st === 'sale' && !d.ready && !linked(reqs, `scrap:${d.id}`) && <Button variant="primary" className="mt-4 w-full" onClick={() => decide(d, 'Scrap')}>Send to the GM for disposal approval</Button>}
+            {d.st === 'sale' && !d.ready && !!linked(reqs, `scrap:${d.id}`) && <p className="mt-4 rounded-[12px] bg-page p-3 text-[13px] text-muted">Waiting for the GM to approve the disposal. It shows in his Focus Point.</p>}
             {d.st === 'sale' && d.ready && <Button variant="primary" className="mt-4 w-full" icon={<HandCoins className="h-4 w-4" />} onClick={() => setSale(d)}>Record the sale</Button>}
           </div>
         )}
       </Drawer>
-      {sale && <SaleModal i={sale} onClose={() => setSale(null)} onDone={(buyer, amt) => { setSold(x => ({ ...x, [sale.id]: { buyer, amt } })); logAct({ kind: 'job', tone: 'green', asset: sale.asset, ref: sale.job, text: `${sale.c} from ${sale.asset} sold as scrap to ${buyer} for ${omr(amt)} (${sale.id}).`, people: ['Rajesh Kumar', 'Maryam Al Zadjali'], actor: 'Maryam Al Zadjali' }); setSale(null); setSel(null); ctx.toast(`${sale.id} sold to ${buyer} for ${omr(amt)}. The recovery is posted to the books.`) }} />}
+      {sale && <SaleModal i={sale} onClose={() => setSale(null)} onDone={(buyer, amt) => { scrapSoldStore.set(x => ({ ...x, [sale.id]: { buyer, amt } })); logAct({ kind: 'job', tone: 'green', asset: sale.asset, ref: sale.job, text: `${sale.c} from ${sale.asset} sold as scrap to ${buyer} for ${omr(amt)} (${sale.id}).`, people: ['Rajesh Kumar', 'Maryam Al Zadjali'], actor: 'Maryam Al Zadjali' }); setSale(null); setSel(null); ctx.toast(`${sale.id} sold to ${buyer} for ${omr(amt)}. The recovery is posted to the books.`) }} />}
     </Shell>
   )
 }
@@ -195,7 +202,7 @@ export const argTypes = {
   filter: { control: 'select', options: ['all', 'inspect', 'sale', 'sold', 'reuse'] },
 }
 
-type Item = { ready?: boolean; live?: boolean; suggest?: string; hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
+type Item = { desc?: string; ready?: boolean; live?: boolean; suggest?: string; hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
 
 const ITEMS: Item[] = [
   { id: 'SCP-00084', c: 'Hydraulic pump', img: IMG.pump, asset: 'EX-024', job: 'JOB-0092', q: '1 item · 38 kg', cls: 'Scrap', cust: 'Buyer · Sohar Metals', est: 35, sold: 30, st: 'sold', trail: ['Removed by Anil · 19 Jan', 'Weighed 38 kg · Yard B', 'Classified Scrap · Rajesh Kumar', 'GM disposal OK · Nasser Al Said', 'Sold OMR 30.000 · receipt RC-0411'] },

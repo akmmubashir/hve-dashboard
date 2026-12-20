@@ -16,6 +16,7 @@ import { tsStore } from './rentalStores'
 import { TS } from './timesheetData'
 import { allPartRequests, stageOf } from './partFlow'
 import { repairableParts, useRepairs } from './outsideRepair'
+import { scrapDecidedStore, scrapMetaStore } from './scrapFlow'
 import { TASKS, NEW_DH_TASK, formalTask } from './rentalTasks'
 
 export type FocusKind = 'emergency' | 'approval' | 'action' | 'daily'
@@ -53,6 +54,7 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
   const opAlerts = useOpAlerts()
   const repairs = useRepairs()
   const tsDone = useStore(tsStore)
+  useStore(scrapDecidedStore); useStore(scrapMetaStore)
   const tsApprover = useSettings().timesheetApprover
   const me = ROLE_LABEL[role].person
   const items: FocusItem[] = []
@@ -111,6 +113,13 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
   if (role === 're' && tsApprover !== 're') {
     const toCheck = TS.filter(t => t.status === 'pending' && !tsDone[t.id] && !(t.id === 'TS-0084' && ctx.flags.timesheetApproved))
     if (toCheck.length) add({ id: 'ts-check', kind: 'action', weight: toCheck.length, title: `${n(toCheck.length, 'timesheet')} to check and forward`, sub: 'Then the Rental Manager approves', tone: 'amber', to: 'R12', opts: { focus: 'pending' } })
+  }
+
+  // Workshop Manager and store decide what each removed part becomes, from the mechanic's description.
+  if (role === 'ps' || role === 'wm') {
+    const dec = scrapDecidedStore.get()
+    const todo = [...mjobs.flatMap(j => j.removed.map(r => ({ id: r.id, part: r.part, asset: j.asset, job: j.id, sug: r.cond }))), ...['SCP-00085', 'SCP-00086'].map(id => ({ id, part: id === 'SCP-00085' ? 'Boom hose' : 'Hydraulic hose (burst)', asset: id === 'SCP-00085' ? 'EX-024' : 'JCB-031', job: id === 'SCP-00085' ? 'JOB-0092' : 'JOB-0093', sug: '' }))].filter(p => !dec[p.id])
+    todo.forEach(p => add({ id: `sc-${p.id}`, kind: 'action', title: `Decide: scrap, reusable or repairable? ${p.part} from ${p.asset}`, sub: `${p.id} · ${p.job}${p.sug ? ` · mechanic suggests ${p.sug}` : ''}`, tone: 'amber', to: 'S02', opts: { tab: 'inspect' } }))
   }
 
   // Purchase & stores
