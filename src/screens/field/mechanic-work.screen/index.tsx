@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Play, Pause, CircleCheck, Circle, PackagePlus, Recycle, Camera, ShieldAlert, MapPin, Plus, Check, X, Info, Phone, Lock, TriangleAlert, Timer } from 'lucide-react'
-import { Shell, PageHeader } from '../../../shared/affa/Shell'
+import { Shell } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Modal, Field, inputCls, Segmented, StateGate, Breadcrumbs, Bar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
@@ -9,6 +9,8 @@ import { peopleStore } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
 import { useMJobs, updateJob, failTest, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
 import { Select } from '../../../components/ui/select'
+import { vehicleStore } from '../../../shared/affa/registry'
+import { FlowSteps } from '../../../shared/affa/fieldKit'
 
 type Props = Partial<typeof args>
 const STEPS = ['Assigned', 'Accepted', 'Working', 'Done', 'Operator QC', 'Closed']
@@ -38,7 +40,8 @@ export default function MC02MechanicWork(props: Props) {
   if (!st.ownWorkshop) {
     return (
       <Shell role="mech" active="home" context="AFFA Heavy Equipment · Sohar">
-        <PageHeader title="Mechanic jobs are off" sub="Policy settings → Workshop is set to Outside repair only" />
+        <h1 className="mb-1 text-[24px] font-semibold tracking-tight">Mechanic jobs are off</h1>
+        <p className="mb-6 text-[14px] text-muted">Policy settings → Workshop is set to Outside repair only</p>
         <Card><p className="flex gap-2 text-[14px]"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted" />This company sends repairs to outside workshops, so there are no mechanic job cards. The Workshop Manager records the outside workshop’s progress on each job card.</p></Card>
       </Shell>
     )
@@ -46,31 +49,33 @@ export default function MC02MechanicWork(props: Props) {
 
   return (
     <Shell role="mech" active="home" context="AFFA Heavy Equipment · Sohar">
-      <PageHeader
-        crumbs={<Breadcrumbs items={[{ label: 'My jobs', onClick: () => ctx.navigate('MC01') }, { label: j.id }]} />}
-        title={<span className="flex flex-wrap items-center gap-3">{j.id} · {j.asset} {j.work}<Pill tone={STAGE_TONE[j.stage]}>{STAGE_LABEL[j.stage]}</Pill><Pill tone={j.p === 'P1' ? 'red' : j.p === 'P2' ? 'amber' : 'grey'}>{j.p}</Pill></span>}
-        sub={<span className="flex flex-wrap items-center gap-x-3"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{j.site}</span><span>{j.model}</span></span>}
-        actions={<Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: j.id, name: 'Rajesh Kumar', phone: peopleStore.get().find(p => p.key === 'rajesh')?.phone, about: `${j.id} · Workshop Manager` })}>Call manager</Button>}
-      />
-
-      {/* Stage bar */}
-      <div className="mb-6 flex gap-1.5 overflow-x-auto">
-        {STEPS.map((s, i) => {
-          const at = stepOf(j.stage)
-          return <div key={s} className={`min-w-[96px] flex-1 rounded-[10px] px-3 py-2 text-[12px] font-medium ${i < at ? 'bg-finance-tint text-finance-ink' : i === at ? 'bg-primary text-white' : 'bg-page text-muted'}`}>{i < at && <Check className="me-1 inline h-3.5 w-3.5" />}{s}</div>
-        })}
-      </div>
+      <Breadcrumbs items={[{ label: 'My jobs', onClick: () => ctx.navigate('MC01') }, { label: j.id }]} />
+      <section className="relative mb-6 mt-3 overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#064E3B,#047857_65%,#059669)] text-white shadow-[0_18px_40px_-24px_rgba(4,120,87,.9)]">
+        <div className="grid sm:grid-cols-[200px_minmax(0,1fr)]">
+          <img src={vehicleStore.get().find(v => v.id === j.asset)?.img ?? (j.asset === 'EX-024' ? IMG.excavator : IMG.forklift)} alt={j.asset} className="h-40 w-full object-cover sm:h-full" />
+          <div className="p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold">{j.id}</span>
+              <Pill tone={STAGE_TONE[j.stage]}>{STAGE_LABEL[j.stage]}</Pill>
+              <Pill tone={j.p === 'P1' ? 'red' : j.p === 'P2' ? 'amber' : 'grey'}>{j.p}</Pill>
+            </div>
+            <h1 className="mt-2 text-[26px] font-semibold leading-8 tracking-tight">{j.asset} · {j.work}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-white/80"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{j.site}</span><span>{j.model}</span></p>
+            <div className="mt-4 flex flex-wrap items-center gap-2 [&_button]:border-white/25 [&_button]:bg-white/15 [&_button]:text-white [&_button:hover]:bg-white/25 [&_button[data-variant=primary]]:border-transparent [&_button[data-variant=primary]]:bg-white [&_button[data-variant=primary]]:text-[#065F46] [&_button[data-variant=primary]:hover]:bg-white/90">
+              {j.stage === 'assigned' && <><Button variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => { up(x => ({ ...x, stage: 'accepted' })); ctx.toast(`${j.id} accepted — Rajesh sees it in Assigned.`) }}>Accept job</Button><Button icon={<X className="h-4 w-4" />} onClick={() => setModal('decline')}>Can’t take it</Button></>}
+              {(j.stage === 'accepted' || j.stage === 'qcFailed') && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working' }))}>Start work</Button>}
+              {j.stage === 'paused' && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working', pauseReason: undefined }))}>Resume</Button>}
+              {working && <Button icon={<Pause className="h-4 w-4" />} onClick={() => setModal('pause')}>Pause</Button>}
+              <Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: j.id, name: 'Rajesh Kumar', phone: peopleStore.get().find(p => p.key === 'rajesh')?.phone, about: `${j.id} · Workshop Manager` })}>Call manager</Button>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-white/15 bg-black/10 px-4 py-4 sm:px-6 [&_li>span:last-child]:text-white/80 [&_li_.font-semibold]:text-white">
+          <FlowSteps steps={STEPS.map((label, i) => ({ label, done: j.stage === 'closed' || i < stepOf(j.stage) }))} />
+        </div>
+      </section>
 
       <StateGate state={state}>
-        {j.stage === 'assigned' && (
-          <Card className="mb-6 border-primary-line">
-            <CardHeader title="New job from Rajesh Kumar" sub="Accept to start, or return it with a reason" />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => { up(x => ({ ...x, stage: 'accepted' })); ctx.toast(`${j.id} accepted — Rajesh sees it in Assigned.`) }}>Accept job</Button>
-              <Button icon={<X className="h-4 w-4" />} onClick={() => setModal('decline')}>Can’t take it</Button>
-            </div>
-          </Card>
-        )}
         {j.stage === 'qcFailed' && (
           <p className="mb-6 flex gap-2 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[14px] text-alert-ink"><ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" /><span><b>Operator QC failed:</b> {j.qcNote}. The job is back with you — fix it and complete again.</span></p>
         )}
@@ -135,12 +140,7 @@ export default function MC02MechanicWork(props: Props) {
               <CardHeader title="Time on job" sub="Labour is timed, not typed" />
               <p className="tabular text-[30px] font-semibold leading-9">{fmtH(j.minutes)}</p>
               <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted"><Timer className="h-3.5 w-3.5" />{working ? 'Running since 10:12' : j.stage === 'paused' ? `Paused · ${j.pauseReason}` : 'Not running'}</p>
-              <div className="mt-4 grid gap-2">
-                {(j.stage === 'accepted' || j.stage === 'qcFailed') && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working' }))}>Start work</Button>}
-                {j.stage === 'paused' && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working', pauseReason: undefined }))}>Resume</Button>}
-                {working && <Button icon={<Pause className="h-4 w-4" />} onClick={() => setModal('pause')}>Pause</Button>}
-                {working && <Button icon={<Plus className="h-4 w-4" />} onClick={() => { up(x => ({ ...x, minutes: x.minutes + 60 })); ctx.toast('+1 h logged (prototype fast-forward).', 'info') }}>Fast-forward 1 h</Button>}
-              </div>
+              {working && <div className="mt-4"><Button className="w-full" icon={<Plus className="h-4 w-4" />} onClick={() => { up(x => ({ ...x, minutes: x.minutes + 60 })); ctx.toast('+1 h logged (prototype fast-forward).', 'info') }}>Fast-forward 1 h</Button></div>}
             </Card>
 
             <Card>

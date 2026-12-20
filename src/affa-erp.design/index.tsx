@@ -60,6 +60,8 @@ const AD04Master = lazy(() => import('../screens/admin/master-data-rates.screen'
 const AD06Audit = lazy(() => import('../screens/admin/audit.screen'))
 const AD07Migration = lazy(() => import('../screens/admin/migration-status.screen'))
 const OP01OperatorHome = lazy(() => import('../screens/field/operator-home.screen'))
+const OP02OperatorTimesheets = lazy(() => import('../screens/field/operator-timesheets.screen'))
+const OP03OperatorIssues = lazy(() => import('../screens/field/operator-issues.screen'))
 const MC01MechanicHome = lazy(() => import('../screens/field/mechanic-home.screen'))
 const MC02MechanicWork = lazy(() => import('../screens/field/mechanic-work.screen'))
 const CU01Profile360 = lazy(() => import('../screens/shared/profile-360.screen'))
@@ -143,6 +145,8 @@ const ALL_SCREENS = [
   () => import('../screens/admin/audit.screen'),
   () => import('../screens/admin/migration-status.screen'),
   () => import('../screens/field/operator-home.screen'),
+  () => import('../screens/field/operator-timesheets.screen'),
+  () => import('../screens/field/operator-issues.screen'),
   () => import('../screens/field/mechanic-home.screen'),
   () => import('../screens/field/mechanic-work.screen'),
   () => import('../screens/shared/profile-360.screen'),
@@ -169,7 +173,7 @@ const OWNER: Record<ScreenKey, Role> = {
   W05: 'wm', W08: 'wm', W10: 'wm', P02: 'ps', P04: 'ps', P06: 'ps', P08: 'ps', ST01: 'ps', ST05: 'ps', S02: 'ps',
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
-  OP01: 'op', MC01: 'mech', MC02: 'mech',
+  OP01: 'op', OP02: 'op', OP03: 'op', MC01: 'mech', MC02: 'mech',
   CU01: 're', G07: 'gm', W09: 'wm', P09: 'ps', ST06: 'ps', F14: 'fm', F15: 'fm',
 }
 
@@ -308,7 +312,7 @@ export default function AffaErp() {
     F13: <F13Close />,
     G02: <G02Companies />, G03: <G03Fleet />, G04: <G04Approvals />, G05: <G05Risks />,
     AD02: <AD02Users />, AD03: <AD03Rules />, AD04: <AD04Master />, AD06: <AD06Audit />, AD07: <AD07Migration />,
-    OP01: <OP01OperatorHome />, MC01: <MC01MechanicHome />, MC02: <MC02MechanicWork />,
+    OP01: <OP01OperatorHome />, OP02: <OP02OperatorTimesheets />, OP03: <OP03OperatorIssues />, MC01: <MC01MechanicHome />, MC02: <MC02MechanicWork />,
     CU01: <CU01Profile360 />, G07: <G07Profitability />, W09: <W09FleetHealth />, P09: <P09Suppliers />, ST06: <ST06StockCount />, F14: <F14Payroll />, F15: <F15Expenses />,
   }
 

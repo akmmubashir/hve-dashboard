@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { tsStore } from '../../../shared/affa/rentalStores'
 import {
   Truck, CircleCheck, FileText, Zap, Clock3, Receipt, Plus, Scale, CalendarClock, Undo2, TriangleAlert,
   Check, MessageSquareWarning, Forward, Lock, Camera, PenLine, Filter, ArrowUpDown, Search, Sparkles, Phone,
@@ -202,7 +203,7 @@ function TimesheetPanel({ which, onClose }: { which: null | 'TS-0084' | 'TS-0091
           <Button onClick={() => { onClose(); ctx.toast('TS-0084 delegated to Ahmed Al Balushi.', 'info') }} icon={<Forward className="h-4 w-4" />}>Delegate</Button>
           <Button variant="danger" onClick={() => { onClose(); ctx.toast('TS-0084 returned to Sunil Thomas with your reason.', 'warn') }}>Reject</Button>
           <Button onClick={() => { onClose(); ctx.toast('Correction requested — Sunil sees it in Pending submissions.', 'info') }}>Request correction</Button>
-          <Button variant="primary" icon={<Lock className="h-4 w-4" />} onClick={() => { ctx.setFlag('timesheetApproved', true); onClose(); ctx.toast('TS-0084 approved and locked. 9.5 h sent to the Finance billing queue.') }}>Approve · lock & send 9.5 h to billing</Button>
+          <Button variant="primary" icon={<Lock className="h-4 w-4" />} onClick={() => { ctx.setFlag('timesheetApproved', true); tsStore.set(x => ({ ...x, 'TS-0084': 'approved' })); onClose(); ctx.toast('TS-0084 approved and locked. 9.5 h sent to the Finance billing queue.') }}>Approve · lock & send 9.5 h to billing</Button>
         </>
       )}
     >

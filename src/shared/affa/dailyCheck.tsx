@@ -6,7 +6,7 @@ import { createStore, useStore } from './store'
 export const CHECKS = ['Fuel level', 'Engine oil and coolant', 'Hydraulic hoses — no leaks', 'Tyres or tracks', 'Lights, horn and mirrors', 'Seat belt and fire extinguisher', 'Brakes and steering']
 type State = { day: string; asset: string; marks: Record<string, 'ok' | 'bad'>; sent: boolean }
 export const checkStore = createStore<State>({ day: '', asset: '', marks: {}, sent: false }, 'dailyCheck')
-const TODAY = '2027-01-20'
+export const TODAY = '2027-01-20'
 
 export function DailyCheck({ asset, mobile, onReport, onSent }: { asset: string; mobile?: boolean; onReport: () => void; onSent?: (bad: number) => void }) {
   const st = useStore(checkStore)
@@ -19,7 +19,7 @@ export function DailyCheck({ asset, mobile, onReport, onSent }: { asset: string;
     return (
       <div className={`rounded-[22px] border p-5 ${bad ? 'border-workshop-line bg-workshop-tint' : 'border-finance-line bg-finance-tint'}`}>
         <p className="flex items-center gap-2 text-[16px] font-semibold">{bad ? <TriangleAlert className="h-5 w-5 text-workshop" /> : <CircleCheck className="h-5 w-5 text-finance" />}{bad ? `Check sent · ${bad} problem${bad > 1 ? 's' : ''} found` : 'Check sent · all fine'}</p>
-        <p className="mt-1 text-[13px] text-muted">{asset} · today 07:05. {bad ? 'The Workshop is told. Report the issue so a mechanic can look.' : 'Have a safe day.'}</p>
+        <p className="mt-1 text-[13px] text-muted">{asset} · today 07:05. {bad ? 'Report the issue so the Workshop can send a mechanic.' : 'Have a safe day.'}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {bad > 0 && <button onClick={onReport} className={`rounded-xl bg-alert px-4 font-semibold text-white ${big}`}>Report the issue</button>}
           <button onClick={() => set({ sent: false, marks: {} })} className={`rounded-xl border border-border bg-card px-4 font-medium ${big}`}>Check again</button>

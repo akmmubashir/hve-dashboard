@@ -70,7 +70,7 @@ const ROLE_EVENTS: Record<Role, Ev[]> = {
   op: [
     e('20', '06:30', 'Daily machine check — EX-024', 'workshop', 'OP01'), e('20', '07:00', 'Shift starts — Sohar Port Expansion', 'rental', 'OP01'),
     e('21', '06:30', 'Daily machine check', 'workshop', 'OP01'), e('24', '07:00', 'Move to Fahud Station 4', 'rental', 'OP01'),
-    e('25', '16:00', 'Timesheet sign-off', 'finance', 'OP01', { focus: 'timesheets' }),
+    e('25', '16:00', 'Timesheet sign-off', 'finance', 'OP02'),
   ],
   mech: [
     e('20', '08:00', 'JOB-0092 EX-024 hydraulic leak', 'workshop', 'MC01'), e('21', '09:00', 'JOB-0086 CR-012 boom slew bearing', 'alert', 'MC01'),

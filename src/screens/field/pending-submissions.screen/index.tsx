@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
 import { Pencil, Upload, Clock3, X, CloudOff, GitMerge, RefreshCw, CircleCheck, Wrench } from 'lucide-react'
-import { MobileShell, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
+import { useStore } from '../../../shared/affa/store'
+import { tsStore } from '../../../shared/affa/rentalStores'
+import { MobileShell, MCard, useMobile, submissionItems, type SubItem } from '../../../shared/affa/mobile'
 
 type Props = Partial<typeof args>
-
-type Item = { id: string; title: string; when: string; s: keyof typeof S; note?: string }
 
 const S = {
   draft: { label: 'Draft', cls: 'bg-line text-ink', Icon: Pencil },
@@ -20,21 +20,10 @@ export default function M06Pending(props: Props) {
   const { empty } = { ...args, ...props }
   const m = useMobile()
   const [retrying, setRetrying] = useState(false)
-  const a = assignmentOf(m.me)
-  const items: Item[] = !a ? [] : m.me && m.me.name !== 'Sunil Thomas' ? [
-    ...(m.submitted.issue ? [{ id: a.job, title: `Issue report · ${a.asset}`, when: 'Today 10:48 · server confirmed', s: 'uploaded' as const }] : []),
-    ...(m.submitted.ts ? [{ id: a.ts, title: 'Timesheet 19 Jan', when: 'Today · server confirmed', s: 'awaiting' as const }] : []),
-  ] : [
-    ...(m.submitted.issue ? [{ id: 'JOB-0093', title: 'Issue report · JCB-031 hydraulic hose', when: 'Today 10:48 · server confirmed', s: 'uploaded' as const }] : []),
-    { id: 'TS-0084', title: 'Timesheet 19 Jan · 9.5 h', when: m.online ? '19 Jan 18:40 · server confirmed' : 'Saved offline 19 Jan 17:12 · local M-7731', s: m.online ? 'awaiting' : 'unsynced' },
-    { id: 'TS-0080', title: 'Timesheet 16 Jan · 10.0 h', when: 'Rejected by Salim Al Harthy · 17 Jan', s: 'rejected', note: 'Meter end photo is blurred — retake from the 16 Jan photo roll or add a note.' },
-    { id: 'MR-0412', title: 'Meter reading 18 Jan · 2,309 h', when: 'Saved offline 18 Jan 06:58 · local M-7720', s: 'conflict', note: 'Office already has 2,310 h for 18 Jan from Ahmed Al Balushi.' },
-    { id: 'TS-0086', title: 'Timesheet 20 Jan', when: 'Draft · not sent', s: 'draft' },
-    { id: 'TS-0077', title: 'Timesheet 15 Jan · 8.0 h', when: 'Approved 16 Jan', s: 'approved' },
-  ]
+  const items: SubItem[] = submissionItems(m, useStore(tsStore))
 
   return (
-    <MobileShell back title="My submissions" sub="Nothing shows as sent until the server confirms">
+    <MobileShell title="My submissions" sub="Nothing shows as sent until the server confirms">
       {empty || items.length === 0 ? (
         <MCard className="py-10 text-center"><CircleCheck className="mx-auto h-12 w-12 text-finance" /><p className="mt-3 text-[18px] font-bold">All caught up</p><p className="text-[15px] text-muted">No drafts or pending items.</p></MCard>
       ) : (

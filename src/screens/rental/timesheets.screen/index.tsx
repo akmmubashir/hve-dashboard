@@ -7,11 +7,11 @@ import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
 import { downloadCsv } from '../../../shared/affa/actions'
 import { useSettings } from '../../../shared/affa/settings'
-import { createStore, useStore } from '../../../shared/affa/store'
+import { useStore } from '../../../shared/affa/store'
+import { tsStore, type TsDone } from '../../../shared/affa/rentalStores'
 
 type Props = Partial<typeof args>
-type Done = 'approved' | 'rejected' | 'correction' | 'checked'
-const tsStore = createStore<Record<string, Done>>({}, 'timesheets')
+type Done = TsDone
 type F = 'pending' | 'disputed' | 'missing' | 'approved' | 'all'
 
 export default function R12Timesheets(props: Props) {

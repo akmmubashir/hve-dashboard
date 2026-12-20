@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Play, Pause, CheckCheck, CircleCheck, Circle, Camera, PackagePlus, Info, Timer, MapPin, ChevronRight, Recycle, TriangleAlert, Check, X } from 'lucide-react'
 import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
 import { useMJobs, updateJob, STAGE_LABEL, fmtH, type MJob, type Removed, type PartReq } from '../../../shared/affa/mechanicJob'
@@ -20,22 +21,48 @@ export default function M03Mechanic(props: Props) {
   const { job: jobArg } = { ...args, ...props }
   const m = useMobile()
   const { ownWorkshop } = useSettings()
-  const [id, setId] = useState(jobArg)
+  // The open job is part of the address, so the Jobs tab and the browser's back button both return to the list.
+  const [sp, setSp] = useSearchParams()
+  const id = sp.get('job') ?? jobArg
+  const setId = (x: string) => setSp(x ? { job: x } : {})
   // Job records are kept for Anil in this prototype; other mechanics start with an empty list.
   const jobs = useMJobs().filter(j => j.stage !== 'declined' && (!m.me || m.me.key === 'anil'))
   const j = jobs.find(x => x.id === id)
   if (j) return <JobView j={j} onBack={() => setId('')} />
+  const ar = m.lang === 'ar'
+  const open = jobs.filter(x => x.stage !== 'closed')
+  const cur = open.find(x => x.stage === 'working') ?? open[0]
+  const rest = open.filter(x => x.id !== cur?.id)
+  const closed = jobs.filter(x => x.stage === 'closed')
+  const stat = (n: number, label: string, cls: string) => <div className="rounded-[14px] bg-card p-3 text-center ring-1 ring-line"><p className={`tabular text-[24px] font-bold leading-7 ${cls}`}>{n}</p><p className="text-[13px] text-muted">{label}</p></div>
+  const card = (x: MJob, big = false) => (
+    <button key={x.id} onClick={() => setId(x.id)} className={`block w-full overflow-hidden rounded-[20px] border border-line bg-card text-start shadow-[var(--shadow-soft)] active:scale-[0.99] ${big ? '' : 'flex items-center gap-3 p-3'}`}>
+      {big ? <>
+        <div className="relative"><img src={imgOf(x.asset)} alt="" className="h-36 w-full object-cover" /><span className={`absolute start-3 top-3 rounded-full px-3 py-1 text-[13px] font-bold text-white ${x.p === 'P1' ? 'bg-[#B91C1C]' : 'bg-black/55'}`}>{x.p === 'P1' ? 'P1 · urgent' : x.p}</span></div>
+        <span className="block p-4"><span className="block text-[13px] font-semibold text-workshop-ink">{ar ? 'المهمة الحالية' : 'Current job'} · {x.id}</span><b className="mt-0.5 block text-[20px] leading-6">{x.asset} · {x.work}</b><span className="mt-1 block text-[14px] text-muted">{x.site}</span>
+          <span className="mt-3 flex items-center justify-between gap-2"><span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${x.stage === 'working' ? 'bg-primary text-white' : x.stage === 'qcFailed' ? 'bg-alert-tint text-alert-ink' : 'bg-page'}`}>{STAGE_LABEL[x.stage]}</span><span className="tabular text-[14px] font-semibold">{fmtH(x.minutes)} · {x.tasks.filter(t => t.done).length}/{x.tasks.length}</span></span></span>
+      </> : <>
+        <img src={imgOf(x.asset)} alt="" className="h-16 w-20 shrink-0 rounded-[12px] object-cover" />
+        <span className="min-w-0 flex-1"><b className="block text-[17px]">{x.asset} · {x.p}</b><span className="block truncate text-[15px]">{x.work}</span><span className="block text-[14px] text-muted">{STAGE_LABEL[x.stage]}</span></span>
+        <ChevronRight className="h-5 w-5 shrink-0 rtl:rotate-180" />
+      </>}
+    </button>
+  )
   return (
-    <MobileShell title={m.lang === 'ar' ? 'أعمالي' : 'My jobs'} sub={`${m.me?.name ?? 'Anil'} · Mechanic · Wed 20 Jan`}
-      footer={<BigButton tone="white" icon={<PackagePlus className="h-6 w-6" />} onClick={() => m.go('M05')}>Parts</BigButton>}>
+    <MobileShell title={ar ? 'أعمالي' : 'My jobs'} sub={`${m.me?.name ?? 'Anil'} · ${ar ? 'ميكانيكي' : 'Mechanic'} · Wed 20 Jan`}>
       {!ownWorkshop || jobs.length === 0 ? <MCard className="py-10 text-center"><p className="text-[18px] font-bold">{ownWorkshop ? 'No jobs for you' : 'Mechanic jobs are off'}</p><p className="mt-1 text-[15px] text-muted">{ownWorkshop ? 'New jobs appear here when Rajesh assigns them.' : 'This company uses outside workshops.'}</p></MCard> : (
-        <div className="space-y-3">{jobs.map(x => (
-          <button key={x.id} onClick={() => setId(x.id)} className="flex w-full items-center gap-3 rounded-[18px] border border-line bg-card p-3 text-start">
-            <img src={imgOf(x.asset)} alt="" className="h-16 w-20 rounded-[12px] object-cover" />
-            <span className="min-w-0 flex-1"><b className="block text-[17px]">{x.asset} · {x.p}</b><span className="block text-[15px]">{x.work}</span><span className="block text-[14px] text-muted">{STAGE_LABEL[x.stage]}</span></span>
-            <ChevronRight className="h-5 w-5 rtl:rotate-180" />
-          </button>
-        ))}</div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-3 gap-2.5">
+            {stat(jobs.filter(x => x.stage === 'assigned').length, ar ? 'جديدة' : 'New', 'text-primary')}
+            {stat(jobs.filter(x => ['accepted', 'working', 'paused', 'qcFailed'].includes(x.stage)).length, ar ? 'قيد العمل' : 'In progress', 'text-rental')}
+            {stat(jobs.filter(x => x.stage === 'complete').length, ar ? 'بانتظار الاختبار' : 'To test', 'text-finance')}
+          </div>
+          {cur && card(cur, true)}
+          {rest.length > 0 && <p className="px-1 pt-1 text-[13px] font-semibold uppercase tracking-wide text-muted">{ar ? 'التالي' : 'Up next'}</p>}
+          {rest.map(x => card(x))}
+          {closed.length > 0 && <p className="px-1 pt-1 text-[13px] font-semibold uppercase tracking-wide text-muted">{ar ? 'أُغلقت اليوم' : 'Closed today'}</p>}
+          {closed.map(x => card(x))}
+        </div>
       )}
     </MobileShell>
   )

@@ -1,65 +1,56 @@
 import React from 'react'
-import { Clock3, TriangleAlert, Gauge, MapPin, ChevronRight, ClipboardCheck, Inbox, CalendarClock } from 'lucide-react'
+import { Clock3, TriangleAlert, Gauge, MapPin, ChevronRight, ClipboardCheck, CalendarClock } from 'lucide-react'
 import { DailyCheck } from '../../../shared/affa/dailyCheck'
-import { MobileShell, BigButton, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
+import { MobileShell, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
 import { useMJobs } from '../../../shared/affa/mechanicJob'
 
 type Props = Partial<typeof args>
 
-export default function M01MyWork(props: Props) {
-  const { pending } = { ...args, ...props }
+export default function M01MyWork(_props: Props) {
   const m = useMobile()
   const ar = m.lang === 'ar'
   const a = assignmentOf(m.me)
   const me = m.me?.name ?? 'Sunil Thomas'
   // Machines repaired and waiting for this operator's test.
   const tests = useMJobs().filter(j => j.stage === 'complete' && j.operator === me)
-  const count = (a ? pending : 0) + (m.submitted.ts ? 1 : 0) + (m.submitted.issue ? 1 : 0)
+  const actions = [
+    { key: 'hours', label: ar ? 'إرسال الساعات' : 'Submit hours', Icon: Clock3, to: 'M02' as const, cls: 'bg-primary text-white' },
+    { key: 'issue', label: ar ? 'الإبلاغ عن مشكلة' : 'Report issue', Icon: TriangleAlert, to: 'M04' as const, cls: 'bg-[#B91C1C] text-white' },
+    { key: 'meter', label: ar ? 'قراءة العداد' : 'Meter reading', Icon: Gauge, to: 'M02' as const, cls: 'border-2 border-line bg-card text-ink' },
+  ]
   return (
-    <MobileShell title={ar ? 'عملي اليوم' : 'My work'} sub={ar ? `${me} · مشغل` : `${me} · Operator · Wed 20 Jan`}>
-      {!a ? <MCard className="py-10 text-center"><p className="text-[18px] font-bold">No machine today</p><p className="mt-1 text-[15px] text-muted">Salim Al Harthy assigns your next machine. It appears here.</p></MCard> : <>
-      <MCard className="overflow-hidden !p-0">
-        <img src={a.img} alt={`${a.asset} ${a.name}`} className="h-36 w-full object-cover" />
-        <div className="p-4">
-          <p className="text-[13px] font-semibold text-rental">{ar ? 'مهمة اليوم' : 'Today’s assignment'}</p>
-          <p className="mt-0.5 text-[24px] font-bold">{a.asset} · {a.name}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[16px]"><MapPin className="h-4 w-4 text-muted" />{a.site}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[16px]"><Clock3 className="h-4 w-4 text-muted" /><span className="tabular">07:00 – 17:00</span></p>
-          <p className="mt-2 text-[14px] text-muted">{a.customer} · {a.order}</p>
-        </div>
-      </MCard>
-
-      <div className="mt-4"><DailyCheck mobile asset={a.asset} onReport={() => m.go('M04')} onSent={b => m.toast(b ? 'Check sent. The Workshop is told.' : 'Check sent. All fine.')} /></div>
-
-      <div className="mt-4 space-y-3">
-        <BigButton icon={<Clock3 className="h-6 w-6" />} onClick={() => m.go('M02')}>{ar ? 'إرسال الساعات' : 'Submit hours'}</BigButton>
-        <BigButton tone="danger" icon={<TriangleAlert className="h-6 w-6" />} onClick={() => m.go('M04')}>{ar ? 'الإبلاغ عن مشكلة' : 'Report issue'}</BigButton>
-        <BigButton tone="white" icon={<Gauge className="h-6 w-6" />} onClick={() => m.go('M02')}>{ar ? 'قراءة العداد' : 'Meter reading'}</BigButton>
-      </div>
-      </>}
-
+    <MobileShell title={ar ? 'عملي اليوم' : 'My work'} sub={ar ? 'مشغل · الأربعاء 20 يناير' : 'Operator · Wed 20 Jan'}>
       {tests.map(t => (
-        <MCard key={t.id} className="mt-4 border-primary-line bg-primary-tint">
-          <button onClick={() => m.go('QC')} className="flex w-full items-center gap-3 text-start">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-card text-primary"><ClipboardCheck className="h-6 w-6" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold">Test {t.asset} after repair</span><span className="block text-[14px] text-muted">Asked by Rajesh Kumar · {t.id}</span></span>
-            <ChevronRight className="h-5 w-5 rtl:rotate-180" />
-          </button>
-        </MCard>
+        <button key={t.id} onClick={() => m.go('QC')} className="mb-4 flex w-full items-center gap-3 rounded-[18px] border border-primary-line bg-primary-tint p-4 text-start">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-card text-primary"><ClipboardCheck className="h-6 w-6" /></span>
+          <span className="min-w-0 flex-1"><span className="block text-[17px] font-semibold">{ar ? `اختبر ${t.asset} بعد الإصلاح` : `Test ${t.asset} after repair`}</span><span className="block text-[14px] text-muted">Asked by Rajesh Kumar · {t.id}</span></span>
+          <ChevronRight className="h-5 w-5 rtl:rotate-180" />
+        </button>
       ))}
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <button onClick={() => m.go('M06')} className="rounded-[18px] border border-line bg-card p-4 text-start">
-          <Inbox className="h-6 w-6 text-workshop" />
-          <p className="tabular mt-2 text-[24px] font-bold">{count}</p>
-          <p className="text-[14px] text-muted">{ar ? 'بانتظار الإرسال' : 'Pending submissions'}</p>
-        </button>
-        <div className="rounded-[18px] border border-line bg-card p-4">
-          <CalendarClock className="h-6 w-6 text-rental" />
-          <p className="mt-2 text-[16px] font-bold">Thu 21 Jan</p>
-          <p className="text-[14px] text-muted">{a ? `Next: ${a.asset} · same site` : 'Nothing planned'}</p>
+      {!a ? <MCard className="py-10 text-center"><p className="text-[18px] font-bold">No machine today</p><p className="mt-1 text-[15px] text-muted">Salim Al Harthy assigns your next machine. It appears here.</p></MCard> : <>
+        <section className="relative overflow-hidden rounded-[22px] bg-card shadow-[var(--shadow-soft)] ring-1 ring-line">
+          <img src={a.img} alt={`${a.asset} ${a.name}`} className="h-44 w-full object-cover" />
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3"><span className="rounded-full bg-black/55 px-3 py-1 text-[13px] font-semibold text-white backdrop-blur-sm">{ar ? 'مهمة اليوم' : 'Today’s assignment'}</span><span className="rounded-full bg-black/55 px-3 py-1 text-[13px] font-semibold text-white backdrop-blur-sm">{a.order}</span></div>
+          <div className="p-4">
+            <p className="text-[24px] font-bold leading-7">{a.asset} · {a.name}</p>
+            <p className="mt-2 flex items-center gap-1.5 text-[16px]"><MapPin className="h-4 w-4 shrink-0 text-muted" />{a.site}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-[16px]"><Clock3 className="h-4 w-4 shrink-0 text-muted" /><bdi className="tabular whitespace-nowrap">07:00 – 17:00</bdi></p>
+            <p className="mt-2 text-[14px] text-muted">{a.customer}</p>
+          </div>
+        </section>
+
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          {actions.map(x => <button key={x.key} onClick={() => m.go(x.to)} className={`flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-[18px] px-2 text-center text-[14px] font-semibold leading-4 transition-transform active:scale-[0.97] ${x.cls}`}><x.Icon className="h-6 w-6" />{x.label}</button>)}
         </div>
-      </div>
+
+        <div className="mt-4"><DailyCheck mobile asset={a.asset} onReport={() => m.go('M04')} onSent={b => m.toast(b ? 'Check sent. Report the issue so the Workshop can look.' : 'Check sent. All fine.')} /></div>
+
+        <MCard className="mt-4 flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rental-tint text-rental"><CalendarClock className="h-5 w-5" /></span>
+          <div className="min-w-0"><p className="text-[16px] font-bold">Thu 21 Jan</p><p className="text-[14px] text-muted">{`Next: ${a.asset} · same site`}</p></div>
+        </MCard>
+      </>}
     </MobileShell>
   )
 }
