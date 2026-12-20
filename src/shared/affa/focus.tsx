@@ -112,7 +112,7 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
 
   // Operator
   if (role === 'op') {
-    pendingFor(opAlerts, me).forEach(a => add({ id: `opa-${a.id}`, kind: 'emergency', title: `${a.asset} is going for service`, sub: `${a.site} · from ${a.by}. Read and confirm.`, chip: 'Alert', tone: 'red', to: 'OP01' }))
+    pendingFor(opAlerts, me).forEach(a => add({ id: `opa-${a.id}`, kind: 'emergency', title: a.kind === 'move' ? `Take ${a.asset} to the workshop` : `${a.asset} is going for service`, sub: `${a.site} · from ${a.by}. Read and confirm.`, chip: 'Alert', tone: 'red', to: 'OP01' }))
     mjobs.filter(j => j.stage === 'complete' && !j.sign?.operator && j.operator === me).forEach(j => add({ id: `t-${j.id}`, kind: 'action', title: `Test ${j.asset} after the repair`, sub: `${j.work} · the machine stays blocked until you and the Workshop Manager sign`, chip: 'On the phone', tone: 'amber', to: 'OP01' }))
     if (!(check.day === TODAY && check.sent)) add({ id: 'daily-check', kind: 'daily', title: 'Walk-round check before you start', sub: 'Seven quick marks, on the phone or here', to: 'OP01' })
     add({ id: 'op-ts', kind: 'daily', title: "Today's timesheet", sub: 'Sign it before the customer does', to: 'OP02' })

@@ -26,6 +26,8 @@ export type MJob = {
   source?: 'breakdown' | 'preventive'
   result?: InspectionResult
   transport?: Transport
+  /** The operator who takes the machine to the workshop. The truck itself is arranged outside the system. */
+  mover?: string
   sign?: Signoff
 }
 
@@ -74,8 +76,8 @@ export function submitInspection(id: string, r: InspectionResult): Stage {
   if (r.replacement) { const j = mjobStore.get().find(x => x.id === id); if (j) raiseReplacement(j) }
   return stage
 }
-/** The Workshop Manager arranged the truck, then the machine reached the workshop. */
-export const setTransport = (id: string, t: Transport) => updateJob(id, j => (t === 'arrived' ? { ...j, transport: t, stage: 'accepted', site: 'Sohar workshop · Bay 2' } : { ...j, transport: t }))
+/** The Workshop Manager gave an operator the move (the truck is outside the system), then the machine reached the workshop. */
+export const setTransport = (id: string, t: Transport, mover?: string) => updateJob(id, j => (t === 'arrived' ? { ...j, transport: t, stage: 'accepted', site: 'Sohar workshop · Bay 2' } : { ...j, transport: t, mover: mover ?? j.mover }))
 /** Who runs the test: the Workshop Manager can pick someone else when the usual operator isn't available. */
 export const setTestOperator = (id: string, name: string) => updateJob(id, j => ({ ...j, operator: name, sign: { ...j.sign, operator: undefined } }))
 /** One of the two sign-offs. The job is approved (closed) when both are in. Returns true when it closed. */

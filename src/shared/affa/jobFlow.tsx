@@ -5,7 +5,7 @@ import { Card, CardHeader, Button, Pill, Avatar, Thumb, Field, Modal, Segmented,
 import { useAffa, ROLE_LABEL } from './context'
 import { usePeople } from './people'
 import { useSettings } from './settings'
-import { operatorOn, sendOperatorAlert } from './operatorAlert'
+import { operatorOn, sendOperatorAlert, sendMoveAlert } from './operatorAlert'
 import { Select } from '../../components/ui/select'
 import { vehicleStore } from './registry'
 import { serviceOf } from './servicePlan'
@@ -86,20 +86,30 @@ export function TestingPanel({ j }: { j: MJob }) {
   )
 }
 
-/** Moving a machine to the workshop: the Workshop Manager arranges the truck, then confirms it arrived. */
+/** Moving a machine to the workshop: the Workshop Manager gives the move to an operator, then it is confirmed arrived. The truck and driver are outside the system. */
 export function TransportPanel({ j }: { j: MJob }) {
   const ctx = useAffa()
-  const [truck, setTruck] = useState('AFFA lowbed trailer')
+  const ops = usePeople().filter(p => p.role === 'op' && p.status === 'active')
+  const usual = operatorOn(j.asset)?.name ?? ''
+  const [who, setWho] = useState(usual)
   if (j.stage !== 'transport') return null
   const isWm = ctx.role === 'wm'
+  const send = () => {
+    if (!who) return
+    setTransport(j.id, 'transit', who)
+    sendMoveAlert({ asset: j.asset, operator: who, site: j.site.startsWith('Moving') ? 'From site' : j.site, ref: j.id, by: WM })
+    ctx.toast(`${who} is taking ${j.asset} to the workshop and has been alerted.`)
+  }
   return (
     <Card className="border-workshop-line">
-      <CardHeader title="Transport to the workshop" sub={`${j.asset} · ${j.site.startsWith('Moving') ? 'from site' : j.site}`} />
-      <div className="flex items-center gap-3 rounded-[12px] bg-workshop-tint p-3 text-[13px] text-workshop-ink"><Truck className="h-5 w-5 shrink-0" />{j.transport === 'requested' ? 'The mechanic found it must be repaired in the workshop. Arrange the truck.' : 'On the truck. Confirm when it reaches the workshop.'}</div>
+      <CardHeader title="Move to the workshop" sub={`${j.asset} · ${j.site.startsWith('Moving') ? 'from site' : j.site}`} />
+      <div className="flex items-center gap-3 rounded-[12px] bg-workshop-tint p-3 text-[13px] text-workshop-ink"><Truck className="h-5 w-5 shrink-0" />{j.transport === 'requested' ? 'The mechanic found it must be repaired in the workshop. Choose the operator who takes it in. The truck is arranged outside this system.' : `${j.mover ?? 'The operator'} is taking it in. Confirm when it reaches the workshop.`}</div>
       {j.transport === 'requested' && isWm && (
         <>
-          <Field label="Transport"><Select value={truck} onChange={e => setTruck(e.target.value)} className={`${inputCls} mt-3`}>{['AFFA lowbed trailer', 'Hired lowbed · Gulf Heavy Haulage', 'Customer sends it in'].map(o => <option key={o}>{o}</option>)}</Select></Field>
-          <Button variant="primary" className="mt-3 w-full" icon={<Truck className="h-4 w-4" />} onClick={() => { setTransport(j.id, 'transit'); ctx.toast(`${truck} arranged for ${j.asset}. The mechanic and the operator are told.`) }}>Transport arranged · on the way</Button>
+          <Field label="Operator to take it in" hint={usual ? `${usual} is the operator on ${j.asset}.` : `No operator is on ${j.asset}. Choose one.`}>
+            <Select value={who} onChange={e => setWho(e.target.value)} className={`${inputCls} mt-3`}><option value="">Choose an operator</option>{usual && !ops.some(p => p.name === usual) && <option value={usual}>{usual}</option>}{ops.map(p => <option key={p.id} value={p.name}>{p.name} · {p.branch}</option>)}</Select>
+          </Field>
+          <Button variant="primary" className="mt-3 w-full" disabled={!who} icon={<Truck className="h-4 w-4" />} onClick={send}>Assign operator · on the way</Button>
         </>
       )}
       {j.transport === 'transit' && (isWm || ctx.role === 'mech') && <Button variant="primary" className="mt-3 w-full" icon={<Warehouse className="h-4 w-4" />} onClick={() => { setTransport(j.id, 'arrived'); ctx.toast(`${j.asset} arrived at the workshop. The mechanic can start the repair.`) }}>Arrived at the workshop</Button>}
@@ -294,7 +304,7 @@ export function InspectionModal({ j, onClose, onDone }: { j: MJob; onClose: () =
               <button key={k} onClick={() => setWhere(k)} aria-pressed={where === k} className={`flex items-center gap-2 rounded-[12px] border px-3 py-3 text-[14px] font-medium ${where === k ? 'border-primary bg-primary-tint text-primary' : 'border-line'}`}><I className="h-4 w-4" />{label}</button>
             ))}
           </div>
-          {where === 'workshop' && <p className="mt-2 text-[12px] text-muted">The Workshop Manager arranges transport. You start the repair when the machine arrives.</p>}
+          {where === 'workshop' && <p className="mt-2 text-[12px] text-muted">The Workshop Manager sends an operator to take it in. You start the repair when the machine arrives.</p>}
         </div>
         <Field label="What you found" required error={err.startsWith('Write') ? err : undefined}><textarea value={findings} onChange={e => { setFindings(e.target.value); setErr('') }} className={`${inputCls} h-24 py-2`} placeholder="e.g. main pump leaking inside, boom hose cracked" /></Field>
         <Field label="Estimate, hours" required error={err.startsWith('Give') ? err : undefined}><input value={est} inputMode="decimal" onChange={e => { setEst(e.target.value); setErr('') }} className={inputCls} /></Field>

@@ -85,7 +85,7 @@ export function InspectSheet({ j, onClose, onDone }: { j: MJob; onClose: () => v
   return (
     <Sheet title="Inspection result" onClose={onClose}>
       <div className="grid grid-cols-2 gap-2">{([['onsite', 'Work on site'], ['workshop', 'Move to workshop']] as const).map(([k, label]) => <button key={k} onClick={() => setWhere(k)} aria-pressed={where === k} className={`min-h-14 rounded-[12px] border-2 text-[15px] font-semibold ${where === k ? 'border-primary bg-primary-tint text-primary' : 'border-line'}`}>{label}</button>)}</div>
-      {where === 'workshop' && <p className="mt-2 text-[14px] text-muted">Rajesh arranges the truck. You start the repair when the machine arrives.</p>}
+      {where === 'workshop' && <p className="mt-2 text-[14px] text-muted">Rajesh sends an operator to take it in. You start the repair when the machine arrives.</p>}
       <label className="mt-3 block text-[15px] font-medium">What you found<textarea value={findings} onChange={e => setFindings(e.target.value)} className={`${field} mt-1 h-24 py-2`} /></label>
       <label className="mt-3 block text-[15px] font-medium">Estimate, hours<input value={est} inputMode="decimal" onChange={e => setEst(e.target.value)} className={`${field} mt-1`} /></label>
       {onRent && <label className="mt-3 flex items-start gap-3 rounded-[12px] bg-page p-3 text-[15px]"><input type="checkbox" checked={replacement} onChange={e => setReplacement(e.target.checked)} className="mt-1 h-5 w-5 accent-[#047857]" /><span><b>Customer needs a replacement machine.</b> Only Rental is told.</span></label>}

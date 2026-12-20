@@ -19,6 +19,7 @@ export default function G03Fleet(props: Props) {
   const initial = parseFocus(ctx.focus)
   const [status, setStatus] = useState<string>(initial.status ?? statusArg)
   const [branch, setBranch] = useState<string | null>(initial.branch ?? null)
+  const [type, setType] = useState<string>(initial.type ?? 'all')
   const [q, setQ] = useState('')
   const [view, setView] = useView('fleet')
 
@@ -28,10 +29,14 @@ export default function G03Fleet(props: Props) {
   const mayAdd = ['gm', 'rm', 'wm', 'admin', 'fm'].includes(ctx.role ?? 'gm')
   const rows = useMemo(() => units.filter(u =>
     (status === 'all' || u.status === status || (status === 'hiredin' && u.own === 'Hired-in')) &&
+    (type === 'all' || u.cls === type) &&
     (!branch || u.branch === branch) &&
     (!q || (u.id + u.name + u.where).toLowerCase().includes(q.toLowerCase()))
-  ), [units, status, branch, q])
+  ), [units, status, type, branch, q])
 
+  // Vehicle types present in scope, each counted within the chosen status.
+  const inStatus = units.filter(u => status === 'all' || u.status === status || (status === 'hiredin' && u.own === 'Hired-in'))
+  const types = Array.from(new Set(units.map(u => u.cls))).sort()
   const open = (id: string) => ctx.navigate('V01', { focus: id })
   const n = (v: string) => units.filter(u => v === 'all' || u.status === v || (v === 'hiredin' && u.own === 'Hired-in')).length
 
@@ -49,6 +54,18 @@ export default function G03Fleet(props: Props) {
         <Card pad={false}>
           <div className="space-y-3 p-4 pb-3 sm:p-6 sm:pb-3">
             <Segmented size="sm" value={status} onChange={setStatus} options={COUNTS.map(c => ({ value: c.value, label: `${c.label} ${n(c.value)}` }))} />
+            <div role="group" aria-label="Vehicle type" className="flex flex-wrap items-center gap-1.5">
+              <span className="me-1 text-[12px] font-medium text-muted">Type</span>
+              {['all', ...types].map(t => {
+                const count = t === 'all' ? inStatus.length : inStatus.filter(u => u.cls === t).length
+                const on = type === t
+                return (
+                  <button key={t} onClick={() => setType(t)} aria-pressed={on} className={`rounded-full border px-3 py-1 text-[12px] font-medium ${on ? 'border-primary bg-primary-tint text-primary' : 'border-line text-muted hover:bg-page'} ${count === 0 && !on ? 'opacity-50' : ''}`}>
+                    {t === 'all' ? 'All types' : t} <span className="tabular opacity-70">{count}</span>
+                  </button>
+                )
+              })}
+            </div>
             <div className="flex items-center gap-3">
               <div className="relative min-w-0 flex-1 sm:max-w-xs">
                 <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
@@ -59,7 +76,7 @@ export default function G03Fleet(props: Props) {
   {branch && <FilterNote label={`${branch} branch`} count={rows.length} onClear={() => setBranch(null)} />}
           </div>
           {view === 'cards' ? (
-            <RecordCards empty={<p className="px-5 py-12 text-center text-[14px] text-muted">No units match these filters. Clear the search or pick another status.</p>} items={rows.map(u => ({
+            <RecordCards empty={<p className="px-5 py-12 text-center text-[14px] text-muted">No units match these filters. Clear the search or pick another status or type.</p>} items={rows.map(u => ({
               key: u.id, title: u.id, sub: `${u.name} · ${u.own}`, lead: <Thumb src={u.img} size={44} />, badge: <Status s={u.status} />, onClick: () => open(u.id), tone: u.service.overdue ? 'alert' as const : undefined,
               fields: [['Branch', u.branch], ['Where / customer', u.where], ['Utilization', <span className="flex items-center gap-2"><Bar value={u.util} color={u.util < 60 ? '#D97706' : '#2563EB'} /><span className="tabular text-[12px]">{u.util}%</span></span>],
                 ['Lifetime profit', u.profit === null ? <span className="font-normal text-muted">Hired-in · n/a</span> : <span className={u.profit < 0 ? 'text-alert' : ''}>{omr(u.profit)}</span>], ['Next service', u.service.overdue ? <span className="text-alert">{u.service.label}</span> : u.service.label]],
@@ -81,7 +98,7 @@ export default function G03Fleet(props: Props) {
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={7} className="px-5 py-12 text-center text-[14px] text-muted">No units match these filters. Clear the search or pick another status.</td></tr>
+                  <tr><td colSpan={7} className="px-5 py-12 text-center text-[14px] text-muted">No units match these filters. Clear the search or pick another status or type.</td></tr>
                 )}
               </tbody>
             </table>
@@ -94,10 +111,11 @@ export default function G03Fleet(props: Props) {
   )
 }
 
-function parseFocus(f?: string): { status?: string; branch?: string } {
+function parseFocus(f?: string): { status?: string; branch?: string; type?: string } {
   if (!f) return {}
   if (f.startsWith('branch:')) return { branch: f.slice(7) }
   if (f.startsWith('status:')) return { status: f.slice(7) }
+  if (f.startsWith('type:')) return { type: f.slice(5) }
   return {}
 }
 
