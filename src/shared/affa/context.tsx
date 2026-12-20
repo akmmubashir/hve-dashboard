@@ -16,7 +16,7 @@ export type ScreenKey =
   // Formal rental: enquiry & quote builder, contract builder & allocation
   | 'R13' | 'R18'
   // Field roles: operator + mechanic homes
-  | 'OP01' | 'OP02' | 'OP03' | 'MC01' | 'MC02'
+  | 'OP01' | 'OP02' | 'OP03' | 'MC01' | 'MC02' | 'MC03' | 'MC04'
   // 360 profiles, profitability, fleet health, suppliers, stock count, payroll, expense claims
   | 'CU01' | 'G07' | 'W09' | 'P09' | 'ST06' | 'F14' | 'F15'
   // Entry + account
@@ -127,7 +127,7 @@ export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   V01: '/vehicle-360', G02: '/companies-branches', G03: '/fleet', G04: '/approvals', G05: '/risks',
   AD02: '/users-roles', AD03: '/approval-rules', AD04: '/master-data-rates', AD05: '/policy-settings',
   AD06: '/audit', AD07: '/migration-status',
-  OP01: '/operator-home', OP02: '/my-timesheets', OP03: '/my-issues', MC01: '/mechanic-home', MC02: '/mechanic-work',
+  OP01: '/operator-home', OP02: '/my-timesheets', OP03: '/my-issues', MC01: '/mechanic-home', MC02: '/mechanic-work', MC03: '/parts-requests', MC04: '/my-job-hours',
   CU01: '/profile-360', G07: '/profitability', W09: '/fleet-health', P09: '/suppliers', ST06: '/stock-count', F14: '/payroll', F15: '/expense-claims',
   CAL: '/calendar', LOGIN: '/login', PROFILE: '/profile',
 }
@@ -160,8 +160,8 @@ function baseCanOpen(role: Role | null, key: ScreenKey): boolean {
   if (!role) return false
   if (key === 'LOGIN' || key === 'PROFILE' || key === 'CAL') return true
   if (role === 'op') return key === 'OP01' || key === 'OP02' || key === 'OP03'
-  if (role === 'mech') return key === 'MC01' || key === 'MC02'
-  if (key === 'OP01' || key === 'OP02' || key === 'OP03' || key === 'MC01' || key === 'MC02') return false
+  if (role === 'mech') return key === 'MC01' || key === 'MC02' || key === 'MC03' || key === 'MC04'
+  if (key === 'OP01' || key === 'OP02' || key === 'OP03' || key === 'MC01' || key === 'MC02' || key === 'MC03' || key === 'MC04') return false
   if (role === 'aud') return AUDITOR.includes(key)
   if (key === 'AD06' || key === 'AD07') return role === 'admin' || role === 'gm'
   if (key === 'AD02') return ['admin', 'gm', 'rm', 'wm'].includes(role)

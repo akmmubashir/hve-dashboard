@@ -2,14 +2,12 @@ import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Play, Pause, CheckCheck, CircleCheck, Circle, Camera, PackagePlus, Info, Timer, MapPin, ChevronRight, Recycle, TriangleAlert, Check, X } from 'lucide-react'
 import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
-import { useMJobs, updateJob, STAGE_LABEL, fmtH, type MJob, type Removed, type PartReq } from '../../../shared/affa/mechanicJob'
-import { partsStore } from '../../../shared/affa/parts'
+import { useMJobs, updateJob, STAGE_LABEL, fmtH, type MJob } from '../../../shared/affa/mechanicJob'
 import { vehicleStore } from '../../../shared/affa/registry'
 import { IMG } from '../../../shared/affa/data'
 import { sendFieldEvent } from '../../../shared/affa/fieldBridge'
 import { useSettings } from '../../../shared/affa/settings'
-import { nextNo } from '../../../shared/affa/store'
-import { Select } from '../../../components/ui/select'
+import { Sheet, PartSheet, RemovedSheet } from '../../../shared/affa/partSheets'
 
 type Props = Partial<typeof args>
 const PAUSE = ['Waiting for parts', 'Waiting for approval', 'Need another mechanic', 'Moved to an urgent job', 'End of shift', 'Unsafe to continue']
@@ -111,39 +109,6 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
       {sheet === 'part' && <PartSheet j={j} onClose={() => setSheet(null)} onSend={p => { up(x => ({ ...x, parts: [...x.parts, p] })); tell('part', `${p.partNo} × ${p.qty}`); setSheet(null); m.toast(p.status === 'withWm' ? `${p.id} sent to Rajesh.` : p.status === 'toStore' ? `${p.id} sent. The store has it.` : `${p.id} sent. Not in stock, so Purchase orders it.`) }} />}
       {sheet === 'removed' && <RemovedSheet j={j} onClose={() => setSheet(null)} onSave={r => { up(x => ({ ...x, removed: [...x.removed, r] })); tell('removed', `${r.part} · ${r.cond}`); setSheet(null); m.toast(`${r.id} saved. Hand it to the yard.`) }} />}
     </MobileShell>
-  )
-}
-
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return <div className="fixed inset-0 z-40 flex items-end bg-black/50" onClick={onClose}><div role="dialog" aria-label={title} className="mx-auto max-h-[85%] w-full max-w-[520px] overflow-y-auto rounded-t-[24px] bg-card p-4" onClick={e => e.stopPropagation()}><div className="mb-3 flex items-center justify-between"><p className="text-[18px] font-bold">{title}</p><button onClick={onClose} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-page"><X className="h-5 w-5" /></button></div>{children}</div></div>
-}
-const field = 'h-14 w-full rounded-[12px] border-2 border-line bg-card px-3 text-[16px] outline-none focus:border-primary'
-
-function PartSheet({ j, onClose, onSend }: { j: MJob; onClose: () => void; onSend: (p: PartReq) => void }) {
-  const { partsApproval } = useSettings()
-  const parts = partsStore.get()
-  const [no, setNo] = useState(parts[0].no), [qty, setQty] = useState(1), [serial, setSerial] = useState('')
-  const p = parts.find(x => x.no === no)!, free = p.qty - p.res, ok = free >= qty
-  return (
-    <Sheet title="Request a part" onClose={onClose}>
-      <label className="block text-[15px] font-medium">Part<Select value={no} onChange={e => setNo(e.target.value)} className={`${field} mt-1`}>{parts.map(x => <option key={x.no} value={x.no}>{x.name} · {x.no}</option>)}</Select></label>
-      <div className="mt-3 grid grid-cols-2 gap-3"><label className="block text-[15px] font-medium">Quantity<input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, Math.round(Number(e.target.value)) || 1))} className={`${field} mt-1`} /></label><label className="block text-[15px] font-medium">Serial on old part<input value={serial} onChange={e => setSerial(e.target.value)} className={`${field} mt-1`} /></label></div>
-      <p className={`mt-3 rounded-[12px] p-3 text-[15px] ${ok ? 'bg-finance-tint text-finance-ink' : 'bg-workshop-tint text-workshop-ink'}`}>{ok ? `In stock · ${p.bin}` : 'Not enough in stock. Purchase will order it.'}</p>
-      <BigButton className="mt-4" onClick={() => onSend({ id: nextNo('RQ', 143), part: p.name, partNo: p.no, model: j.model.split(' · ')[0], serial: serial.trim() || '—', qty, need: 'today', status: partsApproval === 'wm' ? 'withWm' : ok ? 'toStore' : 'ordered' })}>Send request</BigButton>
-    </Sheet>
-  )
-}
-function RemovedSheet({ j, onClose, onSave }: { j: MJob; onClose: () => void; onSave: (r: Removed) => void }) {
-  const [part, setPart] = useState(j.id === 'JOB-0092' && !j.removed.length ? 'Hydraulic pump (old)' : ''), [kg, setKg] = useState(j.id === 'JOB-0092' && !j.removed.length ? '38' : ''), [cond, setCond] = useState<Removed['cond'] | null>(null), [photo, setPhoto] = useState(false)
-  const missing = [!part.trim() && 'the name', !(Number(kg) > 0) && 'the weight', !cond && 'its condition', !photo && 'a photo'].filter(Boolean)
-  return (
-    <Sheet title="Register old part" onClose={onClose}>
-      <div className="grid grid-cols-[1fr_110px] gap-3"><label className="block text-[15px] font-medium">Part<input value={part} onChange={e => setPart(e.target.value)} className={`${field} mt-1`} /></label><label className="block text-[15px] font-medium">Weight, kg<input value={kg} inputMode="decimal" onChange={e => setKg(e.target.value)} className={`${field} mt-1`} /></label></div>
-      <div className="mt-3 grid grid-cols-3 gap-2">{(['Reusable', 'Repairable', 'Scrap'] as const).map(c => <button key={c} onClick={() => setCond(c)} aria-pressed={cond === c} className={`min-h-12 rounded-[12px] border-2 text-[15px] font-semibold ${cond === c ? 'border-primary bg-primary-tint' : 'border-line'}`}>{c}</button>)}</div>
-      <button onClick={() => setPhoto(true)} className={`mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-[12px] border-2 text-[15px] font-semibold ${photo ? 'border-finance bg-finance-tint text-finance-ink' : 'border-dashed border-border'}`}><Camera className="h-5 w-5" />{photo ? 'Photo added' : 'Take photo'}</button>
-      {missing.length > 0 && <p className="mt-3 text-[14px] text-muted">Still needed: {missing.join(', ')}.</p>}
-      <BigButton className="mt-3" disabled={missing.length > 0} onClick={() => onSave({ part: part.trim(), kg: Number(kg), cond: cond!, id: nextNo('SCP', 90, 5) })}>Save</BigButton>
-    </Sheet>
   )
 }
 

@@ -27,7 +27,7 @@ export default function MMe() {
   ]
   const row = 'flex min-h-14 items-center gap-3 border-b border-line py-2 last:border-b-0'
   return (
-    <MobileShell title={t('Me', 'حسابي')} sub={ROLE_NAMES[p.role]}>
+    <MobileShell title={t('My account', 'حسابي')} sub={ROLE_NAMES[p.role]}>
       <MCard className="flex items-center gap-4">
         <Avatar who={p.key || undefined} name={p.name} size={68} />
         <div className="min-w-0"><p className="truncate text-[22px] font-bold leading-7">{p.name}</p><p className="text-[15px] text-muted">{p.title}</p><p className="mt-1 text-[13px] text-muted">{p.id}</p></div>

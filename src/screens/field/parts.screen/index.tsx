@@ -1,32 +1,29 @@
 import React, { useState } from 'react'
-import { PackageCheck, PackagePlus, Recycle, Undo2 } from 'lucide-react'
+import { PackageCheck, PackagePlus, Undo2 } from 'lucide-react'
 import { MobileShell, MCard, BigButton, useMobile } from '../../../shared/affa/mobile'
 import { useMJobs, updateJob } from '../../../shared/affa/mechanicJob'
 import { createStore, useStore } from '../../../shared/affa/store'
 import { partsStore } from '../../../shared/affa/parts'
+import { useJobSheet } from '../../../shared/affa/partSheets'
 
-type Props = Partial<typeof args>
 const LABEL = { issued: 'With you', toStore: 'Ready at the store', withWm: 'Waiting for Rajesh', ordered: 'On order' }
 const CLS = { issued: 'bg-finance-tint text-finance-ink', toStore: 'bg-primary-tint text-primary', withWm: 'bg-workshop-tint text-workshop-ink', ordered: 'bg-workshop-tint text-workshop-ink' }
 /** Unused parts a mechanic gave back, by request number. */
 export const givenBackStore = createStore<string[]>([], 'partsBack')
 
-/** M05: everything the mechanic asked for, has, and took off a machine. */
-export default function M05Parts(props: Props) {
-  const { tab: tabArg } = { ...args, ...props }
+/** M05 · Request a part: ask the store for one, and see everything asked for so far. */
+export default function M05Parts() {
   const m = useMobile()
   const jobs = useMJobs().filter(j => j.stage !== 'declined')
   const back = useStore(givenBackStore)
-  const [tab, setTab] = useState(tabArg)
+  const sheet = useJobSheet('part')
   const [ask, setAsk] = useState<string | null>(null)
   const parts = jobs.flatMap(j => j.parts.map(p => ({ ...p, job: j.id, asset: j.asset, open: !['closed', 'complete'].includes(j.stage) })))
-  const removed = jobs.flatMap(j => j.removed.map(r => ({ ...r, job: j.id, asset: j.asset })))
 
   return (
-    <MobileShell back title="Parts" sub={m.me?.name}>
-      <div className="mb-4 grid grid-cols-2 gap-2">{(['parts', 'removed'] as const).map(k => <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k} className={`min-h-12 rounded-[12px] border-2 text-[15px] font-semibold ${tab === k ? 'border-primary bg-primary-tint text-primary' : 'border-line bg-card'}`}>{k === 'parts' ? `Requested ${parts.length}` : `Taken off ${removed.length}`}</button>)}</div>
+    <MobileShell back title="Request a part" sub={m.me?.name} footer={<BigButton icon={<PackagePlus className="h-5 w-5" />} onClick={sheet.open}>Request a part</BigButton>}>
       <div className="space-y-3">
-        {tab === 'parts' && parts.map(p => {
+        {parts.map(p => {
           const gone = back.includes(p.id)
           return (
             <MCard key={p.id}>
@@ -44,12 +41,9 @@ export default function M05Parts(props: Props) {
             </MCard>
           )
         })}
-        {tab === 'removed' && removed.map(r => <MCard key={r.id} className="flex items-center gap-3"><Recycle className="h-6 w-6 shrink-0 text-muted" /><div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">{r.part} · {r.kg} kg</p><p className="text-[14px] text-muted">{r.id} · {r.job} · {r.asset}</p></div><span className="rounded-full bg-page px-2.5 py-1 text-[13px] font-semibold">{r.cond}</span></MCard>)}
-        {(tab === 'parts' ? parts : removed).length === 0 && <MCard className="py-10 text-center"><p className="text-[16px] font-semibold">{tab === 'parts' ? 'No parts requested' : 'Nothing taken off yet'}</p><p className="mt-1 text-[15px] text-muted">{tab === 'parts' ? 'Ask for a part from inside a job.' : 'Register an old part from inside its job.'}</p></MCard>}
+        {parts.length === 0 && <MCard className="py-10 text-center"><p className="text-[16px] font-semibold">No parts requested</p><p className="mt-1 text-[15px] text-muted">Tap Request a part to ask the store for one.</p></MCard>}
       </div>
+      {sheet.node}
     </MobileShell>
   )
 }
-
-export const args = { tab: 'parts' }
-export const argTypes = { tab: { control: 'radio', options: ['parts', 'removed'] } }

@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
-import { ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch } from 'lucide-react'
+import { ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch, Recycle } from 'lucide-react'
 import { Avatar } from './ui'
 import { IMG } from './data'
 import type { Person } from './people'
@@ -10,11 +10,11 @@ import { useMJobs } from './mechanicJob'
 import { outbox } from './outbox'
 import { tsStore } from './rentalStores'
 
-export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'ME' | 'HRS' | 'IN'
+export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'ME' | 'HRS' | 'M07' | 'IN'
 
 /** The URL path each field-app screen lives at. */
 export const M_ROUTES: Record<MKey, string> = {
-  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', IN: '/sign-in',
+  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', M07: '/removed-parts', IN: '/sign-in',
 }
 
 export const ROUTE_M: Record<string, MKey> = Object.fromEntries(
@@ -91,7 +91,8 @@ const OP_TABS: Tab[] = [
 ]
 const MECH_TABS: Tab[] = [
   { to: 'M03', en: 'Jobs', ar: 'أعمالي', Icon: Wrench },
-  { to: 'M05', en: 'Parts', ar: 'القطع', Icon: PackageSearch },
+  { to: 'M05', en: 'Request', ar: 'طلب قطعة', Icon: PackageSearch },
+  { to: 'M07', en: 'Removed', ar: 'المفككة', Icon: Recycle },
   { to: 'HRS', en: 'Hours', ar: 'الساعات', Icon: Clock3 },
   { to: 'ME', en: 'Me', ar: 'أنا', Icon: UserRound },
 ]
@@ -114,6 +115,7 @@ export function BottomNav() {
       const mine = m.me!.key === 'anil' ? jobs : []
       if (t === 'M03') return mine.filter(j => j.stage === 'assigned' || j.stage === 'qcFailed').length
       if (t === 'M05') return mine.filter(j => !['closed', 'declined'].includes(j.stage)).flatMap(j => j.parts).filter(p => p.status === 'toStore').length
+      if (t === 'M07') return mine.filter(j => j.id === 'JOB-0092' && !j.removed.length && !['closed', 'complete'].includes(j.stage)).length
       return 0
     }
     if (t === 'M01') return jobs.filter(j => j.stage === 'complete' && j.operator === m.me!.name).length

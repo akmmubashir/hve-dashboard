@@ -74,8 +74,8 @@ const ROLE_EVENTS: Record<Role, Ev[]> = {
   ],
   mech: [
     e('20', '08:00', 'JOB-0092 EX-024 hydraulic leak', 'workshop', 'MC01'), e('21', '09:00', 'JOB-0086 CR-012 boom slew bearing', 'alert', 'MC01'),
-    e('22', '10:00', 'Parts collection', 'workshop', 'MC01', { focus: 'parts' }), e('24', '08:30', 'Preventive service round', 'workshop', 'MC01'),
-    e('26', '15:00', 'Hours sign-off', 'finance', 'MC01', { focus: 'hours' }),
+    e('22', '10:00', 'Parts collection', 'workshop', 'MC03'), e('24', '08:30', 'Preventive service round', 'workshop', 'MC01'),
+    e('26', '15:00', 'Hours sign-off', 'finance', 'MC04'),
   ],
 }
 export const staticEvents = (role: Role): Ev[] => ROLE_EVENTS[role] ?? []
