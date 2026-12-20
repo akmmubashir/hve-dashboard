@@ -244,7 +244,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
     <aside className={`flex h-full flex-col border-e border-line bg-card transition-[width] duration-200 ease-out ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}>
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-[#10B981] to-[#047857] text-[13px] font-bold tracking-tight text-white shadow-sm">AF</span>
-        {!collapsed && <span className="text-[17px] font-semibold tracking-tight">AFFA ERP</span>}
+        {!collapsed && <span className="text-[17px] font-semibold tracking-tight">AAFA SMART</span>}
       </div>
       <nav className="no-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
         {items.map(it => {
