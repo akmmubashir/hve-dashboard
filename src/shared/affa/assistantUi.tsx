@@ -12,7 +12,7 @@ import { logAudit } from './auditLog'
 import { omr } from './data'
 import { CLS, TODAY, DAY, fmtDay, brief } from './assistantKit'
 import { loadPrefs, savePrefs, pickVoice, voicesFor, isMale, forSpeech, phrases, lead } from './assistantVoice'
-import { think, draftReply, STARTERS, TILES, type Reply, type Memory, type Draft, type Link, type Env } from './assistantBrain'
+import { think, draftReply, insights, STARTERS, TILES, type Reply, type Memory, type Draft, type Link, type Env } from './assistantBrain'
 
 type Msg = { me?: boolean; text: string; reply?: Reply; done?: string }
 type Rec = { start: () => void; stop: () => void; abort: () => void; lang: string; continuous: boolean; interimResults: boolean; onresult: (e: any) => void; onend: () => void; onerror: (e: any) => void }
@@ -112,10 +112,10 @@ function Panel({ role, onClose }: { role: Role; onClose: () => void }) {
       if (fromVoice) {
         setVoice(v => ({ ...v, state: 'speaking', said: reply.text }))
         speak(`${lead(leadN.current++)}${reply.say ?? reply.text}`, () => { setVoice(v => ({ ...v, state: 'idle' })); if (hands) window.setTimeout(() => listenRef.current?.(true), 250) })
-      } else if (speakOn && view === 'chat') speak(reply.say ?? reply.text)
+      } else if (speakOn) speak(`${lead(leadN.current++)}${reply.say ?? reply.text}`)
     }, 380)
     return reply
-  }, [mem, speak, hands, speakOn, view])
+  }, [mem, speak, hands, speakOn])
 
   const listenRef = useRef<((voiceMode: boolean) => void) | null>(null)
   listenRef.current = (voiceMode: boolean) => {
@@ -151,10 +151,11 @@ function Panel({ role, onClose }: { role: Role; onClose: () => void }) {
     logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Created enquiry with the assistant', rec: id, diff: `${d.cls} for ${d.customer.name}` })
     const said = `${id} is saved and assigned to ${exec}.`
     setMsgs(m => [...m.map((x, k) => (k === i ? { ...x, reply: x.reply && { ...x.reply, draft: undefined }, done: `Saved as ${id}` } : x)), { text: said, reply: { text: said, links: [{ label: 'Open enquiries', to: 'R05' }] } }])
-    if (view === 'voice') speak(said)
+    if (speakOn) speak(said)
   }
 
   const first = name.split(' ')[0]
+  const ins = useMemo(() => insights(env).slice(0, 3), [env, view])
   const tiles = TILES.all.filter(t => !t.need || t.need(role)).filter(t => st.assistant === 'actions' || t.title !== 'New enquiry').slice(0, 6)
   const lastIdx = msgs.length - 1
   const starters = (STARTERS[role] ?? []).filter(a => st.assistant === 'actions' || !/enquiry/i.test(a))
@@ -200,6 +201,7 @@ function Panel({ role, onClose }: { role: Role; onClose: () => void }) {
             </div>
           )}
           {m.done && <p className="mt-2 text-[12px] font-medium text-ink/55">{m.done}</p>}
+          {r && <button onClick={() => speak(r.say ?? r.text)} aria-label="Play this answer" className="mt-2 inline-flex items-center gap-1 text-[12px] text-ink/55 hover:text-ink"><Volume2 className="h-3.5 w-3.5" />Play</button>}
           {r?.links?.map(l => <button key={l.label} onClick={() => go(l)} className="mt-2 flex items-center gap-1 text-[13px] font-medium text-primary-strong hover:underline">{l.label}<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" /></button>)}
         </div>
         {r?.flow && i === lastIdx && <FlowCard r={r} />}
@@ -259,6 +261,12 @@ function Panel({ role, onClose }: { role: Role; onClose: () => void }) {
                 <h2 className="mt-1 text-[26px] leading-tight">How can I <span className="font-serif italic">help you</span>?</h2>
                 <p className="mt-2 max-w-[300px] text-[12px] text-ink/50">I read only what your role can open. I never save anything without your OK.</p>
               </div>
+              {ins.length > 0 && (
+                <div className="mt-6 rounded-[20px] border border-ink/10 bg-ink/[0.06] p-3">
+                  <div className="flex items-center justify-between px-1 pb-1"><p className="text-[12px] text-ink/60">Needs your attention</p><button onClick={() => send('Brief me')} className="text-[12px] font-medium text-primary-strong hover:underline">Brief me</button></div>
+                  {ins.map(i => <button key={i.text} onClick={() => send(i.ask)} className="flex w-full items-center gap-2 rounded-[12px] px-2 py-2 text-start text-[13px] hover:bg-ink/10"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-strong" /><span className="min-w-0 flex-1">{i.text}</span><ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink/40 rtl:rotate-180" /></button>)}
+                </div>
+              )}
               <p className="mb-2 mt-7 text-[12px] text-ink/60">Things you can do!</p>
               <div className="grid grid-cols-2 gap-3">
                 {tiles.map(t => (
