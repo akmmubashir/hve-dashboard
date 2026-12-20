@@ -120,7 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ownWorkshop: true, jobAssign: 'manual', extraWorkLimit: 50, opQc: true, serviceNearHours: 50, serviceNearDays: 14, serviceNearAction: 'warn', lowStock: 5, emergencyLimit: 200,
   reviewRepairs: 8, reviewDownDays: 30, reviewLoss: true,
   userCreators: 'managers', secondAdmin: false, fieldSignIn: 'pin', auditorRole: true,
-  assistant: 'actions', assistantVoice: false,
+  assistant: 'actions', assistantVoice: true,
   weekOff: [5, 6],
   holidays: [{ date: '2027-01-06', name: 'Al Isra wal Miraj' }, { date: '2027-03-10', name: 'Eid al-Fitr' }, { date: '2027-03-11', name: 'Eid al-Fitr' }, { date: '2027-03-12', name: 'Eid al-Fitr' }, { date: '2027-05-17', name: 'Eid al-Adha' }, { date: '2027-05-18', name: 'Eid al-Adha' }, { date: '2027-05-19', name: 'Eid al-Adha' }, { date: '2027-06-07', name: 'Islamic New Year' }, { date: '2027-07-23', name: 'Renaissance Day' }, { date: '2027-08-15', name: 'Prophet’s Birthday' }, { date: '2027-11-18', name: 'National Day' }],
 }
