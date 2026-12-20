@@ -8,6 +8,7 @@ import { useApprovals } from './approvals'
 import { useApprovalCenter } from './approvalCenter'
 import { useSvcReqs } from './serviceFlow'
 import { useMJobs } from './mechanicJob'
+import { useOpAlerts, pendingFor } from './operatorAlert'
 
 export type NoteCat = 'approval' | 'service' | 'job' | 'money' | 'fleet' | 'contract'
 export type Note = { id: string; cat: NoteCat; title: string; sub?: string; when: string; to: ScreenKey; opts?: NavOpts }
@@ -35,6 +36,7 @@ export function useNotifications(role: Role): { notes: Note[]; unread: number; r
   const svc = useSvcReqs()
   const mjobs = useMJobs()
   const read = useNotifRead()
+  const opAlerts = useOpAlerts()
   const me = ROLE_LABEL[role].person
   const notes: Note[] = []
   const add = (n: Note) => { if (!notes.some(x => x.id === n.id)) notes.push(n) }
@@ -64,6 +66,7 @@ export function useNotifications(role: Role): { notes: Note[]; unread: number; r
     mjobs.filter(j => j.stage === 'complete' && !j.sign?.wm).forEach(j => add({ id: `test-${j.id}-${j.sign?.operator ? 'op' : 'none'}`, cat: 'job', title: `${j.asset} is fixed and waiting for your test sign-off`, sub: j.sign?.operator ? `${j.sign.operator} has signed` : `Waiting for ${j.operator} too`, when: 'Today', to: 'W03', opts: { focus: j.id } }))
     mjobs.filter(j => j.stage === 'transport' && j.transport === 'requested').forEach(j => add({ id: `tr-${j.id}`, cat: 'job', title: `${j.asset} must move to the workshop: arrange transport`, sub: j.id, when: 'Today', to: 'W03', opts: { focus: j.id } }))
   }
+  if (role === 'op') pendingFor(opAlerts, me).forEach(a => add({ id: `opa-${a.id}`, cat: 'fleet', title: `${a.asset} is going for service: read and confirm`, sub: a.site, when: a.at, to: 'OP01' }))
   if (role === 'op') mjobs.filter(j => j.stage === 'complete' && !j.sign?.operator && j.operator === me).forEach(j => add({ id: `optest-${j.id}`, cat: 'job', title: `${j.asset} is repaired: test it and sign`, sub: j.work, when: 'Today', to: 'OP01' }))
   if (role === 'mech') {
     mjobs.filter(j => j.stage === 'assigned').forEach(j => add({ id: `new-${j.id}`, cat: 'job', title: `New job: ${j.asset} · ${j.work}`, sub: `${j.id} · ${j.p}`, when: 'Today', to: 'MC02', opts: { focus: j.id } }))

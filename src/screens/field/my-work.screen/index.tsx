@@ -3,6 +3,7 @@ import { Clock3, TriangleAlert, Gauge, MapPin, ChevronRight, ClipboardCheck, Cal
 import { DailyCheck } from '../../../shared/affa/dailyCheck'
 import { MobileShell, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
 import { useMJobs } from '../../../shared/affa/mechanicJob'
+import { OperatorAlertBanner } from '../../../shared/affa/operatorAlert'
 
 type Props = Partial<typeof args>
 
@@ -20,6 +21,7 @@ export default function M01MyWork(_props: Props) {
   ]
   return (
     <MobileShell title={ar ? 'عملي اليوم' : 'My work'} sub={ar ? 'مشغل · الأربعاء 20 يناير' : 'Operator · Wed 20 Jan'}>
+      <OperatorAlertBanner name={me} mobile />
       {tests.map(t => (
         <button key={t.id} onClick={() => m.go('QC')} className="mb-4 flex w-full items-center gap-3 rounded-[18px] border border-primary-line bg-primary-tint p-4 text-start">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-card text-primary"><ClipboardCheck className="h-6 w-6" /></span>

@@ -5,6 +5,7 @@ import { Card, CardHeader, Button, Pill, Avatar, Thumb, Field, Modal, Segmented,
 import { useAffa, ROLE_LABEL } from './context'
 import { usePeople } from './people'
 import { useSettings } from './settings'
+import { operatorOn, sendOperatorAlert } from './operatorAlert'
 import { Select } from '../../components/ui/select'
 import { vehicleStore } from './registry'
 import { serviceOf } from './servicePlan'
@@ -138,6 +139,7 @@ export function ApproveServiceModal({ r, role, onClose }: { r: SvcReq; role: 'rm
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant={r.onRent ? 'danger' : 'success'} disabled={r.onRent && !ack} icon={<Check className="h-4 w-4" />} onClick={go}>Approve service</Button></>}>
       <div className="space-y-4">
         {r.onRent && <OnRentAlert r={r} step="approve" />}
+        {r.onRent && <p className="text-[13px] text-muted">{operatorOn(r.asset) ? <>Operator on it: <b className="text-ink">{operatorOn(r.asset)!.name}</b>. They get a red alert when the job card is created.</> : <>No operator is on it. When the job card is created, the Workshop Manager assigns one and alerts them.</>}</p>}
         {r.overdue && <p className="flex gap-2 rounded-[12px] border border-amber-line bg-amber-tint px-3 py-2.5 text-[13px] text-amber-ink"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />This service is already overdue.</p>}
         <p className="text-[14px] text-muted">{WM} gets this approval, opens the job card and gives it to a mechanic. Either Rental Manager or Rental Executive can approve; once you do, the other one no longer needs to.</p>
         {r.onRent && (
@@ -160,11 +162,16 @@ export function CreateJobCardModal({ r, onClose }: { r: SvcReq; onClose: () => v
   const [where, setWhere] = useState<'shop' | 'site'>(r.onRent ? 'site' : 'shop')
   const [who, setWho] = useState('')
   const [note, setNote] = useState('')
+  const current = r.onRent ? operatorOn(r.asset) : undefined
+  const ops = usePeople().filter(p => p.role === 'op' && p.status === 'active')
+  const [newOp, setNewOp] = useState('')
   const create = () => {
     const job = createJobCard(r.id, { prio, site: where === 'site', who: who || undefined, note: note.trim() })
     onClose()
     if (!job) return
-    const to = who ? `Assigned to ${mechs.find(p => (p.key || p.name) === who)?.name ?? who}.` : 'Give it to a mechanic.'
+    const target = current?.name ?? newOp
+    if (r.onRent && target) sendOperatorAlert({ asset: r.asset, operator: target, site: r.where || current?.site || '', svc: r.svc, ref: job.id, by: WM, assigned: !current })
+    const to = (r.onRent && target ? `${target} alerted${current ? '' : ' and assigned to the machine'}. ` : '') + (who ? `Mechanic: ${mechs.find(p => (p.key || p.name) === who)?.name ?? who}.` : 'Give it to a mechanic.')
     ctx.toast(`${job.id} opened for ${r.asset}. ${to}`)
     ctx.navigate('W03', { focus: job.id })
   }
@@ -182,6 +189,16 @@ export function CreateJobCardModal({ r, onClose }: { r: SvcReq; onClose: () => v
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Priority</p><Segmented size="sm" value={prio} onChange={setPrio} options={[{ value: 'P1', label: 'P1 · today' }, { value: 'P2', label: 'P2' }, { value: 'P3', label: 'P3' }]} /></div>
           <div><p className="mb-1.5 text-[12px] font-medium text-muted">Where</p><Segmented size="sm" value={where} onChange={setWhere} options={[{ value: 'shop', label: 'Workshop' }, { value: 'site', label: 'On site' }]} /></div>
         </div>
+        {r.onRent && (current ? (
+          <div className="flex items-center gap-3 rounded-[12px] border border-alert-line px-3 py-2.5 text-[13px]">
+            <Avatar who={current.who} size={32} />
+            <p className="min-w-0 flex-1"><b>{current.name}</b> is the operator on {r.asset}<span className="block text-[12px] text-muted">A red alert goes to them on the phone and in the ERP when you create the job card.</span></p>
+          </div>
+        ) : (
+          <Field label="Operator to alert" hint={`No operator is on ${r.asset}. Choose one: they are assigned to the machine and get the alert.`}>
+            <Select value={newOp} onChange={e => setNewOp(e.target.value)} className={inputCls}><option value="">Don’t alert anyone</option>{ops.map(p => <option key={p.id} value={p.name}>{p.name} · {p.branch}</option>)}</Select>
+          </Field>
+        ))}
         {ownWorkshop && (
           <Field label="Assign to" hint="Leave it open to give the job to a mechanic from the job board.">
             <Select value={who} onChange={e => setWho(e.target.value)} className={inputCls}><option value="">Decide later</option>{mechs.map(p => <option key={p.key || p.name} value={p.key || p.name}>{p.name}</option>)}</Select>

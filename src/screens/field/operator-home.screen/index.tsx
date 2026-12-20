@@ -1,4 +1,5 @@
 import React from 'react'
+import { OperatorAlertBanner } from '../../../shared/affa/operatorAlert'
 import { Clock3, TriangleAlert, Gauge, MapPin, ClipboardCheck, Smartphone, Inbox, CalendarClock, ShieldCheck, ChevronRight, FileClock, UserRound } from 'lucide-react'
 import { Shell } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Pill, Button, Masked, StateGate } from '../../../shared/affa/ui'
@@ -43,6 +44,7 @@ export default function OperatorHome(props: Props) {
         actions={<Button icon={<Smartphone className="h-4 w-4" />} onClick={() => phone('M01 My work')}>Open field app</Button>}
       />
 
+      <OperatorAlertBanner name="Sunil Thomas" />
       <StateGate state={state} emptyTitle="No assignment today" emptyText="Your rental manager hasn’t allocated you to a machine for today. Check again after 06:30.">
         <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
           <StatTile tone={checkDone ? (bad ? 'amber' : 'green') : 'amber'} icon={<ClipboardCheck className="h-5 w-5" />} label="Start-of-day check" value={checkDone ? 'Done' : `${marked} of ${CHECKS.length}`} sub={checkDone ? (bad ? `${bad} problem${bad > 1 ? 's' : ''} reported` : 'All fine') : 'Not sent yet'} onClick={() => jump('daily-check')} />
