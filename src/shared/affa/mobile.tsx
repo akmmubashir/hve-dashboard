@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
-import { Bell, ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch, Recycle } from 'lucide-react'
+import { ChevronRight, Menu, History, Bell, ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch, Recycle } from 'lucide-react'
 import { Avatar } from './ui'
 import { IMG } from './data'
 import type { Person } from './people'
@@ -11,11 +11,11 @@ import { outbox } from './outbox'
 import { tsStore } from './rentalStores'
 import { useNotifications } from './notifications'
 
-export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'ME' | 'HRS' | 'M07' | 'IN' | 'NT'
+export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'ME' | 'HRS' | 'M07' | 'IN' | 'NT' | 'HI'
 
 /** The URL path each field-app screen lives at. */
 export const M_ROUTES: Record<MKey, string> = {
-  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', M07: '/removed-parts', IN: '/sign-in', NT: '/activity',
+  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', M07: '/removed-parts', IN: '/sign-in', NT: '/activity', HI: '/work-history',
 }
 
 export const ROUTE_M: Record<string, MKey> = Object.fromEntries(
@@ -83,23 +83,35 @@ export function submissionItems(m: Pick<MobileCtx, 'me' | 'online' | 'submitted'
 }
 export const needsAction = (i: SubItem) => i.s === 'draft' || i.s === 'rejected' || i.s === 'unsynced' || i.s === 'conflict'
 
-type Tab = { to: MKey; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; also?: MKey[] }
+type Tab = { to: MKey; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; also?: MKey[]; /** Opens the "More" sheet instead of a screen. */ more?: boolean }
 const OP_TABS: Tab[] = [
   { to: 'M01', en: 'Work', ar: 'عملي', Icon: House, also: ['QC'] },
-  { to: 'M02', en: 'Hours', ar: 'الساعات', Icon: Clock3 },
-  { to: 'M04', en: 'Report', ar: 'بلاغ', Icon: TriangleAlert },
+  { to: 'HI', en: 'History', ar: 'السجل', Icon: History },
   { to: 'M06', en: 'Sent', ar: 'المرسل', Icon: Inbox },
   { to: 'ME', en: 'Me', ar: 'أنا', Icon: UserRound },
+  { to: 'M02', en: 'More', ar: 'المزيد', Icon: Menu, more: true, also: ['M02', 'M04', 'NT'] },
+]
+/** What the "More" tab holds: everything an operator uses less often than the five main screens. */
+const OP_MORE: { to: MKey; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; tone: string }[] = [
+  { to: 'M04', en: 'Report an issue', ar: 'الإبلاغ عن مشكلة', Icon: TriangleAlert, tone: 'bg-alert-tint text-alert-ink' },
+  { to: 'M02', en: 'My hours', ar: 'ساعاتي', Icon: Clock3, tone: 'bg-primary-tint text-primary' },
+  { to: 'NT', en: 'Notifications', ar: 'الإشعارات', Icon: Bell, tone: 'bg-workshop-tint text-workshop-ink' },
 ]
 const MECH_TABS: Tab[] = [
   { to: 'M03', en: 'Jobs', ar: 'أعمالي', Icon: Wrench },
   { to: 'M05', en: 'Request', ar: 'طلب قطعة', Icon: PackageSearch },
-  { to: 'M07', en: 'Removed', ar: 'المفككة', Icon: Recycle },
-  { to: 'HRS', en: 'Hours', ar: 'الساعات', Icon: Clock3 },
+  { to: 'HI', en: 'History', ar: 'السجل', Icon: History },
   { to: 'ME', en: 'Me', ar: 'أنا', Icon: UserRound },
+  { to: 'HRS', en: 'More', ar: 'المزيد', Icon: Menu, more: true, also: ['HRS', 'M07', 'NT'] },
+]
+/** What the mechanic's "More" tab holds. */
+const MECH_MORE: typeof OP_MORE = [
+  { to: 'M07', en: 'Removed parts', ar: 'القطع المفككة', Icon: Recycle, tone: 'bg-workshop-tint text-workshop-ink' },
+  { to: 'HRS', en: 'My hours', ar: 'ساعاتي', Icon: Clock3, tone: 'bg-primary-tint text-primary' },
+  { to: 'NT', en: 'Notifications', ar: 'الإشعارات', Icon: Bell, tone: 'bg-alert-tint text-alert-ink' },
 ]
 /** The screens that are a tab of their own: the header shows no back arrow there. */
-const tabRoots = (role?: string): MKey[] => (role === 'mech' ? MECH_TABS : OP_TABS).map(t => t.to)
+const tabRoots = (role?: string): MKey[] => (role === 'mech' ? MECH_TABS : OP_TABS).filter(t => !t.more).map(t => t.to)
 
 /** Bottom navigation: one tap to any main screen of the signed-in role, with a count where something waits for them. */
 export function BottomNav() {
@@ -109,30 +121,60 @@ export function BottomNav() {
   const jobs = useMJobs()
   const waiting = useStore(outbox)
   const sheets = useStore(tsStore)
+  const [moreOpen, setMoreOpen] = React.useState(false)
+  const { unread } = useNotifications(m.me?.role === 'mech' ? 'mech' : 'op', m.me?.name)
+  React.useEffect(() => { setMoreOpen(false) }, [here])
   if (!m.me) return null
   const mech = m.me.role === 'mech'
   const tabs = mech ? MECH_TABS : OP_TABS
   const badge = (t: MKey): number => {
     if (mech) {
       const mine = m.me!.key === 'anil' ? jobs : []
+      const removedWaiting = mine.filter(j => j.id === 'JOB-0092' && !j.removed.length && !['closed', 'complete'].includes(j.stage)).length
       if (t === 'M03') return mine.filter(j => j.stage === 'assigned' || (j.stage === 'inspecting' && !!j.qcNote)).length
       if (t === 'M05') return mine.filter(j => !['closed', 'declined'].includes(j.stage)).flatMap(j => j.parts).filter(p => p.status === 'toStore').length
-      if (t === 'M07') return mine.filter(j => j.id === 'JOB-0092' && !j.removed.length && !['closed', 'complete'].includes(j.stage)).length
+      if (t === 'M07') return removedWaiting
+      if (t === 'HRS') return removedWaiting + unread
       return 0
     }
     if (t === 'M01') return jobs.filter(j => j.stage === 'complete' && j.operator === m.me!.name && !j.sign?.operator).length
     if (t === 'M06') return submissionItems(m, sheets, jobs).filter(needsAction).length + waiting.length
+    if (t === 'M02') return unread
     return 0
   }
   return (
-    <nav aria-label={ar ? 'التنقل الرئيسي' : 'Main navigation'} className="shrink-0 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-12px_rgba(0,0,0,.25)]">
+    <>
+    <AnimatePresence>
+      {moreOpen && (
+        <>
+          <motion.button key="scrim" type="button" aria-label={ar ? 'إغلاق' : 'Close'} onClick={() => setMoreOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-40 bg-black/40" />
+          <motion.div key="sheet" role="dialog" aria-label={ar ? 'المزيد' : 'More'} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.18 }}
+            className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[520px] rounded-t-[26px] border border-line bg-card px-4 pb-4 pt-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,.35)]">
+            <span aria-hidden className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-line" />
+            <p className="mb-2 text-[14px] font-semibold text-muted">{ar ? 'المزيد' : 'More'}</p>
+            <ul className="grid gap-2">
+              {(mech ? MECH_MORE : OP_MORE).map(x => (
+                <li key={x.to}>
+                  <button onClick={() => m.go(x.to)} className="flex min-h-[60px] w-full items-center gap-3 rounded-[16px] border border-line bg-page px-3.5 text-start active:scale-[0.99]">
+                    <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${x.tone}`}><x.Icon className="h-5 w-5" />{(x.to === 'NT' ? unread : x.to === 'M07' ? badge('M07') : 0) > 0 && <span className="tabular absolute -end-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-alert px-1 text-[11px] font-bold leading-none text-white ring-2 ring-card">{x.to === 'NT' ? unread : badge('M07')}</span>}</span>
+                    <span className="min-w-0 flex-1 text-[17px] font-semibold">{ar ? x.ar : x.en}</span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-faint rtl:rotate-180" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+    <nav aria-label={ar ? 'التنقل الرئيسي' : 'Main navigation'} className="relative z-50 shrink-0 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-12px_rgba(0,0,0,.25)]">
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(t => {
-          const on = t.to === here || !!t.also?.includes(here)
+          const on = t.more ? moreOpen || !!t.also?.includes(here) : t.to === here || !!t.also?.includes(here)
           const n = badge(t.to)
           return (
-            <li key={t.to}>
-              <button onClick={() => m.go(t.to)} aria-current={on ? 'page' : undefined} aria-label={n ? `${ar ? t.ar : t.en}, ${n}` : undefined} className={`flex h-[68px] w-full flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors ${on ? 'text-primary' : 'text-muted'}`}>
+            <li key={t.more ? 'more' : t.to}>
+              <button onClick={() => (t.more ? setMoreOpen(o => !o) : m.go(t.to))} aria-expanded={t.more ? moreOpen : undefined} aria-current={on && !t.more ? 'page' : undefined} aria-label={n ? `${ar ? t.ar : t.en}, ${n}` : undefined} className={`flex h-[68px] w-full flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors ${on ? 'text-primary' : 'text-muted'}`}>
                 <span className={`relative grid h-8 w-16 place-items-center rounded-full transition-colors duration-200 ${on ? 'bg-primary-tint' : ''}`}>
                   <t.Icon className="h-[22px] w-[22px]" />
                   {n > 0 && <span className="tabular absolute -top-1 end-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-alert px-1 text-[11px] font-bold leading-none text-white ring-2 ring-card">{n}</span>}
@@ -144,6 +186,7 @@ export function BottomNav() {
         })}
       </ul>
     </nav>
+    </>
   )
 }
 

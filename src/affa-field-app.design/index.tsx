@@ -15,6 +15,7 @@ import M03Mechanic from '../screens/field/mechanic-job.screen'
 import MMe from '../screens/field/me.screen'
 import MHours from '../screens/field/my-hours.screen'
 import MActivity from '../screens/field/activity.screen'
+import MHistory from '../screens/field/history.screen'
 
 import { MobileContext, M_ROUTES, type MKey, type MobileCtx } from '../shared/affa/mobile'
 
@@ -62,11 +63,11 @@ export default function AffaFieldApp() {
   }
 
   const screens: Record<MKey, React.ReactNode> = {
-    M01: <M01MyWork />, M02: <M02Timesheet />, M04: <M04ReportIssue />, M06: <M06Pending />, QC: <OperatorQC />, M03: <M03Mechanic />, M05: <M05Parts />, ME: <MMe />, NT: <MActivity />, HRS: <MHours />, M07: <M07Removed />, IN: <M00SignIn />,
+    M01: <M01MyWork />, M02: <M02Timesheet />, M04: <M04ReportIssue />, M06: <M06Pending />, QC: <OperatorQC />, M03: <M03Mechanic />, M05: <M05Parts />, ME: <MMe />, NT: <MActivity />, HI: <MHistory />, HRS: <MHours />, M07: <M07Removed />, IN: <M00SignIn />,
   }
 
   const home: MKey = !me ? 'IN' : me.role === 'mech' ? 'M03' : 'M01'
-  const allowed = (k: MKey) => (!me ? k === 'IN' : me.role === 'mech' ? ['M03', 'M05', 'M07', 'HRS', 'ME', 'NT'].includes(k) : !['M03', 'M05', 'M07', 'HRS', 'IN'].includes(k))
+  const allowed = (k: MKey) => (!me ? k === 'IN' : me.role === 'mech' ? ['M03', 'M05', 'M07', 'HRS', 'ME', 'NT', 'HI'].includes(k) : !['M03', 'M05', 'M07', 'HRS', 'IN'].includes(k))
 
   return (
     <MobileContext.Provider value={value}>

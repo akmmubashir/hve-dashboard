@@ -4,7 +4,7 @@
 import React, { useRef, useState } from 'react'
 import { Camera, Gauge, Play, Square, TriangleAlert, CircleCheck, CloudOff, Minus, Plus, ClipboardCheck, RotateCcw, Send } from 'lucide-react'
 import { createStore, useStore } from './store'
-import { CheckRows, CHECKS, TODAY, checkStore } from './dailyCheck'
+import { CheckRows, markAllOk, CHECKS, TODAY, checkStore } from './dailyCheck'
 import { submitReport } from './outbox'
 import { logAct } from './activity'
 import { Button } from './ui'
@@ -100,6 +100,25 @@ function Act({ mobile, onClick, disabled, icon, children, tone = 'primary' }: { 
     : <Button variant={tone === 'white' ? undefined : 'primary'} disabled={disabled} icon={icon} onClick={onClick}>{children}</Button>
 }
 
+/** Where the operator is in the day: check and meter, working, finish and send. */
+function DaySteps({ at }: { at: 0 | 1 | 2 | 3 }) {
+  const steps = ['Check & meter', 'Working', 'Finish & send']
+  return (
+    <ol className="mb-4 flex items-start" aria-label="Progress of the day">
+      {steps.map((l, i) => {
+        const done = i < at, on = i === at
+        return (
+          <li key={l} className="relative flex flex-1 flex-col items-center gap-1 text-center" aria-current={on ? 'step' : undefined}>
+            {i > 0 && <span aria-hidden className={`absolute end-1/2 top-3.5 h-0.5 w-full ${i <= at ? 'bg-primary' : 'bg-line'}`} />}
+            <span className={`relative z-10 grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold ${done ? 'bg-primary text-white' : on ? 'bg-primary text-white ring-4 ring-primary-tint' : 'bg-page text-muted ring-1 ring-line'}`}>{done ? <CircleCheck className="h-4 w-4" /> : i + 1}</span>
+            <span className={`text-[12px] font-semibold leading-4 ${on || done ? 'text-ink' : 'text-muted'}`}>{l}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 /** Today's work for one operator and machine. */
 export function WorkDayCard({ operator, asset, mobile = false, online = true, toast, onReport }: { operator: string; asset: string; mobile?: boolean; online?: boolean; toast?: (m: string) => void; onReport: () => void }) {
   const info = DAY_INFO[operator]
@@ -155,6 +174,7 @@ export function WorkDayCard({ operator, asset, mobile = false, online = true, to
   if (w.end && s) {
     return (
       <section className={wrap}>
+        {mobile && <DaySteps at={3} />}
         <p className={`flex items-center gap-2 font-semibold ${t.h}`}>{w.offline ? <CloudOff className="h-5 w-5 text-workshop" /> : <CircleCheck className="h-5 w-5 text-finance" />}{w.offline ? 'Day finished · saved on this phone' : 'Day finished · sent to Rental'}</p>
         <p className={`mt-0.5 text-muted ${t.s}`}>{asset} · {info.ts} · {s.at} to {w.end.at}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -174,6 +194,7 @@ export function WorkDayCard({ operator, asset, mobile = false, online = true, to
   if (s) {
     return (
       <section className={wrap}>
+        {mobile && <DaySteps at={finishing ? 2 : 1} />}
         <div className="flex items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-finance-tint text-finance"><Play className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1"><p className={`font-semibold ${t.h}`}>Working · started {s.at}</p><p className={`text-muted ${t.s}`}>{asset} · start meter <b className="tabular text-ink">{fmt(s.meter)} h</b>{bad ? ` · ${bad} problem(s) in the check` : ' · check all fine'}</p></div>
@@ -181,7 +202,7 @@ export function WorkDayCard({ operator, asset, mobile = false, online = true, to
         </div>
         {!finishing ? (
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            <Act mobile={mobile} tone="white" icon={<TriangleAlert className="h-5 w-5" />} onClick={onReport}>Report an issue</Act>
+            {!mobile && <Act mobile={mobile} tone="white" icon={<TriangleAlert className="h-5 w-5" />} onClick={onReport}>Report an issue</Act>}
             <Act mobile={mobile} icon={<Square className="h-5 w-5" />} onClick={() => setFinishing(true)}>Finish work for today</Act>
           </div>
         ) : (
@@ -214,20 +235,33 @@ export function WorkDayCard({ operator, asset, mobile = false, online = true, to
     checkStore.set({ day: TODAY, asset, marks: mine?.marks ?? {}, sent: true })
     start()
   }
+  const numDot = (n: number, ok: boolean) => <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[13px] font-bold ${ok ? 'bg-finance text-white' : 'bg-primary-tint text-primary'}`}>{ok ? <CircleCheck className="h-4 w-4" /> : n}</span>
+  const meterOk = !isNaN(n0) && !e0 && !!p0
   return (
     <section className={wrap} aria-label="Start of day">
-      <p className={`flex items-center gap-2 font-semibold ${t.h}`}><ClipboardCheck className="h-5 w-5 text-primary" />Start of day: check and meter</p>
-      <p className={`mt-0.5 text-muted ${t.s}`}>Walk round {asset}, read the meter and take a photo of it. Then start work.</p>
-      <p className={`mb-1 mt-4 font-semibold ${t.p}`}>1 · Check the machine <span className="tabular font-normal text-muted">{marked} of {CHECKS.length}</span></p>
+      {mobile && <DaySteps at={0} />}
+      <div className="flex items-center gap-2">
+        {numDot(1, checkOk)}
+        <p className={`min-w-0 flex-1 font-semibold ${t.h}`}>Check the machine</p>
+        <span className="tabular text-[13px] font-semibold text-muted">{marked}/{CHECKS.length}</span>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-page" aria-hidden><div className="h-full rounded-full bg-finance transition-all" style={{ width: `${(marked / CHECKS.length) * 100}%` }} /></div>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className={`text-muted ${t.s}`}>Walk round {asset}. Tap Problem if something is wrong.</p>
+        <button type="button" onClick={() => markAllOk(asset)} className={`shrink-0 rounded-full border border-primary-line bg-primary-tint px-3 font-semibold text-primary ${mobile ? 'min-h-10 text-[14px]' : 'py-1 text-[12px]'}`}>All OK</button>
+      </div>
       <CheckRows asset={asset} mobile={mobile} />
       {bad > 0 && <p className={`mt-2 flex items-center gap-2 rounded-[10px] bg-workshop-tint p-2.5 text-workshop-ink ${t.s}`}><TriangleAlert className="h-4 w-4 shrink-0" />{bad} problem(s) marked. Report the issue so the Workshop can look. <button type="button" onClick={onReport} className="ms-auto shrink-0 rounded-lg bg-alert px-2.5 py-1 font-semibold text-white">Report it</button></p>}
-      <p className={`mb-2 mt-5 flex items-center gap-2 font-semibold ${t.p}`}><Gauge className="h-4 w-4 text-primary" />2 · Meter reading</p>
-      <div className="space-y-3">
-        <NumberField mobile={mobile} label="Meter reading (hours)" value={m0} onChange={setM0} error={e0} hint={`Last shift ended at ${fmt(last)} h.`} />
-        <PhotoField mobile={mobile} label="Photo of the meter" value={p0} onChange={setP0} />
+
+      <div className="mt-5 border-t border-line pt-4">
+        <div className="mb-3 flex items-center gap-2">{numDot(2, meterOk)}<p className={`font-semibold ${t.h}`}>Meter reading</p></div>
+        <div className="space-y-3">
+          <NumberField mobile={mobile} label="Meter reading (hours)" value={m0} onChange={setM0} error={e0} hint={`Last shift ended at ${fmt(last)} h.`} />
+          <PhotoField mobile={mobile} label="Photo of the meter" value={p0} onChange={setP0} />
+        </div>
       </div>
-      <div className="mt-4"><Act mobile={mobile} disabled={!canStart} icon={<Play className="h-5 w-5" />} onClick={begin}>Start work</Act></div>
-      {!canStart && <p className={`mt-2 text-muted ${t.s}`}>Still needed: {missing}.</p>}
+      <div className="mt-5"><Act mobile={mobile} disabled={!canStart} icon={<Play className="h-5 w-5" />} onClick={begin}>Start work</Act></div>
+      {!canStart && <p className={`mt-2 text-center text-muted ${t.s}`}>Still needed: {missing}.</p>}
     </section>
   )
 }

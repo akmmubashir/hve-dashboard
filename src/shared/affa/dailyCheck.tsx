@@ -50,6 +50,13 @@ export function DailyCheck({ asset, mobile, onReport, onSent }: { asset: string;
   )
 }
 
+/** One tap for the usual morning: everything fine. The operator can still change any row afterwards. */
+export function markAllOk(asset: string) {
+  const cur = checkStore.get()
+  const base = cur.day === TODAY && cur.asset === asset ? cur : { day: TODAY, asset, marks: {}, sent: false }
+  checkStore.set({ ...base, sent: false, marks: Object.fromEntries(CHECKS.map(c => [c, 'ok' as const])) })
+}
+
 /** Just the seven check rows, for a form that has its own send button (the operator's start of day: check and meter in one). */
 export function CheckRows({ asset, mobile }: { asset: string; mobile?: boolean }) {
   const st = useStore(checkStore)
