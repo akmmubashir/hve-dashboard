@@ -15,6 +15,7 @@ import { useSettings } from './settings'
 import { tsStore } from './rentalStores'
 import { TS } from './timesheetData'
 import { allPartRequests, stageOf } from './partFlow'
+import { repairableParts, useRepairs } from './outsideRepair'
 import { TASKS, NEW_DH_TASK, formalTask } from './rentalTasks'
 
 export type FocusKind = 'emergency' | 'approval' | 'action' | 'daily'
@@ -50,6 +51,7 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
   const fleet = useVehicles()
   const check = useStore(checkStore)
   const opAlerts = useOpAlerts()
+  const repairs = useRepairs()
   const tsDone = useStore(tsStore)
   const tsApprover = useSettings().timesheetApprover
   const me = ROLE_LABEL[role].person
@@ -113,6 +115,11 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
 
   // Purchase & stores
   if (role === 'ps') {
+    repairableParts(mjobs).forEach(p => {
+      const r = repairs[p.id]
+      if (!r) add({ id: `rp-${p.id}`, kind: 'action', title: `Send for outside repair: ${p.part} from ${p.asset}`, sub: `${p.id} · ${p.job} · no lathe in our workshop`, tone: 'amber', to: 'P10', opts: { focus: p.id } })
+      else if (r.status === 'out') add({ id: `rp-${p.id}`, kind: 'action', title: `Receive back from ${r.sup}: ${p.part}`, sub: `${r.no} · ${p.job} · due ${r.due}`, to: 'P10', opts: { focus: p.id } })
+    })
     allPartRequests(mjobs).filter(p => p.stage !== 'issued').forEach(p => {
       const what = `${p.part} × ${p.qty} for ${p.asset}`, sub = `${p.id} · ${p.job} · needed ${p.need === 'today' ? 'today' : 'later'}`
       const urgent = p.need === 'today' ? { chip: 'Today', tone: 'amber' as const } : {}
@@ -252,11 +259,11 @@ export function FocusDock({ role, hide }: { role: Role; hide?: boolean }) {
             <DockBody role={role} onClose={close} />
           </div>
         )}
-        <button onClick={() => focusDock.set(d => ({ ...d, open: !d.open }))} aria-label="Focus Point" aria-expanded={dock.open} className="fixed bottom-5 end-4 z-50 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-[14px] font-semibold text-white shadow-lg shadow-primary/30 transition-transform hover:-translate-y-0.5 active:scale-95 sm:end-6">
+        {/* <button onClick={() => focusDock.set(d => ({ ...d, open: !d.open }))} aria-label="Focus Point" aria-expanded={dock.open} className="fixed bottom-5 end-4 z-50 flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-[14px] font-semibold text-white shadow-lg shadow-primary/30 transition-transform hover:-translate-y-0.5 active:scale-95 sm:end-6">
           <Crosshair className="h-5 w-5" />
           <span className="hidden sm:inline">Focus Point</span>
           {total > 0 && <span className={`grid min-w-6 place-items-center rounded-full px-1.5 text-[12px] font-bold ${counts.emergency ? 'bg-alert text-white' : 'bg-white text-primary'}`}>{total > 99 ? '99+' : total}</span>}
-        </button>
+        </button> */}
       </div>
     </>
   )

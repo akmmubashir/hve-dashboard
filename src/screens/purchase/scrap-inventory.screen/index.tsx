@@ -1,109 +1,152 @@
 import React, { useState } from 'react'
-import { Recycle, SearchCheck, Tag, HandCoins, Wrench } from 'lucide-react'
+import { Recycle, SearchCheck, Tag, HandCoins, Wrench, Scale, Weight, Check, Truck, ChevronRight, ExternalLink } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
-import { Card, KpiCard, Pill, Status, StateGate, Button, Segmented, Breadcrumbs, Thumb } from '../../../shared/affa/ui'
-import { FilterNote, THead } from '../../../shared/affa/lists'
+import { Card, Pill, StateGate, Button, Breadcrumbs, Thumb } from '../../../shared/affa/ui'
+import { SearchBox, Drawer } from '../../../shared/affa/rentalKit'
+import { FilterNote } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { useSaved } from '../../../shared/affa/store'
 import { omr, IMG } from '../../../shared/affa/data'
-import { RepairablePartModal } from '../../../shared/affa/workshopFlows'
+import { useMJobs, updateJob } from '../../../shared/affa/mechanicJob'
+import { useRepairs } from '../../../shared/affa/outsideRepair'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'inspect' | 'sale' | 'sold' | 'reuse'
+type Cls = 'Scrap' | 'Reusable' | 'Repairable'
 
+const kgOf = (q: string) => Number(q.match(/([\d.]+) kg/)?.[1] ?? 0)
+const STAGES: { k: Exclude<F, 'all'>; label: string; hint: string; Icon: React.ComponentType<{ className?: string }>; tone: string }[] = [
+  { k: 'inspect', label: 'To inspect', hint: 'Decide within 5 days', Icon: SearchCheck, tone: 'bg-workshop-tint text-workshop-ink' },
+  { k: 'reuse', label: 'Reuse / repair', hint: 'Back to stock or outside repair', Icon: Wrench, tone: 'bg-primary-tint text-primary' },
+  { k: 'sale', label: 'For sale', hint: 'Scrap waiting for the GM', Icon: Tag, tone: 'bg-alert-tint text-alert-ink' },
+  { k: 'sold', label: 'Sold', hint: 'Collected · journal posted', Icon: HandCoins, tone: 'bg-finance-tint text-finance-ink' },
+]
+const STATE_PILL: Record<Exclude<F, 'all'>, { tone: 'amber' | 'blue' | 'red' | 'green'; label: string }> = {
+  inspect: { tone: 'amber', label: 'To inspect' }, reuse: { tone: 'blue', label: 'Reuse / repair' }, sale: { tone: 'red', label: 'For sale' }, sold: { tone: 'green', label: 'Sold' },
+}
+
+/** S02 · Scrap inventory: everything taken off a machine. Inspect it, then reuse it, repair it outside, or sell it as scrap. */
 export default function S02Scrap(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
   const wm = ctx.role === 'wm'
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
-  const [sel, setSel] = useState('SCP-00084')
-  const [classed, setClassed] = useState<Record<string, 'Scrap' | 'Reusable' | 'Repairable'>>({})
-  const [repair, setRepair] = useState<Item | null>(null)
-  const [routed, setRouted] = useSaved<Record<string, string>>('scrapRoute', {})
-  // Hired-in machine beyond repair: the owner decides, never AFFA alone.
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState<string | null>(null)
+  const [decided, setDecided] = useSaved<Record<string, Cls>>('scrapDecided', {})
   const [owner, setOwner] = useState<'none' | 'asked' | 'return' | 'replace'>('none')
-  const rows = ITEMS.map(i => {
-    const c = classed[i.id]
-    const extra = [...(c ? [`Classified ${c} · ${ctx.role === 'ps' ? 'Maryam Al Zadjali' : 'Rajesh Kumar'}`] : []), ...(routed[i.id] ? [routed[i.id]] : []), ...(i.hired && owner !== 'none' ? [OWNER_STEP[owner]] : [])]
+  const mjobs = useMJobs()
+  const repairs = useRepairs()
+
+  // What mechanics registered on their jobs joins the yard list. Their condition is a suggestion until the store decides.
+  const live: Item[] = mjobs.flatMap(j => j.removed.map(r => ({ id: r.id, c: r.part, img: '', asset: j.asset, job: j.id, q: `1 item · ${r.kg} kg`, cls: '', suggest: r.cond, cust: 'Yard B · Sohar', est: 0, sold: null, st: 'inspect' as const, live: true,
+    trail: [`Removed by the mechanic on ${j.id}`, `Mechanic suggested ${r.cond}`] })))
+  const rows: Item[] = [...live, ...ITEMS].map(i => {
+    const c = decided[i.id]
+    const rep = repairs[i.id]
+    const extra = [...(c ? [`Decided ${c} · ${ctx.role === 'ps' ? 'Maryam Al Zadjali' : 'Rajesh Kumar'}`] : []), ...(rep ? [`Outside repair ${rep.no} · ${rep.sup} · ${rep.status === 'approval' ? 'waiting for the GM' : rep.status === 'back' ? 'back, repaired' : `back ${rep.due}`}`] : []), ...(i.hired && owner !== 'none' ? [OWNER_STEP[owner]] : [])]
     const base = { ...i, trail: [...i.trail, ...extra] }
     if (i.hired && (owner === 'return' || owner === 'replace')) return { ...base, st: 'reuse' as const, cls: owner === 'return' ? 'Returned to owner' : 'Owner replacing' }
     if (!c) return base
     return { ...base, st: c === 'Scrap' ? 'sale' as const : 'reuse' as const, cls: c }
   })
-  const shown = rows.filter(i => filter === 'all' || i.st === filter)
-  const n = (f: F) => rows.filter(i => i.st === f).length
-  const d = rows.find(i => i.id === sel) ?? rows[0]
-  const label = { inspect: 'Awaiting inspection', sale: 'Approved for sale', sold: 'Sold', reuse: 'Back in stock / repair' }
+  const shown = rows.filter(i => (filter === 'all' || i.st === filter) && (!q || (i.id + i.c + i.asset + i.job).toLowerCase().includes(q.toLowerCase())))
+  const inStage = (f: F) => rows.filter(i => f === 'all' || i.st === f)
+  const kg = (f: F) => Math.round(inStage(f).reduce((a, i) => a + kgOf(i.q), 0))
+  const d = rows.find(i => i.id === sel)
+  const decide = (i: Item, c: Cls) => {
+    setDecided(x => ({ ...x, [i.id]: c }))
+    if (i.live) updateJob(i.job, j => ({ ...j, removed: j.removed.map(r => (r.id === i.id ? { ...r, cond: c } : r)) }))
+    ctx.toast(c === 'Scrap' ? `${i.id} classified Scrap. Queued for GM disposal approval.` : c === 'Reusable' ? `${i.id} ${i.c.toLowerCase()} is back in stock as Used.` : `${i.id} is Repairable. Send it from Part requests: we have no lathe, so it goes to an outside shop.`)
+  }
 
   return (
     <Shell role={wm ? 'wm' : 'ps'} active="scrap" context="AFFA Heavy Equipment LLC · Sohar">
-      <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Scrap control', onClick: () => ctx.navigate('P01', { focus: 'scrap' }) }, { label: 'Scrap inventory' }]} />} title="Scrap inventory" sub="Every removed component, from job card to yard to sale — items and weight kept separate" />
-      <StateGate state={state} emptyTitle="Yard is empty" emptyText="Removed components land here when a mechanic closes a task.">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <KpiCard tint="workshop" icon={<SearchCheck className="h-5 w-5" />} label="Awaiting inspection" value={n('inspect')} basis="Classify within 5 days" onClick={() => setFilter('inspect')} />
-          <KpiCard tint="workshop" icon={<Tag className="h-5 w-5" />} label="Approved for sale" value={n('sale')} basis="Pending GM disposal OK" onClick={() => setFilter('sale')} />
-          <KpiCard tint="finance" icon={<HandCoins className="h-5 w-5" />} label="Sold" value={n('sold')} basis="Collected · journal posted" onClick={() => setFilter('sold')} />
-          <KpiCard tint="neutral" icon={<Wrench className="h-5 w-5" />} label="Reuse / repair" value={n('reuse')} basis="Back to stock or bench" onClick={() => setFilter('reuse')} />
+      <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Scrap control', onClick: () => ctx.navigate('P01', { focus: 'scrap' }) }, { label: 'Scrap inventory' }]} />} title="Scrap inventory" sub="Everything taken off a machine: inspect it, then reuse it, repair it outside, or sell it as scrap" />
+      <StateGate state={state} emptyTitle="Yard is empty" emptyText="Removed components land here when a mechanic registers them on a job.">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {STAGES.map((s, idx) => {
+            const on = filter === s.k, est = inStage(s.k).reduce((a, i) => a + (s.k === 'sold' ? i.sold ?? 0 : i.est), 0)
+            return (
+              <button key={s.k} onClick={() => setFilter(on ? 'all' : s.k)} aria-pressed={on} className={`relative rounded-[16px] border bg-card p-4 text-start transition-colors hover:bg-page ${on ? 'border-primary ring-2 ring-primary/30' : 'border-line'}`}>
+                <span className="flex items-center gap-2 text-[12px] font-semibold text-muted"><span className={`grid h-7 w-7 place-items-center rounded-full ${s.tone}`}><s.Icon className="h-3.5 w-3.5" /></span>{idx + 1}. {s.label}</span>
+                <span className="tabular mt-2 block text-[26px] font-semibold leading-8">{inStage(s.k).length}</span>
+                <span className="block text-[12px] text-muted">{kg(s.k)} kg{est ? ` · ${omr(est)}` : ''}</span>
+                <span className="mt-0.5 block text-[11px] text-faint">{s.hint}</span>
+                {idx < 3 && <ChevronRight className="absolute -end-3 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 rounded-full bg-card text-faint lg:block rtl:rotate-180" />}
+              </button>
+            )
+          })}
         </div>
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <Card pad={false} className="min-w-0">
-            <div className="p-5"><Segmented size="sm" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'inspect', label: 'Inspection' }, { value: 'sale', label: 'For sale' }, { value: 'sold', label: 'Sold' }, { value: 'reuse', label: 'Reuse' }]} /></div>
-            {filter !== 'all' && <div className="px-5"><FilterNote label={label[filter]} count={shown.length} onClear={() => setFilter('all')} /></div>}
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-[14px]">
-                <THead cols={['Scrap ID', 'Component', 'Source', 'Qty / weight', 'Class', 'Estimated', 'Status']} end={[5]} />
-                <tbody>
-                  {shown.map(i => (
-                    <tr key={i.id} onClick={() => setSel(i.id)} className={`h-14 cursor-pointer border-b border-line last:border-b-0 ${sel === i.id ? 'bg-workshop-tint/60' : 'hover:bg-page'}`}>
-                      <td className="px-5 font-semibold">{i.id}</td>
-                      <td className="px-5"><span className="flex items-center gap-2">{i.img && <Thumb src={i.img} size={28} />}{i.c}</span></td>
-                      <td className="px-5"><button onClick={e => { e.stopPropagation(); ctx.navigate('W14', { focus: i.job }) }} className="text-primary hover:underline">{i.asset} · {i.job}</button></td>
-                      <td className="tabular px-5 text-muted">{i.q}</td>
-                      <td className="px-5">{i.cls ? <Pill tone={i.cls === 'Scrap' ? 'red' : i.cls === 'Repairable' ? 'amber' : 'green'}>{i.cls}</Pill> : <span className="text-faint">—</span>}</td>
-                      <td className="tabular px-5 text-end">{i.est ? omr(i.est) : <span className="text-faint">—</span>}</td>
-                      <td className="px-5"><Status s={i.st === 'sold' ? 'approved' : i.st === 'reuse' ? 'received' : 'pending'} label={label[i.st]} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="border-t border-line px-5 py-3 text-[12px] text-muted">Showing {rows.length} of 148 yard items · 2,940 kg in 39 weighed lots</p>
-          </Card>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <SearchBox value={q} onChange={setQ} placeholder="Search item, machine or job" className="w-full sm:w-72" />
+          <p className="flex items-center gap-1.5 text-[12px] text-muted"><Weight className="h-3.5 w-3.5" />{kg('all')} kg in the yard · {rows.length} items · scrap value waiting {omr(inStage('sale').reduce((a, i) => a + i.est, 0))}</p>
+        </div>
+        {filter !== 'all' && <div className="mt-3"><FilterNote label={STAGES.find(s => s.k === filter)!.label} count={shown.length} onClear={() => setFilter('all')} /></div>}
 
-          <Card className="h-fit">
+        {shown.length === 0 ? <Card className="mt-4"><p className="py-8 text-center text-[13px] text-muted">Nothing matches.</p></Card> : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {shown.map(i => {
+              const sp = STATE_PILL[i.st]
+              return (
+                <button key={i.id} onClick={() => setSel(i.id)} className="flex min-w-0 items-start gap-3 rounded-[16px] border border-line bg-card p-4 text-start transition-colors hover:bg-page">
+                  {i.img ? <Thumb src={i.img} size={48} /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] bg-page text-faint"><Recycle className="h-5 w-5" /></span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start justify-between gap-2"><span className="min-w-0 break-words text-[14px] font-semibold leading-5">{i.c}</span><Pill tone={sp.tone}>{sp.label}</Pill></span>
+                    <span className="mt-0.5 block text-[12px] text-muted">{i.id} · {i.asset} · {i.job}</span>
+                    <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
+                      <span className="tabular rounded-full bg-page px-2 py-0.5 text-muted">{i.q}</span>
+                      {i.st === 'inspect' && i.suggest && <Pill tone="grey">Mechanic: {i.suggest}</Pill>}
+                      {i.cls && <Pill tone={i.cls === 'Scrap' ? 'red' : i.cls === 'Repairable' ? 'amber' : 'green'}>{i.cls}</Pill>}
+                      {(i.st === 'sale' || i.st === 'sold') && <span className="tabular font-medium">{omr(i.st === 'sold' ? i.sold ?? 0 : i.est)}</span>}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <p className="mt-4 text-[12px] text-muted">Showing {shown.length} of 148 yard items · 2,940 kg in 39 weighed lots</p>
+      </StateGate>
+
+      <Drawer open={!!d} onClose={() => setSel(null)} title={d?.c ?? ''} sub={d ? `${d.id} · ${d.asset} · ${d.job}` : ''} width={460}
+        footer={d ? <div className="flex flex-wrap gap-2"><Button onClick={() => ctx.navigate('W14', { focus: d.job })}>Job {d.job}</Button><Button variant="ghost" icon={<ExternalLink className="h-4 w-4" />} onClick={() => ctx.navigate('V01', { focus: d.asset })}>{d.asset} Vehicle 360</Button></div> : undefined}>
+        {d && (
+          <div>
             {d.img && <img src={d.img} alt={d.c} className="mb-4 aspect-[4/3] w-full rounded-[12px] object-cover" />}
-            <div className="flex items-start justify-between gap-2"><div><p className="text-[12px] text-muted">{d.id}</p><h3 className="text-[16px] font-semibold">{d.c}</h3></div><Status s={d.st === 'sold' ? 'approved' : d.st === 'reuse' ? 'received' : 'pending'} label={label[d.st]} /></div>
-            <ol className="mt-4 space-y-2 border-s-2 border-workshop/30 ps-4 text-[13px]">
-              {d.trail.map(t => <li key={t}>{t}</li>)}
-            </ol>
+            <div className="flex flex-wrap items-center gap-2"><Pill tone={STATE_PILL[d.st].tone}>{STATE_PILL[d.st].label}</Pill>{d.cls && <Pill tone={d.cls === 'Scrap' ? 'red' : d.cls === 'Repairable' ? 'amber' : 'green'}>{d.cls}</Pill>}<span className="tabular text-[13px] text-muted">{d.q}</span></div>
+            <ol className="mt-4 space-y-2 border-s-2 border-workshop/30 ps-4 text-[13px]">{d.trail.map(t => <li key={t}>{t}</li>)}</ol>
             <dl className="mt-4 space-y-1.5 text-[13px]">
               {[['Custody', d.cust], ['Estimated recovery', d.est ? omr(d.est) : '—'], ['Actual', d.sold !== null ? omr(d.sold) : '—']].map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}
             </dl>
-            <div className="mt-4 space-y-2">
-              {d.st === 'inspect' && !d.hired && <>
-                <Button variant="primary" className="w-full" onClick={() => { setClassed(c => ({ ...c, [d.id]: 'Scrap' })); ctx.toast(`${d.id} classified Scrap — queued for GM disposal approval.`) }}>Classify as scrap</Button>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button onClick={() => { setClassed(c => ({ ...c, [d.id]: 'Reusable' })); ctx.toast(`${d.id} ${d.c.toLowerCase()} back to stock as Used — usable on another machine.`) }}>Reusable</Button>
-                  <Button onClick={() => { setClassed(c => ({ ...c, [d.id]: 'Repairable' })); setRepair(d) }}>Repairable</Button>
+
+            {d.st === 'inspect' && !d.hired && (
+              <div className="mt-5">
+                <p className="mb-2 text-[13px] font-semibold">What happens to it?</p>
+                <div className="space-y-2">
+                  {([['Reusable', 'Back to stock as Used. Another machine can use it.', Check], ['Repairable', 'Outside repair at a lathe or machine shop. We have none of our own.', Truck], ['Scrap', 'Sell by weight. The GM approves the disposal.', Scale]] as const).map(([c, t, I]) => (
+                    <button key={c} onClick={() => decide(d, c)} className={`flex w-full items-start gap-3 rounded-[12px] border p-3 text-start hover:bg-page ${d.suggest === c ? 'border-primary bg-primary-tint/40' : 'border-line'}`}>
+                      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-page"><I className="h-3.5 w-3.5" /></span>
+                      <span><span className="block text-[14px] font-semibold">{c}{d.suggest === c ? ' · mechanic suggested' : ''}</span><span className="block text-[12px] text-muted">{t}</span></span>
+                    </button>
+                  ))}
                 </div>
-              </>}
-              {d.cls === 'Repairable' && !routed[d.id] && d.st === 'reuse' && <Button variant="primary" className="w-full" onClick={() => setRepair(d)}>Send for repair</Button>}
-              {d.hired && owner === 'none' && <Button variant="primary" className="w-full" onClick={() => { setOwner('asked'); ctx.toast('Gulf Plant Rentals asked to confirm EX-031 is beyond repair — mechanic report and photos sent. AFFA cannot scrap a machine it does not own.', 'info') }}>Ask owner to confirm</Button>}
-              {d.hired && owner === 'asked' && <>
-                <p className="text-[12px] text-muted">Owner’s answer (recorded by Purchase):</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button onClick={() => { setOwner('return'); ctx.toast('EX-031 goes back to Gulf Plant Rentals. Hire stops today; final supplier bill goes to Payables.') }}>Take it back</Button>
-                  <Button variant="primary" onClick={() => { setOwner('replace'); ctx.toast('Gulf Plant Rentals sends a replacement CAT 320 on 23 Jan. Same PO, same rate; the contracts using EX-031 get the new unit.') }}>Send replacement</Button>
-                </div>
-              </>}
-              {d.st === 'sale' && <Button className="w-full" onClick={() => ctx.navigate('G06')}>See GM disposal approval</Button>}
-              <Button variant="ghost" className="w-full" onClick={() => ctx.navigate('V01', { focus: d.asset })}>{d.asset} Vehicle 360</Button>
-            </div>
-          </Card>
-        </div>
-      </StateGate>
-      {repair && <RepairablePartModal part={repair.c} onClose={() => setRepair(null)} onDone={(route, msg) => { setRouted(x => ({ ...x, [repair.id]: route === 'job' ? 'Bench repair · JOB-0096 · Joseph' : 'At Sohar Lathe Works · machining' })); setRepair(null); ctx.toast(msg) }} />}
+              </div>
+            )}
+            {d.cls === 'Repairable' && !repairs[d.id] && d.st === 'reuse' && <Button variant="primary" className="mt-4 w-full" icon={<Truck className="h-4 w-4" />} onClick={() => ctx.navigate('P10')}>Send for outside repair (Part requests)</Button>}
+            {d.hired && owner === 'none' && <Button variant="primary" className="mt-4 w-full" onClick={() => { setOwner('asked'); ctx.toast('Gulf Plant Rentals asked to confirm EX-031 is beyond repair. Mechanic report and photos sent. AFFA cannot scrap a machine it does not own.', 'info') }}>Ask owner to confirm</Button>}
+            {d.hired && owner === 'asked' && <>
+              <p className="mt-4 text-[12px] text-muted">Owner’s answer (recorded by Purchase):</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Button onClick={() => { setOwner('return'); ctx.toast('EX-031 goes back to Gulf Plant Rentals. Hire stops today; the final supplier bill goes to Payables.') }}>Take it back</Button>
+                <Button variant="primary" onClick={() => { setOwner('replace'); ctx.toast('Gulf Plant Rentals sends a replacement CAT 320 on 23 Jan. Same PO, same rate; the contracts using EX-031 get the new unit.') }}>Send replacement</Button>
+              </div>
+            </>}
+            {d.st === 'sale' && <Button className="mt-4 w-full" onClick={() => ctx.navigate('G06')}>See GM disposal approval</Button>}
+          </div>
+        )}
+      </Drawer>
     </Shell>
   )
 }
@@ -118,7 +161,7 @@ export const argTypes = {
   filter: { control: 'select', options: ['all', 'inspect', 'sale', 'sold', 'reuse'] },
 }
 
-type Item = { hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
+type Item = { live?: boolean; suggest?: string; hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
 
 const ITEMS: Item[] = [
   { id: 'SCP-00084', c: 'Hydraulic pump', img: IMG.pump, asset: 'EX-024', job: 'JOB-0092', q: '1 item · 38 kg', cls: 'Scrap', cust: 'Buyer · Sohar Metals', est: 35, sold: 30, st: 'sold', trail: ['Removed by Anil · 19 Jan', 'Weighed 38 kg · Yard B', 'Classified Scrap · Rajesh Kumar', 'GM disposal OK · Nasser Al Said', 'Sold OMR 30.000 · receipt RC-0411'] },
