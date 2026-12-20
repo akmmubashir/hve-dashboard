@@ -42,9 +42,9 @@ export default function F01Finance(props: Props) {
   const custs = useCustomers()
 
   return (
-    <Shell role="fm" active="dashboard" context="AFFA Heavy Equipment LLC">
-      <PageHeader title="Finance" sub="Fatma Al Lawati · books are per company — AFFA Heavy Equipment LLC selected" actions={<Button onClick={() => { downloadCsv('AFFA finance Jan 2027', [['Figure', 'OMR', 'Basis'], ['Revenue', '76700.000', 'Recognized'], ['Expenses', '55650.000', 'Recognized'], ['Profit', '21050.000', 'Recognized'], ['Cash and bank', '33400.000', 'Book'], ['Receivables', '34000.000', 'Invoiced'], ['Payables', '18000.000', 'Billed to us'], [], ['Draft invoice', 'Customer', 'Amount ex VAT', 'VAT'], ...drafts.map(d => [d.id, d.c, d.amt.toFixed(3), vatOf(d.amt).toFixed(3)])]); ctx.toast('Finance summary downloaded as CSV.') }}>Export</Button>} />
-      <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branches', value: 'Muscat, Sohar, Duqm' }, { label: 'Period', value: locked ? 'Jan 2027 (locked)' : 'Jan 2027 (open)' }, { label: 'Compare', value: 'Dec 2026' }, ]} />
+    <Shell role="fm" active="dashboard" context="AAFA Heavy Equipment LLC">
+      <PageHeader title="Finance" sub="Fatma Al Lawati · books are per company — AAFA Heavy Equipment LLC selected" actions={<Button onClick={() => { downloadCsv('AAFA finance Jan 2027', [['Figure', 'OMR', 'Basis'], ['Revenue', '76700.000', 'Recognized'], ['Expenses', '55650.000', 'Recognized'], ['Profit', '21050.000', 'Recognized'], ['Cash and bank', '33400.000', 'Book'], ['Receivables', '34000.000', 'Invoiced'], ['Payables', '18000.000', 'Billed to us'], [], ['Draft invoice', 'Customer', 'Amount ex VAT', 'VAT'], ...drafts.map(d => [d.id, d.c, d.amt.toFixed(3), vatOf(d.amt).toFixed(3)])]); ctx.toast('Finance summary downloaded as CSV.') }}>Export</Button>} />
+      <ContextBar items={[{ label: 'Company', value: 'AAFA Heavy Equipment LLC' }, { label: 'Branches', value: 'Muscat, Sohar, Duqm' }, { label: 'Period', value: locked ? 'Jan 2027 (locked)' : 'Jan 2027 (open)' }, { label: 'Compare', value: 'Dec 2026' }, ]} />
 
       <StateGate state={state} emptyTitle="No company selected" emptyText="Finance books are kept per company. Pick a company in the context bar to see its figures.">
         <div className="mb-6 grid gap-4 md:grid-cols-2">

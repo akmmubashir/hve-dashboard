@@ -9,7 +9,7 @@ const STEPS: Step[] = [
   { k: 'pay', t: 'Payroll accounting', done: true, who: 'fatma', whoName: 'Fatma Al Lawati', when: 'JV-2027-0602 · 15 Jan', amt: 21400, basis: 'Recognized' },
   { k: 'stock', t: 'Inventory valuation', done: true, who: 'maryam', whoName: 'Maryam Al Zadjali', when: 'Signed off 19 Jan' },
   { k: 'bank', t: 'Bank reconciliation', done: false, who: 'fatma', whoName: 'Fatma Al Lawati', block: '6 unreconciled lines on Bank Muscat 0123', to: 'F06', cta: 'Reconcile' },
-  { k: 'ic', t: 'Intercompany matching', done: false, who: 'fatma', whoName: 'Fatma Al Lawati', block: 'JV-2027-0615 crane hire not yet confirmed by AFFA Logistics & Cranes', to: 'F07', cta: 'Open journal', amt: 1200, basis: 'Recognized' },
+  { k: 'ic', t: 'Intercompany matching', done: false, who: 'fatma', whoName: 'Fatma Al Lawati', block: 'JV-2027-0615 crane hire not yet confirmed by AAFA Logistics & Cranes', to: 'F07', cta: 'Open journal', amt: 1200, basis: 'Recognized' },
   { k: 'vat', t: 'VAT return review (Oman)', done: false, who: 'fatma', whoName: 'Fatma Al Lawati', block: '4 VAT exceptions on the Q4 2026 return', to: 'F09', cta: 'Review VAT' },
 ]
 export const closeStore = createStore<string[]>([], 'closeSteps')

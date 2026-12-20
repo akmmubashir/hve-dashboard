@@ -84,7 +84,7 @@ export default function S02Scrap(props: Props) {
   }
 
   return (
-    <Shell role={wm ? 'wm' : 'ps'} active="scrap" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={wm ? 'wm' : 'ps'} active="scrap" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Scrap control', onClick: () => ctx.navigate('P01', { focus: 'scrap' }) }, { label: 'Scrap inventory' }]} />} title="Scrap inventory" sub="Everything taken off a machine: inspect it, then reuse it, repair it outside, or sell it as scrap" />
       <StateGate state={state} emptyTitle="Yard is empty" emptyText="Removed components land here when a mechanic registers them on a job.">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -159,7 +159,7 @@ export default function S02Scrap(props: Props) {
               </div>
             )}
             {d.cls === 'Repairable' && !repairs[d.id] && d.st === 'reuse' && <Button variant="primary" className="mt-4 w-full" icon={<Truck className="h-4 w-4" />} onClick={() => ctx.navigate('P10')}>Send for outside repair (Part requests)</Button>}
-            {d.hired && owner === 'none' && <Button variant="primary" className="mt-4 w-full" onClick={() => { setOwner('asked'); ctx.toast('Gulf Plant Rentals asked to confirm EX-031 is beyond repair. Mechanic report and photos sent. AFFA cannot scrap a machine it does not own.', 'info') }}>Ask owner to confirm</Button>}
+            {d.hired && owner === 'none' && <Button variant="primary" className="mt-4 w-full" onClick={() => { setOwner('asked'); ctx.toast('Gulf Plant Rentals asked to confirm EX-031 is beyond repair. Mechanic report and photos sent. AAFA cannot scrap a machine it does not own.', 'info') }}>Ask owner to confirm</Button>}
             {d.hired && owner === 'asked' && <>
               <p className="mt-4 text-[12px] text-muted">Owner’s answer (recorded by Purchase):</p>
               <div className="mt-2 grid grid-cols-2 gap-2">

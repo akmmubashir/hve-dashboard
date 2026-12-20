@@ -50,7 +50,7 @@ export default function R11Operators(props: Props) {
   const personOf = (o: Operator) => people.find(p => p.role === 'op' && (p.key === o.who || p.id === o.who || p.name === o.name))
   const putPerson = (p: Person) => peopleStore.set(ps => (ps.some(x => x.id === p.id) ? ps.map(x => (x.id === p.id ? p : x)) : [p, ...ps]))
   // An operator from the starting list has no user record until the first edit or removal; make one then.
-  const recordOf = (o: Operator): Person => personOf(o) ?? { id: nextNo('U', 16, 3), key: o.who, name: o.name, role: 'op', title: 'Operator', company: 'AFFA Heavy Equipment LLC', branch: 'Sohar', email: '', phone: o.phone, status: 'active', last: '—', open: 0, limit: '—', licence: o.licence, licenceExpiry: o.licenceExpiry, certs: o.skills }
+  const recordOf = (o: Operator): Person => personOf(o) ?? { id: nextNo('U', 16, 3), key: o.who, name: o.name, role: 'op', title: 'Operator', company: 'AAFA Heavy Equipment LLC', branch: 'Sohar', email: '', phone: o.phone, status: 'active', last: '—', open: 0, limit: '—', licence: o.licence, licenceExpiry: o.licenceExpiry, certs: o.skills }
   // Operators added in Users & roles (or here) join the board as free to assign.
   const added: Operator[] = people.filter(p => p.role === 'op' && p.status !== 'disabled' && !OPERATORS.some(o => o.name === p.name || o.who === p.key) && !['sunil', 'mohammed'].includes(p.key))
     .map(p => ({ who: p.id, name: p.name, licence: p.licence ?? '', licenceExpiry: p.licenceExpiry ?? '', skills: p.certs ?? [], status: 'available', site: '—', machine: '—', hoursMonth: 0, missing: 0, phone: p.phone }))
@@ -62,7 +62,7 @@ export default function R11Operators(props: Props) {
   const shown = inScoped.filter(test[filter])
 
   return (
-    <Shell role={ctx.role === 're' ? 're' : 'rm'} active="operators" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={ctx.role === 're' ? 're' : 'rm'} active="operators" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Operators" sub="Who is on which machine today, who is free, and whose paperwork needs attention"
         actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} disabled={!mayAdd} onClick={() => setAdding(true)}>{mayAdd ? 'Add operator' : 'Add operator (not allowed)'}</Button>} />
       <StateGate state={state} emptyTitle="No operators in Sohar" emptyText="Operators are added in Users & roles by an administrator.">

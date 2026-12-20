@@ -1,7 +1,7 @@
 {
-  "name": "AFFA Equipment Rental ERP",
-  "short_name": "AFFA ERP",
-  "description": "Rental, workshop and finance for AFFA, in one place.",
+  "name": "AAFA Equipment Rental ERP",
+  "short_name": "AAFA ERP",
+  "description": "Rental, workshop and finance for AAFA, in one place.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

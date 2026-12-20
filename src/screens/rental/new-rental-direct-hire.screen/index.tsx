@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   FileSignature, Zap, Search, Plus, Building2, CircleCheck, TriangleAlert, CalendarDays, ShieldCheck,
   Truck, Save, Check, BadgeCheck, Info, Wallet, ArrowRight, HardHat, Ban,
@@ -7,6 +7,8 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Segmented, Field, inputCls, Modal, Thumb, Avatar, StateGate, Breadcrumbs, Toggle } from '../../../shared/affa/ui'
 import { useAffa, asker } from '../../../shared/affa/context'
 import { useSettings, settingsStore, intervalText } from '../../../shared/affa/settings'
+import { nextHireRef, hireStore } from '../../../shared/affa/hires'
+import { wonEnquiry, activeEnquiry } from '../../../shared/affa/enquiries'
 import { registerBilling } from '../../../shared/affa/billingPlan'
 import { canOpen } from '../../../shared/affa/context'
 import { PayStrip } from '../../../shared/affa/PaymentModal'
@@ -29,8 +31,9 @@ export default function R16DirectHire(props: Props) {
   const { state, chooser, depositMode, scenario } = { ...args, ...props }
   const ctx = useAffa()
   const [showChooser, setShowChooser] = useState(chooser)
-  const [type, setType] = useState<'affa' | 'hired' | 'customer' | 'equipment'>(TYPES.find(t => settingsStore.get()[t.k])?.value ?? 'affa')
-  const [cls, setCls] = useState('Excavator')
+  const [type, setType] = useState<'affa' | 'hired' | 'equipment'>(TYPES.find(t => settingsStore.get()[t.k])?.value ?? 'affa')
+  const [cls, setCls] = useState(ctx.focus?.startsWith('customer:') ? ctx.focus.split('|')[2] || 'Excavator' : 'Excavator')
+  const [ref, setRef] = useState('DH-0391')
   const fleet = useVehicles()
   const [asset, setAsset] = useState(scenario === 'conflict' ? 'EX-024' : 'EX-019')
   const [basis, setBasis] = useState<'daily' | 'hourly'>('daily')
@@ -41,12 +44,18 @@ export default function R16DirectHire(props: Props) {
   const [transport, setTransport] = useState(true)
   const [errors, setErrors] = useState<string[]>(scenario === 'validation' ? ['email'] : [])
   const [done, setDone] = useState(false)
+  // Equipment only: no AAFA operator. The customer uses their own crew and takes responsibility.
+  const [ack, setAck] = useState(false)
 
   const st = useSettings()
   const customers = useCustomers()
-  const [custId, setCustId] = useState(ctx.focus?.startsWith('customer:') ? ctx.focus.slice(9) : 'C-1021')
+  const [custId, setCustId] = useState(ctx.focus?.startsWith('customer:') ? ctx.focus.slice(9).split('|')[0] : 'C-1021')
   const cust = customers.find(c => c.id === custId) ?? customers[0]
-  const [site, setSite] = useState('Sohar Port Expansion')
+  // A new enquiry starts fresh: no saved draft is brought along.
+  useEffect(() => { if (ctx.focus === 'new' || ctx.focus?.startsWith('customer:')) draftStore.set(null) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened from an enquiry: the contact is the customer's own, not the sample one.
+  useEffect(() => { if (ctx.focus?.startsWith('customer:')) { const c = customers.find(x => x.id === custId); if (c) setEmail(c.reps?.[0]?.email ?? c.email ?? '') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [site, setSite] = useState(ctx.focus?.startsWith('customer:') && ctx.focus.includes('|') ? ctx.focus.split('|')[1] : 'Sohar Port Expansion')
   const [days, setDays] = useState('3')
   const [dep, setDep] = useState(String(st.depositAmount))
   const draft = useStore(draftStore)
@@ -90,14 +99,19 @@ export default function R16DirectHire(props: Props) {
     if (blocked(chk) || (flagged(chk) && !svcAck)) e.push('service')
     if (held && st.creditBreach === 'block') e.push('credit')
     if (!(Number(days) >= 1) || tooLong) e.push('days')
+    if (type === 'equipment' && !ack) e.push('ack')
     if (deposit && !(Number(dep) > 0)) e.push('deposit')
     setErrors(e)
     if (e.length) { ctx.toast('Fix the highlighted fields — your inputs are kept.', 'warn'); return }
     draftStore.set(null)
     if (flagged(chk)) requestService(eq.id, 'Hired out from 21 Jan while near service. The Workshop plans around the hire.')
     ctx.setFlag('directHireConfirmed', true)
+    const newRef = nextHireRef()
+    setRef(newRef)
+    hireStore.set(x => [...x, { ref: newRef, enquiry: activeEnquiry.get() ?? undefined, custId: cust.id, customer: cust.name, site, asset: eq.id, cls, days: n, basis, terms, operator: type === 'equipment' ? 'None · customer’s own crew' : operator, estimate: hire, by: 'Ahmed Al Balushi', at: '20 Jan 2027' }])
+    wonEnquiry(newRef)
     registerBilling({
-      ref: 'DH-0391', kind: 'Direct hire', customer: cust.name, summary: `${eq.id} ${eq.cls} · ${n} day${n === 1 ? '' : 's'} from 21 Jan`, start: '21 Jan 2027',
+      ref: newRef, site, kind: 'Direct hire', customer: cust.name, summary: `${eq.id} ${eq.cls} · ${n} day${n === 1 ? '' : 's'} from 21 Jan`, start: '21 Jan 2027',
       basis: terms === 'upfront' ? 'Paid up front, difference settled on return' : basis === 'daily' ? 'Daily rate, billed on return' : 'Hourly, from approved timesheets', estimate: hire, terms, billOn: basis === 'daily' ? 'return' : 'timesheets',
       upfront: [...(transport ? [['Transport — lowbed, both ways', 120] as [string, number]] : []), ...(eq.transfer ? [['Mobilization — branch transfer', eq.transfer] as [string, number]] : [])],
       deposit: deposit ? Number(dep) : 0, schedule: [[basis === 'daily' ? 'On return' : 'After each approved timesheet', 'Return date', hire]],
@@ -107,7 +121,7 @@ export default function R16DirectHire(props: Props) {
   }
 
   return (
-    <Shell role="re" active="direct" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="direct" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R08') }, { label: 'New direct hire' }]} />}
         title="Quick direct hire"
@@ -127,16 +141,16 @@ export default function R16DirectHire(props: Props) {
         {done ? (
           <Card className="mx-auto max-w-2xl text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-finance-tint text-finance"><CircleCheck className="h-7 w-7" /></span>
-            <h2 className="mt-4 text-[20px] font-semibold">DH-0391 confirmed</h2>
+            <h2 className="mt-4 text-[20px] font-semibold">{ref} confirmed</h2>
             <p className="mt-1 text-[14px] text-muted">A contract record was created for {cust.name} — billing, receipts and history follow the same flow as formal contracts. {eq.id} is reserved 21 Jan 07:00 – {end} 17:00.</p>
             <div className="mx-auto mt-5 grid max-w-md grid-cols-2 gap-3 text-start text-[13px]">
               <div className="rounded-[12px] bg-page p-3"><p className="text-muted">Estimated total</p><p className="tabular font-semibold">{omr(sub + vat)}</p></div>
               <div className="rounded-[12px] bg-page p-3"><p className="text-muted">Next step</p><p className="font-semibold">Dispatch checklist</p></div>
             </div>
-            <div className="mx-auto mt-4 max-w-md text-start"><PayStrip contract="DH-0391" customer={cust.name} /></div>
+            <div className="mx-auto mt-4 max-w-md text-start"><PayStrip contract={ref} customer={cust.name} /></div>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {canOpen(ctx.role, 'R01') && <Button onClick={() => ctx.navigate('R01')}>See it in Orders</Button>}
-              {canOpen(ctx.role, 'R19') && <Button variant="primary" onClick={() => ctx.navigate('R19', { focus: 'DH-0391' })} icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}>Open contract record</Button>}
+              {canOpen(ctx.role, 'R19') && <Button variant="primary" onClick={() => ctx.navigate('R19', { focus: ref })} icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}>Open contract record</Button>}
             </div>
           </Card>
         ) : (
@@ -171,7 +185,7 @@ export default function R16DirectHire(props: Props) {
                   <Field label="Days" required hint={`Until ${end} · 17:00`} error={tooLong ? `Direct hires run up to ${st.dhMaxDays} days (Policy settings). Make a formal contract, or ask for approval.` : errors.includes('days') && !(Number(days) >= 1) ? 'Enter the number of days.' : undefined}><input value={days} onChange={e => setDays(e.target.value)} inputMode="numeric" className={inputCls} /></Field>
                 </div>
                 <div className="mt-5">
-                  <p className="mb-1.5 text-[12px] font-medium text-muted">Rental type <span className="text-faint">· {types.length} of 4 types on in Policy settings</span></p>
+                  <p className="mb-1.5 text-[12px] font-medium text-muted">Rental type <span className="text-faint">· {types.length} of 3 types on in Policy settings</span></p>
                   <Segmented value={type} onChange={setType} options={types.map(({ value, label }) => ({ value, label }))} />
                   {type === 'equipment' && <p className="mt-2 text-[12px] text-muted">Equipment-only bills rent from the first meter reading. Readings due {intervalText(st.meterInterval)} (Policy settings).</p>}
                 </div>
@@ -215,6 +229,14 @@ export default function R16DirectHire(props: Props) {
                     <Segmented value={terms} onChange={setTerms} options={[{ value: 'return', label: 'After return' }, { value: 'upfront', label: 'Up front' }]} />
                     <p className="mt-2 text-[12px] text-muted">{terms === 'upfront' ? 'Finance invoices the estimate now. Dispatch waits for the payment. At return, any difference is settled.' : 'Finance invoices when the machine comes back. Payment is collected after that.'}</p>
                   </div>
+                  {type === 'equipment' && (
+                    <div className={`rounded-[12px] border p-3 text-[13px] ${errors.includes('ack') && !ack ? 'border-alert' : 'border-line'}`}>
+                      <p className="font-medium">Equipment only</p>
+                      <p className="mt-1 text-[12px] text-muted">No operator is named. The customer runs the machine with their own crew and is responsible for it. Rent is billed from meter readings.</p>
+                      <label className="mt-2 flex items-start gap-2"><input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} className="mt-0.5 h-4 w-4" /><span>The customer accepts responsibility for the operator and the machine.</span></label>
+                      {errors.includes('ack') && !ack && <p className="mt-1 text-[12px] text-alert-ink">Tick to confirm.</p>}
+                    </div>
+                  )}
                   {type === 'affa' && (
                     <div>
                       <p className="mb-1.5 text-[12px] font-medium text-muted">Operator <span className="text-faint">· filtered by excavator certificate (Block)</span></p>
@@ -263,7 +285,7 @@ export default function R16DirectHire(props: Props) {
                   <div className="flex justify-between pt-1 text-[16px] font-semibold"><span>Total</span><span className="tabular">{omr(sub + vat)}</span></div>
                   {deposit && <div className="flex justify-between rounded-lg bg-page px-2 py-1.5"><span className="text-muted">Deposit (refundable, not revenue)</span><span className="tabular font-medium">{omr(Number(dep) || 0)}</span></div>}
                 </div>
-                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{st.invoiceLayout === 'one' ? 'Customer invoice shows one amount per line. Operator charge is calculated internally.' : 'Customer invoice shows the operator on its own line.'} {st.fuel === 'affa' ? 'Fuel is AFFA’s cost.' : 'Fuel is billed to the customer.'}</p>
+                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{st.invoiceLayout === 'one' ? 'Customer invoice shows one amount per line. Operator charge is calculated internally.' : 'Customer invoice shows the operator on its own line.'} {st.fuel === 'affa' ? 'Fuel is AAFA’s cost.' : 'Fuel is billed to the customer.'}</p>
                 {conflict && <p className="mt-3 flex gap-2 text-[12px] font-medium text-alert"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{eq.id}: {eq.note}</p>}
                 {errors.includes('credit') && held && <p className="mt-3 flex gap-2 text-[12px] font-medium text-alert"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{cust.name} is on credit hold.</p>}
                 {tooLong && <Button className="mt-3 w-full" onClick={() => { const r = raise({ ...asker(ctx.role), type: 'Direct hire over limit', title: `Direct hire of ${n} days — ${cust.name}`, approver: 'rm', amount: sub, amountLabel: omr(sub), route: `Direct hires longer than ${st.dhMaxDays} days need a formal contract or the Rental Manager’s OK.`, reason: `${eq.id} for ${n} days from 21 Jan.`, evidence: 'Direct hires', to: 'R08', focus: 'direct', approved: `Approved. The direct hire can run ${n} days.`, rejected: 'Rejected. Make a formal contract instead.' }); ctx.toast(`${r.id} sent to ${APPROVER_NAME[r.approver]}. The hire stays a draft until approved.`, 'info') }}>Ask for approval of {n} days</Button>}
@@ -313,7 +335,7 @@ export const argTypes = {
 }
 
 const TYPES = [
-  { value: 'affa', label: 'With AFFA operator', k: 'typeAffa' }, { value: 'hired', label: 'Hired operator', k: 'typeHired' }, { value: 'customer', label: 'Customer operator', k: 'typeCustomer' }, { value: 'equipment', label: 'Equipment only', k: 'typeEquipment' },
+  { value: 'affa', label: 'With AAFA operator', k: 'typeAffa' }, { value: 'hired', label: 'Hired operator', k: 'typeHired' }, { value: 'equipment', label: 'Equipment only', k: 'typeEquipment' },
 ] as const
 
 const EQUIP = [

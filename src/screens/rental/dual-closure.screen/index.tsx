@@ -42,7 +42,7 @@ export default function R24DualClosure(props: Props) {
   ]
 
   return (
-    <Shell role="rm" active="returns" context="AFFA Heavy Equipment LLC · Duqm">
+    <Shell role="rm" active="returns" context="AAFA Heavy Equipment LLC · Duqm">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Contracts', onClick: () => ctx.navigate('R08', { focus: 'formal' }) }, { label: 'CT-2027-0142', onClick: () => ctx.navigate('R19') }, { label: 'Return & closure' }]} />}
         title={<span className="flex flex-wrap items-center gap-3">CT-2027-0142 closure <Pill tone={reopen?.status === 'approved' ? 'indigo' : finDone ? 'green' : 'amber'}>{reopen?.status === 'approved' ? 'Reopened' : finDone ? 'Fully closed' : 'Partially closed'}</Pill></span>}
@@ -167,7 +167,7 @@ function DamageCharge({ deposit, onClose, onSave }: { deposit: number; onClose: 
         <div className="rounded-[12px] bg-page p-3 text-[12px] text-muted">
           <p className="font-medium text-ink">Evidence attached</p>
           <p>Handover photo 01 Jan (5/5 teeth) · return photo 31 Jan (4/5) · inspection by Rajesh Kumar</p>
-          <p className="mt-1">Who pays: lost parts and misuse → customer; normal wear → AFFA (Policy settings, Deposit & damage).</p>
+          <p className="mt-1">Who pays: lost parts and misuse → customer; normal wear → AAFA (Policy settings, Deposit & damage).</p>
         </div>
         {over && <p className="rounded-[12px] border border-workshop-line bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink">Above the standard price — needs Fatma Al Lawati (Finance Manager) to approve before it reaches the customer.</p>}
       </div>

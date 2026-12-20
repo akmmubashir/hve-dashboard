@@ -54,7 +54,7 @@ export default function F12Reports(props: Props) {
 
   return (
     <FinFrame active="reports" crumb="Reports" state={state} allowConsolidated onCompany={setCompany} title="Reports"
-      sub={cons ? 'Consolidated across AFFA Heavy Equipment and AFFA Logistics & Cranes · intercompany eliminated' : 'Per company · every figure states its period and basis'}
+      sub={cons ? 'Consolidated across AAFA Heavy Equipment and AAFA Logistics & Cranes · intercompany eliminated' : 'Per company · every figure states its period and basis'}
       actions={<><Button icon={<CalendarClock className="h-4 w-4" />} onClick={() => { if (planned) { scheduleStore.set(x => x.filter(p => p.id !== rep)); ctx.toast(`${r.name} is no longer sent each month.`, 'info') } else { scheduleStore.set(x => [...x, { id: rep, name: r.name, to }]); ctx.toast(`${r.name} goes to ${to} on the 3rd working day of each month.`) } }}>{planned ? 'Stop monthly report' : 'Send monthly'}</Button>
         <Button variant="success" icon={<Download className="h-4 w-4" />} onClick={() => { const c = (v: string | number) => (typeof v === 'number' ? v.toFixed(3) : v); downloadCsv(`${r.name} Jan 2027`, rep === 'pl' ? [['Line', 'Jan 2027 OMR', 'Dec 2026 OMR'], ...PL.map(([a, j, d]) => [a, c(j * k), c(d * k)])] : [data.head, ...data.rows.map(x => x.map(c))]); ctx.toast(`${r.name} downloaded.`) }}>Export</Button></>}>
       <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -98,7 +98,7 @@ export default function F12Reports(props: Props) {
                 <thead><tr className="border-b border-line text-[12px] text-muted">{data.head.map((h, i) => <th key={h} className={`px-6 py-2.5 font-medium ${i ? 'text-end' : 'text-start'}`}>{h}</th>)}</tr></thead>
                 <tbody>{data.rows.map((row, k) => <tr key={k} className={`border-b border-line last:border-b-0 ${data.bold?.includes(k) ? 'bg-page/60 font-semibold' : ''}`}>{row.map((c, i) => <td key={i} className={`px-6 py-2.5 ${i ? 'tabular text-end' : ''}`}>{typeof c === 'number' ? (data.pct?.includes(i) ? `${c.toFixed(1)}%` : omr(c, { bare: true })) : c}</td>)}</tr>)}</tbody>
               </table></div>
-              <div className="flex flex-wrap items-center gap-3 border-t border-line px-6 py-3 text-[12px] text-muted"><span className="min-w-0 flex-1">{data.note}{cons && ' AFFA Heavy Equipment only: the other company’s detail is not in this demo.'}</span>{r.go && canOpen(ctx.role, r.go) && <Button size="sm" onClick={() => ctx.navigate(r.go!)}>Open live view</Button>}</div>
+              <div className="flex flex-wrap items-center gap-3 border-t border-line px-6 py-3 text-[12px] text-muted"><span className="min-w-0 flex-1">{data.note}{cons && ' AAFA Heavy Equipment only: the other company’s detail is not in this demo.'}</span>{r.go && canOpen(ctx.role, r.go) && <Button size="sm" onClick={() => ctx.navigate(r.go!)}>Open live view</Button>}</div>
             </div>
           )}
         </Card>

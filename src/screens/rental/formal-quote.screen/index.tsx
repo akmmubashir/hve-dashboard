@@ -30,7 +30,7 @@ export default function R13FormalQuote(props: Props) {
   const setNeed = (p: Partial<typeof need>) => formalNeedStore.set(x => ({ ...x, ...p }))
   const cust = custList.find(c => c.id === need.custId)
   const st = useSettings()
-  const opTypes = [{ value: 'affa', label: 'With AFFA operator', on: st.typeAffa }, { value: 'hired', label: 'Hired operator', on: st.typeHired }, { value: 'customer', label: 'Customer operator', on: st.typeCustomer }, { value: 'equipment', label: 'Equipment only', on: st.typeEquipment }].filter(t => t.on)
+  const opTypes = [{ value: 'affa', label: 'With AAFA operator', on: st.typeAffa }, { value: 'hired', label: 'Hired operator', on: st.typeHired }, { value: 'equipment', label: 'Equipment only', on: st.typeEquipment }].filter(t => t.on)
   const count = need.lines.reduce((a, l) => a + l.qty, 0)
   const stage = ctx.flags.formalStage
   const discount = ctx.flags.formalDiscount
@@ -64,7 +64,7 @@ export default function R13FormalQuote(props: Props) {
   }
 
   return (
-    <Shell role="re" active="enquiries" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="enquiries" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Enquiries', onClick: () => ctx.navigate('R05') }, { label: stage === 'none' ? 'New enquiry' : `${FORMAL.enquiry} · ${FORMAL.quote}` }]} />}
         title={stage === 'none' ? 'New formal rental' : `${FORMAL.quote} · ${FORMAL.customer}`}
@@ -149,7 +149,7 @@ export default function R13FormalQuote(props: Props) {
               </div>
               <ul className="mt-4 space-y-1 text-[12px] text-muted">
                 <li>• Transport: low-bed both ways for each machine · {omr(TRANSPORT)}</li>
-                <li>• Fuel is AFFA’s cost. Customer invoice shows one amount per line; operator charge is internal.</li>
+                <li>• Fuel is AAFA’s cost. Customer invoice shows one amount per line; operator charge is internal.</li>
                 <li>• Early return: the day of return is billed; the reduction starts the next day.</li>
               </ul>
             </Card>

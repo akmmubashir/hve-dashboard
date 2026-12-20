@@ -27,7 +27,7 @@ export default function OperatorTimesheets(props: Props) {
   const back = count(st => st === 'sentback' || st === 'disputed')
 
   return (
-    <Shell role="op" active="timesheets" context="AFFA Heavy Equipment · Sohar">
+    <Shell role="op" active="timesheets" context="AAFA Heavy Equipment · Sohar">
       <DayBanner
         eyebrow="Operator · Sohar"
         title="My timesheets"

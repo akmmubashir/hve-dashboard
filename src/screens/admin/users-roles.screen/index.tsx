@@ -94,7 +94,7 @@ export default function AD02Users(props: Props) {
           <Facts rows={[
             ['Role', ROLE_NAMES[sel.role]], ['Company', sel.company], ['Branch', sel.branch], ['Mobile', sel.phone || '—'], ['Email', sel.email || '—'],
             ['Approval limit', roleLimit(sel.role)],
-            ...(sel.role === 'op' ? [['Licence', `${sel.licence} · expires ${sel.licenceExpiry}`], ['Certified on', sel.certs?.join(', ')], ['Employment', sel.employment === 'agency' ? 'Agency / hired' : 'AFFA staff']] as [string, string][] : []),
+            ...(sel.role === 'op' ? [['Licence', `${sel.licence} · expires ${sel.licenceExpiry}`], ['Certified on', sel.certs?.join(', ')], ['Employment', sel.employment === 'agency' ? 'Agency / hired' : 'AAFA staff']] as [string, string][] : []),
             ...(sel.role === 'mech' ? [['Trades', sel.trades?.join(', ')], ['Grade', sel.grade]] as [string, string][] : []),
           ]} />
           {sel.role === 'op' && <Button className="w-full" onClick={() => ctx.navigate('R11')}>See on Operators board</Button>}

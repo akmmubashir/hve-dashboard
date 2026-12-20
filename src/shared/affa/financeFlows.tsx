@@ -53,7 +53,7 @@ export function WriteOffModal({ customer, items, onClose, onDone }: { customer: 
           <p className="mt-2 text-[12px] text-muted">Journal: Dr Bad-debt expense 6950 {omr(total - vat)} · Dr VAT output (relief) {omr(vat)} · Cr Receivables 1200 {omr(total)}</p>
           <p className="mt-1 text-[12px] text-muted">Approval: Finance Manager up to {omr(WRITE_OFF_LIMIT)}; above it the GM (Policy settings). {toGm ? <b className="text-ink">This one goes to the GM.</b> : null}</p>
         </div>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />The customer is blocked for new rentals once approved. VAT relief on bad debt follows Oman VAT rules — to confirm with AFFA’s accountant (open question).</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />The customer is blocked for new rentals once approved. VAT relief on bad debt follows Oman VAT rules — to confirm with AAFA’s accountant (open question).</p>
       </div>
     </Modal>
   )
@@ -94,7 +94,7 @@ export function CashEntryModal({ initial = 'receipt', onClose, onDone }: { initi
   }
 
   return (
-    <Modal open onClose={onClose} title="New cash & bank entry" sub="AFFA Heavy Equipment LLC · base currency OMR" width={640}
+    <Modal open onClose={onClose} title="New cash & bank entry" sub="AAFA Heavy Equipment LLC · base currency OMR" width={640}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="success" onClick={submit}>Record</Button></>}>
       <div className="space-y-4">
         <Segmented size="sm" value={kind} onChange={v => { setKind(v); setErr(''); if (v !== 'receipt') pickCur('OMR'); if (v === 'expense') setAmount('18.500'); if (v === 'transfer') setAmount('300') }} options={[{ value: 'receipt', label: 'Receipt' }, { value: 'payment', label: 'Payment' }, { value: 'transfer', label: 'Cash ↔ bank' }, { value: 'expense', label: 'Petty-cash expense' }]} />
@@ -123,7 +123,7 @@ export function CashEntryModal({ initial = 'receipt', onClose, onDone }: { initi
         {(kind === 'payment' || kind === 'expense' || kind === 'transfer') && (
           <div className="grid gap-4 sm:grid-cols-2">
             {kind === 'payment' && <Field label="Supplier"><input defaultValue="Al Maha Tyres" className={inputCls} /></Field>}
-            {kind === 'expense' && <Field label="What for"><Select className={inputCls}>{['Fuel top-up (AFFA cost)', 'Small parts — local shop', 'Site transport', 'Staff meals'].map(o => <option key={o}>{o}</option>)}</Select></Field>}
+            {kind === 'expense' && <Field label="What for"><Select className={inputCls}>{['Fuel top-up (AAFA cost)', 'Small parts — local shop', 'Site transport', 'Staff meals'].map(o => <option key={o}>{o}</option>)}</Select></Field>}
             <Field label={kind === 'transfer' ? 'From' : 'Paid from'}><Select value={from} onChange={e => setFrom(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</Select></Field>
             {kind === 'transfer' && <Field label="To"><Select value={to} onChange={e => setTo(e.target.value)} className={inputCls}>{ACCTS.map(a => <option key={a}>{a}</option>)}</Select></Field>}
             <Field label="Amount (OMR)"><input value={amount} onChange={e => setAmount(e.target.value)} className={inputCls} /></Field>
@@ -143,7 +143,7 @@ export function CashEntryModal({ initial = 'receipt', onClose, onDone }: { initi
 const IC_TYPES = {
   hire: { label: 'Equipment hire between companies', dr1: 'Intercompany receivable 1450', cr1: 'Rental revenue — intercompany 4150', dr2: 'Equipment hire cost 5150', cr2: 'Intercompany payable 2450' },
   recharge: { label: 'Shared cost recharge', dr1: 'Intercompany receivable 1450', cr1: 'Shared cost recovery 6990', dr2: 'Admin cost recharge 6100', cr2: 'Intercompany payable 2450' },
-  loan: { label: 'Short-term funding', dr1: 'Intercompany loan receivable 1460', cr1: 'Bank Muscat 0123', dr2: 'Bank — AFFA L&C', cr2: 'Intercompany loan payable 2460' },
+  loan: { label: 'Short-term funding', dr1: 'Intercompany loan receivable 1460', cr1: 'Bank Muscat 0123', dr2: 'Bank — AAFA L&C', cr2: 'Intercompany loan payable 2460' },
 } as const
 
 /** One entry creates matching journals in both companies, so they agree and are eliminated on consolidation. */
@@ -164,7 +164,7 @@ export function IntercompanyModal({ onClose, onDone }: { onClose: () => void; on
           <Field label="Charging company"><Select value={fromCo} onChange={e => setFromCo(e.target.value)} className={inputCls}>{COMPANIES.map(c => <option key={c}>{c}</option>)}</Select></Field>
           <Field label="Other company"><input value={toCo} disabled className={inputCls} /></Field>
         </div>
-        {type === 'hire' && <p className="text-[12px] text-muted">Example: CR-012 crane lent to AFFA Logistics & Cranes for the Salalah job, 1–20 Jan.</p>}
+        {type === 'hire' && <p className="text-[12px] text-muted">Example: CR-012 crane lent to AAFA Logistics & Cranes for the Salalah job, 1–20 Jan.</p>}
         <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           {[[fromCo, t.dr1, t.cr1], [toCo, t.dr2, t.cr2]].map(([co, dr, cr], i) => (
             <React.Fragment key={co}>
@@ -177,7 +177,7 @@ export function IntercompanyModal({ onClose, onDone }: { onClose: () => void; on
             </React.Fragment>
           ))}
         </div>
-        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Whether the two companies need fully separate books under Omani law is an open question for AFFA’s auditor. This entry works either way.</p>
+        <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Whether the two companies need fully separate books under Omani law is an open question for AAFA’s auditor. This entry works either way.</p>
       </div>
     </Modal>
   )

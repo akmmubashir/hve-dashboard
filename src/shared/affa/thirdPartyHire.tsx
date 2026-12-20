@@ -1,6 +1,6 @@
 // Third-party hire, both directions:
-//  - Hire in: AFFA has no suitable machine, so it rents one from another supplier and supplies it to its customer.
-//  - Trade hire: another rental firm takes an AFFA machine and re-hires it to its own end user.
+//  - Hire in: AAFA has no suitable machine, so it rents one from another supplier and supplies it to its customer.
+//  - Trade hire: another rental firm takes an AAFA machine and re-hires it to its own end user.
 import React, { useState } from 'react'
 import { CircleCheck, Info, TriangleAlert, Upload, Ban } from 'lucide-react'
 import { Button, Field, inputCls, Modal, Pill, Segmented } from './ui'
@@ -31,7 +31,7 @@ export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: 
   const over = cost > hireInLimit
   const submit = () => {
     if (!photos) { setErr(true); return }
-    onDone(`PO-0231 raised to ${s.name} (${omr(cost)}/month). CR-H080 joins the fleet as Hired-in · owner ${s.name}, 25 Jan – 24 Feb, and can’t be scrapped or sold by AFFA. The supplier’s bill will be matched to the PO in Payables.`, low || over ? { supplier: s.name, margin, cost, low, over } : undefined)
+    onDone(`PO-0231 raised to ${s.name} (${omr(cost)}/month). CR-H080 joins the fleet as Hired-in · owner ${s.name}, 25 Jan – 24 Feb, and can’t be scrapped or sold by AAFA. The supplier’s bill will be matched to the PO in Payables.`, low || over ? { supplier: s.name, margin, cost, low, over } : undefined)
   }
   return (
     <Modal open onClose={onClose} title="Hire in from a supplier" sub="Mobile crane 80T · Sohar Port Extension · 25 Jan – 24 Feb 2027 · our largest crane is 50T" width={720}
@@ -50,7 +50,7 @@ export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: 
             ))}
           </div>
         </div>
-        <div><p className="mb-1.5 text-[12px] font-medium text-muted">Operator</p><Segmented size="sm" value={op} onChange={setOp} options={[{ value: 'affa', label: 'AFFA operator · Khalid (crane cert)' }, { value: 'supplier', label: 'Supplier’s operator · +OMR 700' }]} /></div>
+        <div><p className="mb-1.5 text-[12px] font-medium text-muted">Operator</p><Segmented size="sm" value={op} onChange={setOp} options={[{ value: 'affa', label: 'AAFA operator · Khalid (crane cert)' }, { value: 'supplier', label: 'Supplier’s operator · +OMR 700' }]} /></div>
         <div className={`grid grid-cols-3 gap-2 rounded-[12px] p-3 text-[13px] ${low ? 'bg-workshop-tint' : 'bg-page'}`}>
           <div><p className="text-[12px] text-muted">Customer rate</p><p className="tabular font-semibold">{omr(CUSTOMER_RATE)}</p></div>
           <div><p className="text-[12px] text-muted">Our cost</p><p className="tabular font-semibold">{omr(cost)}</p></div>
@@ -58,7 +58,7 @@ export function HireInModal({ onClose, onDone }: { onClose: () => void; onDone: 
         </div>
         {over && <p className="flex gap-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{omr(cost)} is above the {omr(hireInLimit)} hire-in limit in Approval rules — the GM approves before the PO goes out.</p>}
         {low && <p className="flex gap-2 text-[12px] text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />Below the {MARGIN_FLOOR}% hire-in floor in Policy settings — the Rental Manager approves before the PO goes out.</p>}
-        <Field label="Condition at receipt — photos and hour meter" required error={err && !photos ? 'Record the machine’s condition before it leaves the supplier — it protects AFFA at off-hire.' : undefined}>
+        <Field label="Condition at receipt — photos and hour meter" required error={err && !photos ? 'Record the machine’s condition before it leaves the supplier — it protects AAFA at off-hire.' : undefined}>
           <button onClick={() => { setPhotos(true); setErr(false) }} className={`flex w-full items-center gap-2 rounded-[10px] border border-dashed px-3 py-2.5 text-[13px] ${photos ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}>{photos ? <><CircleCheck className="h-4 w-4" />12 photos · meter 6,412 h · 3 existing scratches noted</> : <><Upload className="h-4 w-4" />Add photos and meter reading</>}</button>
         </Field>
         <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Breakdowns go to the owner first; our workshop only repairs it with their written OK. Off-hire is the date the supplier collects, not the date our customer returns it.</p>
@@ -72,7 +72,7 @@ const TRADE_MACHINES = [
   { id: 'EX-019', name: 'Excavator CAT 320', rate: 3200 },
 ]
 
-/** Another rental firm takes an AFFA machine and re-hires it to its own end user. */
+/** Another rental firm takes an AAFA machine and re-hires it to its own end user. */
 export function TradeHireModal({ customer, onClose, onDone }: { customer: string; onClose: () => void; onDone: (msg: string) => void }) {
   const TRADE_DISCOUNT = useSettings().tradeDiscount
   const [m, setM] = useState(TRADE_MACHINES[0].id)
@@ -87,7 +87,7 @@ export function TradeHireModal({ customer, onClose, onDone }: { customer: string
   const submit = () => {
     setTried(true)
     if (!ok) return
-    onDone(`CT-2027-0153 trade hire created: ${mm.id} to ${customer} for ${endUser.trim()} at ${site.trim()} · ${omr(rate)}/month. ${customer} is liable for damage and loss; moving ${mm.id} to another site needs AFFA’s OK.`)
+    onDone(`CT-2027-0153 trade hire created: ${mm.id} to ${customer} for ${endUser.trim()} at ${site.trim()} · ${omr(rate)}/month. ${customer} is liable for damage and loss; moving ${mm.id} to another site needs AAFA’s OK.`)
   }
   return (
     <Modal open onClose={onClose} title="Trade hire" sub={`${customer} re-hires to its own customer · trade rate card`} width={640}
@@ -95,7 +95,7 @@ export function TradeHireModal({ customer, onClose, onDone }: { customer: string
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Machine"><Select value={m} onChange={e => setM(e.target.value)} className={inputCls}>{TRADE_MACHINES.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}</Select></Field>
-          <div><p className="mb-1.5 text-[12px] font-medium text-muted">Operator</p><Segmented size="sm" value={op} onChange={setOp} options={[{ value: 'none', label: 'Equipment only' }, { value: 'affa', label: 'AFFA operator' }]} /></div>
+          <div><p className="mb-1.5 text-[12px] font-medium text-muted">Operator</p><Segmented size="sm" value={op} onChange={setOp} options={[{ value: 'none', label: 'Equipment only' }, { value: 'affa', label: 'AAFA operator' }]} /></div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="End user" required error={tried && !endUser.trim() ? 'Name who actually uses the machine.' : undefined}><input value={endUser} onChange={e => setEndUser(e.target.value)} placeholder="e.g. Ibri Solar Works" className={inputCls} /></Field>
@@ -110,9 +110,9 @@ export function TradeHireModal({ customer, onClose, onDone }: { customer: string
           <div><p className="text-[12px] text-muted">Trade rate / month</p><p className="tabular font-semibold">{omr(rate)}</p></div>
         </div>
         <ul className="space-y-1 text-[12px] text-muted">
-          <li>· {customer} signs and pays; the end user never gets an AFFA invoice.</li>
+          <li>· {customer} signs and pays; the end user never gets an AAFA invoice.</li>
           <li>· Damage, loss and meter readings are {customer}’s responsibility — readings are still due every 3 days.</li>
-          <li>· AFFA’s brand and asset tag stay on the machine; it can’t be sub-hired again.</li>
+          <li>· AAFA’s brand and asset tag stay on the machine; it can’t be sub-hired again.</li>
         </ul>
       </div>
     </Modal>

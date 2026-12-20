@@ -34,7 +34,7 @@ export default function F03Invoices(props: Props) {
   return (
     <FinFrame active="invoices" crumb="Invoices" state={state} title="Invoices"
       sub="Posted invoices are never edited or deleted — corrections go through a credit note."
-      actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => { downloadCsv('AFFA invoices Jan 2027', [['Number', 'Customer', 'Contract', 'Issued', 'Due', 'Status', 'Amount ex VAT (OMR)', 'VAT (OMR)', 'Total (OMR)'], ...shown.map(r => [r.id, r.c, r.contract, r.date, r.due, LBL[r.s], r.amt.toFixed(3), vatOf(r.amt).toFixed(3), r3(r.amt + vatOf(r.amt)).toFixed(3)])]); ctx.toast(`${shown.length} invoices downloaded as CSV.`) }}>Export</Button>}>
+      actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => { downloadCsv('AAFA invoices Jan 2027', [['Number', 'Customer', 'Contract', 'Issued', 'Due', 'Status', 'Amount ex VAT (OMR)', 'VAT (OMR)', 'Total (OMR)'], ...shown.map(r => [r.id, r.c, r.contract, r.date, r.due, LBL[r.s], r.amt.toFixed(3), vatOf(r.amt).toFixed(3), r3(r.amt + vatOf(r.amt)).toFixed(3)])]); ctx.toast(`${shown.length} invoices downloaded as CSV.`) }}>Export</Button>}>
       <Card className="mb-6">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <Fig big label="Invoiced this month" v={tot(posted)} period="Jan 2027 · ex VAT" basis="Invoiced" />

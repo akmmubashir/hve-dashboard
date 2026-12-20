@@ -23,7 +23,7 @@ export default function OperatorIssues(props: Props) {
   const closed = 1 + (issueSent && fixed ? 1 : 0)
 
   return (
-    <Shell role="op" active="issues" context="AFFA Heavy Equipment · Sohar">
+    <Shell role="op" active="issues" context="AAFA Heavy Equipment · Sohar">
       <DayBanner
         eyebrow="Operator · Sohar"
         title="Issues I reported"

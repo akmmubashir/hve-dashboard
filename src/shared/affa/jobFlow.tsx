@@ -52,7 +52,7 @@ export function TestingPanel({ j }: { j: MJob }) {
             {j.sign?.operator ? <Pill tone="green" icon={<Check className="h-3 w-3" />}>Signed</Pill> : <Pill tone="amber" icon={<Hourglass className="h-3 w-3" />}>Waiting</Pill>}
           </div>
           {testing && isWm && !j.sign?.operator && (
-            <Field label="Test operator" hint="If the machine has no AFFA operator (the customer’s operator), or this one is busy on another job, pick who tests it.">
+            <Field label="Test operator" hint="If the machine has no AAFA operator (equipment only), or this one is busy on another job, pick who tests it.">
               <Select value={ops.some(p => p.name === j.operator) ? j.operator : ''} onChange={e => { setTestOperator(j.id, e.target.value); ctx.toast(`${e.target.value} will test ${j.asset}.`) }} className={`${inputCls} mt-3`}>
                 {!ops.some(p => p.name === j.operator) && <option value="">{j.operator}</option>}
                 {ops.map(p => <option key={p.id} value={p.name}>{p.name}</option>)}

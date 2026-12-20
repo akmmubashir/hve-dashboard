@@ -48,7 +48,7 @@ export default function W03JobBoard(props: Props) {
   const open = setSel
 
   return (
-    <Shell role="wm" active="board" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="wm" active="board" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         title="Job board"
         sub={<span className="inline-flex flex-wrap items-center gap-1.5"><TriangleAlert className="h-4 w-4 text-alert" /><b className="text-ink">{blocked} of {all.length} jobs blocked</b> — blocked cards sit at the top of each stage</span>}

@@ -1,4 +1,4 @@
-# AFFA Equipment Rental ERP
+# AAFA Equipment Rental ERP
 
 Originally exported from [Magic Patterns](https://magicpatterns.com), then converted into a real
 client-routed single-page app (react-router-dom) — there is no longer one static HTML page per screen.
@@ -14,10 +14,10 @@ client-routed single-page app (react-router-dom) — there is no longer one stat
 
 Two separate single-page apps are built, since they have different shells and viewports:
 
-- **AFFA ERP** (`index.html` → `src/main.tsx` → `src/affa-erp.design`) — the desktop app for every
+- **AAFA ERP** (`index.html` → `src/main.tsx` → `src/affa-erp.design`) — the desktop app for every
   office role (GM, Rental, Workshop, Purchase, Finance, Admin). Routes live under `/#/<screen>`,
   e.g. `/#/finance-dashboard`, `/#/invoices`.
-- **AFFA Field App** (`field/index.html` → `src/field-main.tsx` → `src/affa-field-app.design`) — the
+- **AAFA Field App** (`field/index.html` → `src/field-main.tsx` → `src/affa-field-app.design`) — the
   mobile app for Operators and Mechanics. Routes live under `/field/#/<screen>`, e.g.
   `/field/#/my-work`.
 

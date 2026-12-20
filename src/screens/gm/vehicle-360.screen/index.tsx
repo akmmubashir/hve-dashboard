@@ -30,7 +30,7 @@ export default function V01Vehicle(props: Props) {
   const TRAIL = TRAILS[id as 'EX-024'] ?? []
 
   return (
-    <Shell role="gm" active="fleet" context="AFFA Heavy Equipment LLC">
+    <Shell role="gm" active="fleet" context="AAFA Heavy Equipment LLC">
       <PageHeader crumbs={<Breadcrumbs items={id === 'CR-012' ? [{ label: 'Overview', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G06') }, { label: 'Attention centre · loss alert' }, { label: id }] : [{ label: 'Fleet', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G03') }, { label: id }]} />} title="" />
       <Card className="-mt-6 mb-6">
         <div className="flex flex-wrap gap-5">
@@ -168,7 +168,7 @@ const V = {
   'EX-024': {
     name: 'Excavator CAT 320', img: IMG.excavator,
     status: <><Status s="onrent" label="On rent · Duqm SEZ Phase 3" /><Pill tone="amber" icon={<Wrench className="h-3 w-3" />}>Under repair · JOB-0092</Pill></>,
-    meta: 'Owned · AFFA Heavy Equipment LLC · model year 2022 · ~4 years · acquired Mar 2022 · OMR 30,000.000',
+    meta: 'Owned · AAFA Heavy Equipment LLC · model year 2022 · ~4 years · acquired Mar 2022 · OMR 30,000.000',
     chips: ['Operator: Mohammed Al Rashdi', 'Contract CT-2027-0142', 'Next service in 250 h', 'Insurance expires 14 Feb 2027'],
     rev: 48000, cost: 33000, inv: 30000, roi: '50.0%', down: 24, rep: 12, scrap: 14,
     src: [['Contract', 30000, 22000], ['Daily direct hire', 12000, 7000], ['Hourly direct hire', 6000, 4000]] as [string, number, number][],
@@ -178,7 +178,7 @@ const V = {
   'CR-012': {
     name: 'Mobile Crane 50T', img: IMG.crane,
     status: <><Status s="workshop" /><Pill tone="red" icon={<ShieldAlert className="h-3 w-3" />}>Replacement review</Pill></>,
-    meta: 'Owned · AFFA Logistics & Cranes LLC · model year 2016 · ~10 years · acquired 2016 · OMR 85,000.000',
+    meta: 'Owned · AAFA Logistics & Cranes LLC · model year 2016 · ~10 years · acquired 2016 · OMR 85,000.000',
     chips: ['Workshop Sohar · JOB-0086', 'Load test certificate expires 02 Feb 2027', 'Service 140 h overdue'],
     rev: 61000, cost: 70000, inv: 85000, roi: '−10.6%', down: 112, rep: 42, scrap: 31,
     src: [['Contract', 38000, 43500], ['Daily direct hire', 17000, 19500], ['Hourly direct hire', 6000, 7000]] as [string, number, number][],
@@ -198,7 +198,7 @@ const TRAIL_EX: Step[] = [
 ]
 
 const TRAIL_CR: Step[] = [
-  { k: 'Expense', title: 'Repairs & parts · Jan 2027 · OMR 1,960.000', body: 'Recognized maintenance expense on CR-012 · AFFA Logistics & Cranes LLC · no contract attached (off-hire in workshop).' },
+  { k: 'Expense', title: 'Repairs & parts · Jan 2027 · OMR 1,960.000', body: 'Recognized maintenance expense on CR-012 · AAFA Logistics & Cranes LLC · no contract attached (off-hire in workshop).' },
   { k: 'Job card', title: 'JOB-0086 · boom slew bearing (3rd time in 12 months)', body: 'Workshop Sohar · Joseph, Faisal · 31 h labour · repeat-fault flag raised by Rajesh Kumar.', to: 'W01' },
   { k: 'Part', title: 'Slew ring bearing · Liebherr OEM · SN LB-77310', body: 'Issued from Sohar main store 14 Jan to JOB-0086 · OMR 1,420.000 · 6-month warranty.' },
   { k: 'Purchase order', title: 'PO-0209 · Al Mazroui Crane Parts', body: '1 line · fully received (GRN-0329, 13 Jan) · emergency purchase approved by Nasser Al Said.', to: 'P01' },
@@ -214,13 +214,13 @@ const HISTORY: Record<'EX-024' | 'CR-012', Record<string, Row[]>> = {
     'Rental history': [['01 Jan 2027', 'CT-2027-0142 · Duqm Marine Works · Duqm SEZ Phase 3 · with operator Mohammed Al Rashdi'], ['Nov 2026', 'DH-0344 · daily direct hire · Muscat Roads & Bridges · 6 days'], ['Mar 2026', 'Sohar Port Expansion · Al Batinah Contracting LLC · 4 months', true]],
     'Parts & scrap': [['20 Jan 2027', 'SCP-00084 hydraulic pump removed (JOB-0092) → scrap · est. OMR 35.000 · sold OMR 30.000'], ['19 Jan 2027', 'A10VO-45 pump issued to JOB-0092 · PO-0217'], ['Oct 2026', 'Track roller replaced (JOB-0048) → repairable, returned to stock']],
     'Documents': [['14 Feb 2027', 'Insurance policy — expires in 25 days'], ['Mar 2027', 'Registration card — valid'], ['2022', 'Purchase invoice & warranty', true]],
-    'Timeline': [['20 Jan 2027', 'Scrap SCP-00084 sold · OMR 30.000 · Recognized'], ['12 Jan 2027', 'Breakdown reported by Mohammed Al Rashdi · JOB-0092 opened'], ['01 Jan 2027', 'Dispatched to Duqm SEZ Phase 3 · meter 4,503 h'], ['Mar 2022', 'Acquired · OMR 30,000.000 · AFFA Heavy Equipment LLC', true]],
+    'Timeline': [['20 Jan 2027', 'Scrap SCP-00084 sold · OMR 30.000 · Recognized'], ['12 Jan 2027', 'Breakdown reported by Mohammed Al Rashdi · JOB-0092 opened'], ['01 Jan 2027', 'Dispatched to Duqm SEZ Phase 3 · meter 4,503 h'], ['Mar 2022', 'Acquired · OMR 30,000.000 · AAFA Heavy Equipment LLC', true]],
   },
   'CR-012': {
     'Rental history': [['Nov 2026', 'DH-0352 · hourly direct hire · Sohar Industrial Builders · 22 h'], ['Jun 2026', 'Salalah Airport Apron · Al Wusta Infra Co · 3 months', true], ['2016–2025', '61 rentals — customer names before 2019 unknown', true]],
     'Parts & scrap': [['14 Jan 2027', 'Slew ring bearing issued to JOB-0086 · PO-0209'], ['13 Jan 2027', 'Old slew bearing removed → scrap · weight 186 kg'], ['Dec 2026', 'Slew motor replaced (JOB-0081) → scrap']],
     'Documents': [['02 Feb 2027', 'Load test certificate — expires in 13 days'], ['2016', 'Purchase invoice', true]],
-    'Timeline': [['11 Jan 2027', 'Moved to workshop · JOB-0086 · repeat fault'], ['08 Jan 2027', 'Flagged loss-making · Replacement review'], ['2016', 'Acquired · OMR 85,000.000 · AFFA Logistics & Cranes LLC', true]],
+    'Timeline': [['11 Jan 2027', 'Moved to workshop · JOB-0086 · repeat fault'], ['08 Jan 2027', 'Flagged loss-making · Replacement review'], ['2016', 'Acquired · OMR 85,000.000 · AAFA Logistics & Cranes LLC', true]],
   },
 }
 

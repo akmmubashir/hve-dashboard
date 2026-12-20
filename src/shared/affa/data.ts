@@ -1,4 +1,4 @@
-// Shared sample data and formatters for AFFA ERP. Fictional Omani data, used consistently on every screen.
+// Shared sample data and formatters for AAFA ERP. Fictional Omani data, used consistently on every screen.
 
 export const IMG = {
   excavator: 'https://cdn.magicpatterns.com/patterns/generated-images/473b4ecd-7b57-4094-be2f-d52175e85b9a.jpg',

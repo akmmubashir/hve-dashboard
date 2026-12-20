@@ -37,7 +37,7 @@ export default function R12Timesheets(props: Props) {
   const cur = rows.find(t => t.id === open)
 
   return (
-    <Shell role={re ? 're' : 'rm'} active="timesheets" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={re ? 're' : 'rm'} active="timesheets" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         title="Timesheets"
         sub={re ? 'Check operator sheets against meter photos, then forward to the Rental Manager' : 'Approving locks a sheet and sends its billable hours to the Finance billing queue'}

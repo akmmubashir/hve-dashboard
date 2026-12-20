@@ -22,7 +22,7 @@ export default function R22BillingExceptions(props: Props) {
   const c = (k: Kind) => EX.filter(e => e.kind === k).length
 
   return (
-    <Shell role="rm" active="billing" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="rm" active="billing" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Billing exceptions" sub="Hours that cannot be invoiced until Rental fixes them. Finance sees the same list from the billing queue." actions={canOpen(ctx.role, 'F01') && <Button onClick={() => ctx.navigate('F01', { focus: 'billing' })}>Finance billing queue</Button>} />
       <StateGate state={state} emptyTitle="No billing exceptions" emptyText="Every approved hour this period has reached Finance cleanly.">
         <div className="mb-6 grid gap-3 sm:grid-cols-3">

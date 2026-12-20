@@ -57,7 +57,7 @@ export function NewJobCardModal({ onClose, onDone }: { onClose: () => void; onDo
   )
 }
 
-/** Work at an outside workshop or by an outside mechanic. AFFA does not run the repair — the Workshop Manager (or whoever holds that role) only records its status, quote and invoice. Every entry keeps who added it. */
+/** Work at an outside workshop or by an outside mechanic. AAFA does not run the repair — the Workshop Manager (or whoever holds that role) only records its status, quote and invoice. Every entry keeps who added it. */
 export const OUT_STEPS = ['Sent to workshop', 'Diagnosing', 'Quote received', 'Repairing', 'Finished'] as const
 export function ExternalRepairModal({ job, asset, vendor, onClose, onDone }: { job: string; asset: string; vendor: string; onClose: () => void; onDone: (msg: string, finished?: boolean) => void }) {
   const ctx = useAffa()
@@ -83,7 +83,7 @@ export function ExternalRepairModal({ job, asset, vendor, onClose, onDone }: { j
         : `${job}: status “${s}” logged by ${me}. Downtime keeps running on the contract.`, step === 4)
   }
   return (
-    <Modal open onClose={onClose} title={`${job} · outside repair`} sub={`${asset} · ${vendor} · you record the status; the repair happens outside AFFA`} width={640}
+    <Modal open onClose={onClose} title={`${job} · outside repair`} sub={`${asset} · ${vendor} · you record the status; the repair happens outside AAFA`} width={640}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Save status</Button></>}>
       <div className="space-y-4">
         <div className="flex gap-1 overflow-x-auto">

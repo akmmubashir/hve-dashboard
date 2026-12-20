@@ -41,7 +41,7 @@ export default function MC02MechanicWork(props: Props) {
 
   if (!st.ownWorkshop) {
     return (
-      <Shell role="mech" active="home" context="AFFA Heavy Equipment · Sohar">
+      <Shell role="mech" active="home" context="AAFA Heavy Equipment · Sohar">
         <h1 className="mb-1 text-[24px] font-semibold tracking-tight">Mechanic jobs are off</h1>
         <p className="mb-6 text-[14px] text-muted">Policy settings → Workshop is set to Outside repair only</p>
         <Card><p className="flex gap-2 text-[14px]"><Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted" />This company sends repairs to outside workshops, so there are no mechanic job cards. The Workshop Manager records the outside workshop’s progress on each job card.</p></Card>
@@ -50,7 +50,7 @@ export default function MC02MechanicWork(props: Props) {
   }
 
   return (
-    <Shell role="mech" active="home" context="AFFA Heavy Equipment · Sohar">
+    <Shell role="mech" active="home" context="AAFA Heavy Equipment · Sohar">
       <Breadcrumbs items={[{ label: 'My jobs', onClick: () => ctx.navigate('MC01') }, { label: j.id }]} />
       <section className="relative mb-6 mt-3 overflow-hidden rounded-[24px] bg-[linear-gradient(135deg,#064E3B,#047857_65%,#059669)] text-white shadow-[0_18px_40px_-24px_rgba(4,120,87,.9)]">
         <div className="grid sm:grid-cols-[200px_minmax(0,1fr)]">

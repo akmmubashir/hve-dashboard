@@ -59,7 +59,7 @@ export default function Login(props: Props) {
         <svg aria-hidden className="pointer-events-none absolute -bottom-10 -end-10 h-64 w-64 text-white/10 lg:h-[420px] lg:w-[420px]" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="100" cy="100" r="95" /><circle cx="100" cy="100" r="70" /><circle cx="100" cy="100" r="45" /><circle cx="100" cy="100" r="20" /></svg>
         <div className="relative flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-white text-[15px] font-bold tracking-tight text-[#047857]">AF</span>
-          <div><p className="text-[18px] font-semibold leading-5 tracking-tight">AFFA ERP</p><p className="text-[12px] text-white/75">{ar ? 'تأجير المعدات والورش والمالية' : 'Rental · Workshop · Finance'}</p></div>
+          <div><p className="text-[18px] font-semibold leading-5 tracking-tight">AAFA SMART</p><p className="text-[12px] text-white/75">{ar ? 'تأجير المعدات والورش والمالية' : 'Rental · Workshop · Finance'}</p></div>
         </div>
         <div className="relative mt-8 lg:mt-0">
           <h2 className="max-w-md text-[26px] font-semibold leading-8 tracking-tight sm:text-[30px] sm:leading-9 lg:text-[40px] lg:leading-[48px]">{ar ? 'كل آلة وعقد وفاتورة في مكان واحد' : 'Every machine, contract and invoice in one place.'}</h2>
@@ -82,7 +82,7 @@ export default function Login(props: Props) {
           {/* Sign-in card: overlaps the green band on phones */}
           <section className="-mt-10 rounded-[22px] border border-line bg-card p-5 shadow-[var(--shadow-soft)] sm:p-8 lg:mt-0">
             <h1 className="text-[26px] font-semibold leading-8 tracking-tight">{ar ? 'تسجيل الدخول' : 'Sign in'}</h1>
-            <p className="mt-1 text-[14px] text-muted">{ar ? 'استخدم بريد العمل الخاص بك.' : 'Use your AFFA work email.'}</p>
+            <p className="mt-1 text-[14px] text-muted">{ar ? 'استخدم بريد العمل الخاص بك.' : 'Use your AAFA work email.'}</p>
             <form onSubmit={submit} className="mt-6 space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="block">
@@ -119,7 +119,7 @@ export default function Login(props: Props) {
 
               {error && (
                 <p role="alert" className="flex items-start gap-2 rounded-[10px] bg-alert-tint px-3 py-2.5 text-[13px] text-alert-ink">
-                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />That email and password don’t match an AFFA account. 2 attempts left before a 15-minute lock.
+                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />That email and password don’t match an AAFA account. 2 attempts left before a 15-minute lock.
                 </p>
               )}
 
@@ -134,7 +134,7 @@ export default function Login(props: Props) {
           {/* Quick sign-in for reviewers */}
           <section className="mt-8">
             <h2 className="text-[17px] font-semibold tracking-tight">{ar ? 'دخول سريع للمراجعة' : 'Enter as a role'}</h2>
-            <p className="mt-1 text-[13px] leading-5 text-muted">Prototype reviewers can open the app as any AFFA user. Each lands on their own home with their company scope and approval limits.</p>
+            <p className="mt-1 text-[13px] leading-5 text-muted">Prototype reviewers can open the app as any AAFA user. Each lands on their own home with their company scope and approval limits.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {roles.map(q => {
                 const label = ROLE_LABEL[q.role]

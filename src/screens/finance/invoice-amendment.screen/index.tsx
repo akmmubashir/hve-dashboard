@@ -29,7 +29,7 @@ export default function F10Amendment(props: Props) {
   const vatO = orig * 0.05, vatR = rev * 0.05
 
   return (
-    <Shell role="fm" active="invoices" context="AFFA Heavy Equipment LLC">
+    <Shell role="fm" active="invoices" context="AAFA Heavy Equipment LLC">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Finance', onClick: () => ctx.navigate('F01') }, { label: 'Invoices' }, { label: 'INV-2027-0298' }]} />}
         title={<span className="flex flex-wrap items-center gap-3">INV-2027-0298 · {posted ? 'Invoice' : 'Draft amendment'} {posted ? <Status s="locked" label={`Posted ${inv.date}`} /> : approved ? <Status s="approved" /> : submitted ? <Status s="pending" label="With GM" /> : <Status s="draft" />}</span>}

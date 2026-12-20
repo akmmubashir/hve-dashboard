@@ -1,6 +1,6 @@
 {
-  "name": "AFFA Field App",
-  "short_name": "AFFA Field",
+  "name": "AAFA Field App",
+  "short_name": "AAFA Field",
   "description": "For operators and mechanics: hours, issues, jobs and parts.",
   "id": "/field/",
   "start_url": "/field/",

@@ -35,13 +35,12 @@ const C = ['Company'], CC = ['Company', 'Contract']
 
 const DEFS: Record<string, Def[]> = {
   rental: [
-    { k: 'typeAffa', name: 'With AFFA operator', desc: 'AFFA supplies machine and operator.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'typeAffa', name: 'With AAFA operator', desc: 'AAFA supplies machine and operator.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'typeHired', name: 'With hired operator', desc: 'An agency operator runs our machine.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
-    { k: 'typeCustomer', name: 'With customer’s operator', desc: 'No operator charge applies.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
-    { k: 'typeEquipment', name: 'Equipment only', desc: 'Rent only, billed from meter readings.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
-    { k: 'meterInterval', name: 'Meter reading interval', desc: 'Equipment-only hires. Overdue readings alert the Rental Executive.', def: '3 days (AFFA to confirm · Q4)', levels: CC, override: true, c: { t: 'seg', o: [['2', '2 days'], ['3', '3 days'], ['7', 'Weekly'], ['custom', 'Custom dates']] }, used: ['Meter readings', 'R15', 're'] },
+    { k: 'typeEquipment', name: 'Equipment only', desc: 'No AAFA operator. The customer uses their own crew. Billed from meter readings.', def: 'On', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'meterInterval', name: 'Meter reading interval', desc: 'Equipment-only hires. Overdue readings alert the Rental Executive.', def: '3 days (AAFA to confirm · Q4)', levels: CC, override: true, c: { t: 'seg', o: [['2', '2 days'], ['3', '3 days'], ['7', 'Weekly'], ['custom', 'Custom dates']] }, used: ['Meter readings', 'R15', 're'] },
     { k: 'meterPhoto', name: 'Photo with every reading', desc: 'A reading without a photo can’t be saved or billed.', def: 'On', levels: C, c: TG, used: ['Meter readings', 'R15', 're'] },
-    { k: 'custodian', name: 'Responsible on site, equipment only', desc: 'Who answers for the machine when AFFA has no operator there.', def: 'Rental Executive (Q5)', levels: CC, override: true, c: { t: 'seg', o: [['re', 'Rental Executive'], ['op', 'Named person']] } },
+    { k: 'custodian', name: 'Responsible on site, equipment only', desc: 'Who answers for the machine when AAFA has no operator there.', def: 'Rental Executive (Q5)', levels: CC, override: true, c: { t: 'seg', o: [['re', 'Rental Executive'], ['op', 'Named person']] } },
     { k: 'dhMaxDays', name: 'Longest direct hire', desc: 'Longer hires need a formal contract.', def: '30 days (Q8)', levels: C, c: { t: 'num', unit: 'days' }, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'earlyReturn', name: 'Early return', desc: 'The return day is billed in full. This decides the rest of the period.', def: 'Credit from next day (Q9)', levels: ['Company', 'Customer', 'Contract'], override: true, c: { t: 'seg', o: [['credit', 'Credit from next day'], ['fixed', 'Fixed period · no credit']] }, used: ['Contract', 'R19', 'rm'] },
     { k: 'hireIn', name: 'Hire in from suppliers', desc: 'Rent from another supplier when the fleet has nothing suitable.', def: 'On', levels: C, c: TG, used: ['Allocation calendar', 'R10', 'rm'] },
@@ -61,10 +60,10 @@ const DEFS: Record<string, Def[]> = {
   deposit: [
     { k: 'deposit', name: 'Deposit', desc: 'Separate from an advance; not the machine’s full value. Mandatory makes it a required field on every new rental.', def: 'Optional', levels: ['Company', 'Branch', 'Customer'], override: true, c: { t: 'seg', o: [['off', 'Off'], ['optional', 'Optional'], ['mandatory', 'Mandatory']] }, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'depositAmount', name: 'Deposit amount', desc: 'The fixed amount offered on new rentals.', def: 'OMR 500.000 (Q3)', levels: CC, override: true, c: { t: 'num', unit: 'OMR' }, when: s => s.deposit !== 'off', used: ['Formal contracts and Direct hiring', 'R16', 're'] },
-    { k: 'beyondDeposit', name: 'Charge damage above the deposit', desc: 'Whether AFFA may bill more than the deposit covers.', def: 'Off (Q3)', levels: C, c: TG },
+    { k: 'beyondDeposit', name: 'Charge damage above the deposit', desc: 'Whether AAFA may bill more than the deposit covers.', def: 'Off (Q3)', levels: C, c: TG },
     { k: 'depositRefund', name: 'Refund the deposit', desc: 'When the balance goes back to the customer.', def: 'After the final invoice', levels: C, c: { t: 'seg', o: [['return', 'After return inspection'], ['invoice', 'After final invoice']] } },
     { k: 'extraCharges', name: 'Who may add extra charges', desc: 'Manual lines such as a lost bucket tooth, with reason and evidence.', def: 'Finance Manager', levels: C, c: { t: 'seg', o: [['fm', 'Finance Manager'], ['fmrm', 'Finance or Rental Manager']] } },
-    { k: 'damage', name: 'Damage responsibility', desc: 'Who pays by default. The system records evidence; it never prices damage by itself.', def: 'Wear and routine repair = AFFA (Q1, Q2)', levels: CC, override: true, c: { t: 'damage' } },
+    { k: 'damage', name: 'Damage responsibility', desc: 'Who pays by default. The system records evidence; it never prices damage by itself.', def: 'Wear and routine repair = AAFA (Q1, Q2)', levels: CC, override: true, c: { t: 'damage' } },
   ],
   billing: [
     { k: 'cancelRule', name: 'Cancellation charge', desc: 'Before delivery.', def: 'Per customer terms (Q6)', levels: ['Company', 'Customer'], override: true, c: { t: 'seg', o: [['none', 'None'], ['fixed', 'Fixed'], ['terms', 'Per customer terms']] } },
@@ -73,12 +72,12 @@ const DEFS: Record<string, Def[]> = {
     { k: 'fuelOut', name: 'Running out of fuel counts as breakdown', desc: 'If on, those hours are not billed.', def: 'Off (Q13)', levels: C, c: TG },
     { k: 'confirmBreakdown', name: 'Rental Executive confirms breakdowns', desc: 'Before an operator’s report makes the machine unavailable.', def: 'Off (Q13)', levels: C, c: TG },
     { k: 'invoiceLayout', name: 'Invoice layout', desc: 'What the customer sees. Operator and equipment are always split inside the system.', def: 'One amount per line (D2)', levels: ['Company', 'Customer'], override: true, c: { t: 'seg', o: [['one', 'One amount per line'], ['split', 'Operator shown separately']] } },
-    { k: 'fuel', name: 'Fuel', desc: 'Who bears fuel cost.', def: 'AFFA cost (D6)', levels: CC, c: { t: 'seg', o: [['affa', 'AFFA cost'], ['billable', 'Billed to customer']] } },
+    { k: 'fuel', name: 'Fuel', desc: 'Who bears fuel cost.', def: 'AAFA cost (D6)', levels: CC, c: { t: 'seg', o: [['affa', 'AAFA cost'], ['billable', 'Billed to customer']] } },
   ],
   finance: [
     { k: 'multiCurrency', name: 'Other currencies', desc: 'Base currency is OMR. If on, receipts and payments can be in other currencies with the day’s rate.', def: 'Off (Q18)', levels: C, c: TG, used: ['Cash & bank', 'F06', 'fm'] },
     { k: 'vat', name: 'Oman VAT', desc: 'On rental invoices and quotes.', def: 'On (Q21)', levels: C, c: TG, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
-    { k: 'vatRate', name: 'VAT rate', desc: 'Confirm with AFFA’s accountant. Posted invoices keep their old rate.', def: '5%', levels: C, c: { t: 'num', unit: '%' }, when: s => s.vat, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
+    { k: 'vatRate', name: 'VAT rate', desc: 'Confirm with AAFA’s accountant. Posted invoices keep their old rate.', def: '5%', levels: C, c: { t: 'num', unit: '%' }, when: s => s.vat, used: ['Formal contracts and Direct hiring', 'R16', 're'] },
     { k: 'writeOff', name: 'Write-offs', desc: 'Finance may write off an invoice that can’t be collected.', def: 'On', levels: C, c: TG, used: ['Receivables', 'F04', 'fm'] },
     { k: 'writeOffLimit', name: 'Write-off limit', desc: 'Above this the GM approves.', def: 'OMR 500.000', levels: C, c: { t: 'num', unit: 'OMR' }, when: s => s.writeOff, used: ['Receivables', 'F04', 'fm'] },
     { k: 'creditBreach', name: 'Customer on credit hold', desc: 'What happens when someone starts a new rental.', def: 'Block', levels: ['Company', 'Customer'], override: true, c: { t: 'seg', o: [['block', 'Block'], ['warn', 'Warn'], ['off', 'Off']] }, used: ['Customers', 'R03', 're'] },
@@ -163,10 +162,10 @@ export default function AD05Policy(props: Props) {
   }
 
   return (
-    <Shell role="admin" active="policy" context="AFFA Heavy Equipment LLC">
+    <Shell role="admin" active="policy" context="AAFA Heavy Equipment LLC">
       <PageHeader
         title="Policy settings"
-        sub={editable ? 'How AFFA works is decided here and followed on the screens. Where an override is allowed, the most specific level wins.' : 'You can see the current rules. Only an administrator can change them.'}
+        sub={editable ? 'How AAFA works is decided here and followed on the screens. Where an override is allowed, the most specific level wins.' : 'You can see the current rules. Only an administrator can change them.'}
         actions={<>
           <Button icon={<History className="h-4 w-4" />} onClick={() => setHistory(true)}>Change history</Button>
           {editable && <Button variant="primary" disabled={changed.length === 0 || bad} icon={<Save className="h-4 w-4" />} onClick={() => setSaveOpen(true)}>{changed.length > 1 ? `Save ${changed.length} changes` : 'Save changes'}</Button>}
@@ -297,7 +296,7 @@ function Holidays({ v, onChange }: { v: Settings['holidays']; onChange: (v: Sett
 }
 
 function Damage({ v, onChange }: { v: Settings['damage']; onChange: (v: Settings['damage']) => void }) {
-  const cols = ['AFFA', 'Customer', 'Insurance', 'Case by case'] as const
+  const cols = ['AAFA', 'Customer', 'Insurance', 'Case by case'] as const
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[440px] text-[13px]">

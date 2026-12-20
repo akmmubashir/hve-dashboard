@@ -20,7 +20,7 @@ export type Req = {
   link?: string
 }
 
-const HE = 'AFFA Heavy Equipment LLC'
+const HE = 'AAFA Heavy Equipment LLC'
 const seed = (r: Partial<Req> & Pick<Req, 'id' | 'type' | 'title' | 'by' | 'byKey' | 'byRole' | 'approver' | 'amount' | 'amountLabel' | 'route' | 'reason' | 'evidence' | 'to' | 'approved' | 'rejected'>): Req => ({
   company: HE, branch: 'Sohar', age: 'Yesterday', status: 'waiting', trail: [`${r.by} asked`], ...r,
 })

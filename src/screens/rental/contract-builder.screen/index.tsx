@@ -75,7 +75,7 @@ export default function R18ContractBuilder(props: Props) {
   }
 
   return (
-    <Shell role="re" active="contracts" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="contracts" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: re ? 'Orders' : 'Contracts', onClick: () => ctx.navigate('R08', re ? undefined : { focus: 'formal' }) }, { label: formalAtLeast(stage, 'contract') ? FORMAL.contract : 'New contract' }]} />}
         title={formalAtLeast(stage, 'contract') ? `${FORMAL.contract} · ${FORMAL.customer}` : `Contract from ${FORMAL.quote}`}
@@ -183,7 +183,7 @@ export default function R18ContractBuilder(props: Props) {
                   <div className="flex justify-between border-t border-line pt-2 text-[16px] font-semibold"><span>Total</span><span className="tabular">{omr(t.total)}</span></div>
                   {deposit && <div className="flex justify-between rounded-lg bg-page px-2 py-1.5"><span className="text-muted">Deposit (refundable)</span><span className="tabular font-medium">{omr(1000)}</span></div>}
                 </div>
-                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Customer invoice shows one amount per line. Operator charge is internal. Fuel is AFFA’s cost.</p>
+                <p className="mt-4 flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Customer invoice shows one amount per line. Operator charge is internal. Fuel is AAFA’s cost.</p>
                 {stage === 'accepted' && <Button variant="primary" className="mt-5 w-full" icon={<FileSignature className="h-4 w-4" />} onClick={create}>Create contract</Button>}
                 {stage === 'contract' && <Button variant="primary" className="mt-5 w-full" icon={<ShieldCheck className="h-4 w-4" />} onClick={allocate}>Confirm allocation</Button>}
               </Card>
@@ -221,7 +221,7 @@ const TERMS: [string, string, string][] = [
   ['Early return', 'Day of return billed; reduction from the next day', 'Settings'],
   ['Cancellation', 'Free before dispatch · after delivery: transport + 1 day', 'Settings'],
   ['Breakdown', 'Confirmed downtime hours are not billed', 'Settings'],
-  ['Damage', 'Misuse and lost parts charged to customer; normal wear is AFFA’s. Added to the bill by Finance, not automatic.', 'Settings'],
+  ['Damage', 'Misuse and lost parts charged to customer; normal wear is AAFA’s. Added to the bill by Finance, not automatic.', 'Settings'],
 ]
 
 type Unit = { id: string; name: string; meta: string; img: string; ok: boolean; block?: string; suggested?: boolean }

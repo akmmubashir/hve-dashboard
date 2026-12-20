@@ -27,7 +27,7 @@ const OPTIONS: Record<string, Record<Reason, Opt[]>> = {
   'EX-024': {
     repair: [
       { id: 'EX-031', name: 'Excavator CAT 320 · Hired-in', meta: 'Sohar · Gulf Plant Rentals · free from 24 Jan', rate: 3200, ok: true, suggested: true, img: IMG.excavator },
-      { id: 'EX-019', name: 'Excavator CAT 320 · Owned', meta: 'Muscat yard · transfer OMR 45.000 (AFFA cost)', rate: 3200, ok: true, img: IMG.excavator },
+      { id: 'EX-019', name: 'Excavator CAT 320 · Owned', meta: 'Muscat yard · transfer OMR 45.000 (AAFA cost)', rate: 3200, ok: true, img: IMG.excavator },
     ],
     bigger: [
       { id: 'EX-040', name: 'Excavator CAT 336 (30T) · Owned', meta: 'Sohar · 2023 · next service in 410 h', rate: 4400, ok: true, suggested: true, img: IMG.excavator },
@@ -99,7 +99,7 @@ export function ReplaceModal({ onClose, onSubmit }: { onClose: () => void; onSub
         <div className="rounded-[12px] bg-page p-3 text-[13px]">
           <div className="flex justify-between"><span className="text-muted">Old rate to 21 Jan</span><span className="tabular">{omr(l.rate)} / month</span></div>
           <div className="flex justify-between"><span className="text-muted">New rate from 22 Jan</span><span className="tabular">{o ? `${omr(o.rate)} / month` : '—'}</span></div>
-          <div className="flex justify-between"><span className="text-muted">Swap transport {customerAsked ? '(customer request · Settings)' : '(breakdown · AFFA cost)'}</span><span className="tabular">{omr(transport)}</span></div>
+          <div className="flex justify-between"><span className="text-muted">Swap transport {customerAsked ? '(customer request · Settings)' : '(breakdown · AAFA cost)'}</span><span className="tabular">{omr(transport)}</span></div>
         </div>
         <p className="flex gap-2 rounded-[12px] bg-rental-tint px-3 py-2.5 text-[12px] text-rental-ink"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Rate changes need the Rental Manager; above the RM’s limit the GM too. Hired-in machines are tracked for contribution margin, not ROI.</p>
       </div>

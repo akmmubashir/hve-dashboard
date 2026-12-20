@@ -27,7 +27,7 @@ export default function AD03ApprovalRules(props: Props) {
   const isOpen = (id: string) => !done[id] && !(id === 'INV-2027-0298' && ctx.flags.amendmentApproved)
 
   return (
-    <Shell role="admin" active="rules" context="AFFA Heavy Equipment LLC">
+    <Shell role="admin" active="rules" context="AAFA Heavy Equipment LLC">
       <PageHeader title="Approval rules" sub="Who approves what, up to which amount. Changes take effect from a date and never re-route requests already open." />
 
       <StateGate state={state} emptyTitle="No approval rules" emptyText="Without rules every request goes to the GM.">

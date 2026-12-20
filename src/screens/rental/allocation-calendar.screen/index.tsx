@@ -49,7 +49,7 @@ export default function R10AllocationCalendar(props: Props) {
   const goTo = (v: string) => { if (!v) return; const [y, m, d] = v.split('-').map(Number); setStart(Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2027, 0, 17)) / 864e5)) }
 
   return (
-    <Shell role="rm" active="calendar" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="rm" active="calendar" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         title="Allocation calendar"
         sub="Which machine is where, day by day. Pick 1, 2, 4 or 8 weeks, step through time or jump to any date. Days off and holidays come from Policy settings."

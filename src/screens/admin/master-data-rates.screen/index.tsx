@@ -21,7 +21,7 @@ export default function AD04MasterData(props: Props) {
   const next = (r: Rate) => (changed[r.cls] ?? []).filter(x => x.from > '2027-01-20').pop()
 
   return (
-    <Shell role="admin" active="master" context="AFFA Heavy Equipment LLC">
+    <Shell role="admin" active="master" context="AAFA Heavy Equipment LLC">
       <PageHeader title="Master data & rates" sub={`Rate card v${version} · OMR excluding VAT · open contracts keep their agreed rate`} />
       <StateGate state={state} emptyTitle="No master data" emptyText="Add records to start.">
         <div className="mb-4"><Tabs tabs={TABS} value={tab} onChange={setTab} /></div>
@@ -57,7 +57,7 @@ export default function AD04MasterData(props: Props) {
                       <td className="px-5 font-medium">{l.name}</td>
                       <td className="px-5 text-end"><CountLink n={l.n} onClick={() => ctx.navigate(l.to)} /></td>
                       <td className="tabular px-5 text-[13px] text-muted">{l.changed}</td>
-                      <td className="px-5"><Pill tone="grey">{l.focus ? 'Existing record' : 'Created in AFFA ERP'}</Pill></td>
+                      <td className="px-5"><Pill tone="grey">{l.focus ? 'Existing record' : 'Created in AAFA SMART'}</Pill></td>
                     </tr>
                   ))}
                 </tbody>

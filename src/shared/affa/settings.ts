@@ -4,7 +4,7 @@ import type { Role } from './context'
 
 export type Settings = {
   // Rental modes
-  typeAffa: boolean; typeHired: boolean; typeCustomer: boolean; typeEquipment: boolean
+  typeAffa: boolean; typeHired: boolean; typeEquipment: boolean
   meterInterval: '2' | '3' | '7' | 'custom'
   meterPhoto: boolean
   custodian: 'op' | 're'
@@ -28,7 +28,7 @@ export type Settings = {
   depositAmount: number
   beyondDeposit: boolean
   depositRefund: 'return' | 'invoice'
-  damage: Record<string, 'AFFA' | 'Customer' | 'Insurance' | 'Case by case'>
+  damage: Record<string, 'AAFA' | 'Customer' | 'Insurance' | 'Case by case'>
   extraCharges: 'fm' | 'fmrm'
   // Contracts and billing
   cancelRule: 'none' | 'fixed' | 'terms'
@@ -106,12 +106,12 @@ export function nonWorking(s: Pick<Settings, 'weekOff' | 'holidays'>, date: stri
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  typeAffa: true, typeHired: true, typeCustomer: true, typeEquipment: true,
+  typeAffa: true, typeHired: true, typeEquipment: true,
   meterInterval: '3', meterPhoto: true, custodian: 're', dhMaxDays: 30, earlyReturn: 'credit',
   hireIn: true, marginFloor: 15, trade: true, tradeDiscount: 15,
   reassignApprover: 'rm', certMatch: 'block', notifyCustomer: true, multiMachine: 'split', absence: 'substitute', timesheetApprover: 'rm', customerSignoff: true,
   deposit: 'optional', depositAmount: 500, beyondDeposit: false, depositRefund: 'invoice',
-  damage: { 'Normal wear': 'AFFA', 'Routine repair': 'AFFA', 'External damage': 'Case by case', 'Lost parts': 'Customer', Misuse: 'Case by case', 'Engine failure': 'Case by case' },
+  damage: { 'Normal wear': 'AAFA', 'Routine repair': 'AAFA', 'External damage': 'Case by case', 'Lost parts': 'Customer', Misuse: 'Case by case', 'Engine failure': 'Case by case' },
   extraCharges: 'fm',
   cancelRule: 'terms', cancelAfter: 'advance', downtime: true, fuelOut: false, confirmBreakdown: false, invoiceLayout: 'one', fuel: 'affa',
   multiCurrency: false, vat: true, vatRate: 5, writeOff: true, writeOffLimit: 500, creditBreach: 'block', payroll: 'accounting', expenseLimit: 50,
@@ -133,7 +133,7 @@ export const setSettings = (patch: Partial<Settings>) => settingsStore.set(s => 
 export type SettingVersion = { v: number; date: string; what: string; by: string; reason: string }
 export const versionStore = createStore<SettingVersion[]>([
   { v: 6, date: '05 Jan 2027', what: 'Meter interval Weekly → 3 days', by: 'Huda Al Kindi · approved Salim Al Harthy', reason: 'Two meter disputes in December.' },
-  { v: 5, date: '17 Dec 2026', what: 'Fuel Billable → AFFA cost (D6)', by: 'Huda Al Kindi · approved Fatma Al Lawati', reason: 'Review meeting 2.' },
+  { v: 5, date: '17 Dec 2026', what: 'Fuel Billable → AAFA cost (D6)', by: 'Huda Al Kindi · approved Fatma Al Lawati', reason: 'Review meeting 2.' },
   { v: 4, date: '17 Dec 2026', what: 'Job card operator QC → On (D3)', by: 'Huda Al Kindi · approved Nasser Al Said', reason: 'Review meeting 1.' },
 ], 'settingVersions')
 

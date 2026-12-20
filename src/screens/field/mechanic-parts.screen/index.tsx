@@ -28,7 +28,7 @@ export default function MechanicParts(props: Props) {
   const n = (s: string) => allParts.filter(p => stageOf(p) === s).length
 
   return (
-    <Shell role="mech" active="parts" context="AFFA Heavy Equipment · Sohar">
+    <Shell role="mech" active="parts" context="AAFA Heavy Equipment · Sohar">
       <DayBanner
         eyebrow="Senior mechanic · Sohar"
         title="Parts requests"

@@ -86,7 +86,7 @@ export function NewEnquiryModal({ open, onClose, onSaved }: { open: boolean; onC
     if (bad.cust || bad.dates || bad.site) return
     const me = asker(ctx.role), id = nextNo('ENQ', 419)
     const short = lines.filter(l => l.qty > check(l.cls, f, t).free.length)
-    const need = lines.map(l => `${l.qty} × ${l.cls}`).join(' + ') + ({ affa: ' · with AFFA operator', customer: ' · customer operator', equipment: ' · equipment only' } as Record<string, string>)[op]
+    const need = lines.map(l => `${l.qty} × ${l.cls}`).join(' + ') + ({ affa: ' · with AAFA operator', equipment: ' · equipment only' } as Record<string, string>)[op]
     enquiryStore.set(x => [{ id, customer: cust!.name, need, site, dates: `${fmtDay(f)} – ${fmtDay(t)}`, stage: 'Enquiry', follow: 'Today', exec: ctx.role === 're' ? me.by : (cust as { exec?: string }).exec ?? me.by, value: null, clash: short.length ? `Short of ${short.map(s => s.cls).join(', ')} on these dates` : undefined, log: [['20 Jan 2027', `Created by ${me.by}${note ? `: ${note}` : ''}`]] }, ...x])
     logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Created enquiry', rec: id, diff: `${need} for ${cust!.name}` })
     ctx.toast(`${id} saved${short.length ? '. Some machines are short, so hire-in may be needed' : '. Machines are free for these dates'}.`)
@@ -109,7 +109,8 @@ export function NewEnquiryModal({ open, onClose, onSaved }: { open: boolean; onC
           <Field label="To" required error={tried && bad.dates ? 'End date is before the start.' : undefined}><input type="date" value={to} min={from} onChange={e => setTo(e.target.value)} className={inputCls} /></Field>
         </div>
         <EquipmentLines lines={lines} onChange={setLines} from={from} to={to} />
-        <Field label="Operator"><Segmented size="sm" value={op} onChange={setOp} options={[{ value: 'affa', label: 'AFFA operator' }, { value: 'customer', label: 'Customer operator' }, { value: 'equipment', label: 'Equipment only' }]} /></Field>
+        <Field label="Operator"><Segmented size="sm" value={op} onChange={setOp} options={[{ value: 'affa', label: 'AAFA operator' }, { value: 'equipment', label: 'Equipment only' }]} /></Field>
+        <p className="-mt-2 text-[12px] text-muted">{op === 'equipment' ? 'No operator named. The customer uses their own crew and is responsible. Billed from meter readings.' : 'AAFA supplies and pays the operator.'}</p>
         <Field label="Notes"><textarea value={note} onChange={e => setNote(e.target.value)} className={`${inputCls} h-16 py-2`} placeholder="Anything the customer said: attachments, access, deadline…" /></Field>
       </div>
     </Modal>

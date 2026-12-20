@@ -1,4 +1,4 @@
-/* AFFA service worker: the app opens with no signal after the first visit. */
+/* AAFA service worker: the app opens with no signal after the first visit. */
 const VERSION = 'affa-v1'
 
 async function precachePage(c, page) {

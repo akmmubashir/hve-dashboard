@@ -32,7 +32,7 @@ export default function R03Customers(props: Props) {
   const shown = CUSTOMERS.filter(test[filter]).filter(c => !q || (c.name + c.cr + c.city).toLowerCase().includes(q.toLowerCase()))
 
   return (
-    <Shell role="re" active="customers" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="customers" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Customers" sub="Credit position before you quote: limit, used and overdue come from Finance, live" actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setForm({})}>New customer</Button>} />
       <StateGate state={state} emptyTitle="No customers yet" emptyText="Customers you create or are assigned appear here.">
         <Card pad={false}>
@@ -78,7 +78,7 @@ export default function R03Customers(props: Props) {
             : <Button variant="primary" disabled={sel.credit === 'hold' && st.creditBreach === 'block'} onClick={() => ctx.navigate('R16', { focus: `customer:${sel.id}` })}>New rental</Button>}
         </>}>
         {sel && <div className="space-y-4">
-          {sel.trade && <p className="rounded-[12px] bg-primary-tint px-4 py-3 text-[13px]">Trade customer — another rental firm that re-hires AFFA machines to its own end users. Trade rate card applies; the end user and site must be declared on every hire.</p>}
+          {sel.trade && <p className="rounded-[12px] bg-primary-tint px-4 py-3 text-[13px]">Trade customer — another rental firm that re-hires AAFA machines to its own end users. Trade rate card applies; the end user and site must be declared on every hire.</p>}
           {sel.credit === 'hold' && <p className="rounded-[12px] bg-alert-tint px-4 py-3 text-[13px] text-alert-ink">On credit hold — used {omr(sel.used)} of {omr(sel.limit)} with {omr(sel.overdue)} overdue. New rentals need a deposit or Finance release.</p>}
           <Facts rows={[['Contact', `${sel.contact} · ${sel.phone}`], ['Credit limit', omr(sel.limit)], ['Used', omr(sel.used)], ['Overdue', sel.overdue ? omr(sel.overdue) : 'None'], ['Owner', sel.exec]]} />
           <div>

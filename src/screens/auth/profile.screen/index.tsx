@@ -197,6 +197,6 @@ const NOTIFY = [
 
 const SESSIONS = [
   { device: 'Chrome on Windows', where: 'Sohar office · active now', mobile: false, current: true },
-  { device: 'AFFA Field App · iPhone 14', where: 'Duqm · 2 hours ago', mobile: true, current: false },
+  { device: 'AAFA Field App · iPhone 14', where: 'Duqm · 2 hours ago', mobile: true, current: false },
   { device: 'Safari on macOS', where: 'Muscat · 3 days ago', mobile: false, current: false },
 ]

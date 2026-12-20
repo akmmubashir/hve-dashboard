@@ -25,13 +25,13 @@ export default function R01RentalDashboard(props: Props) {
   const orders = [...(f.directHireConfirmed ? [NEW_DH] : []), ...ORDERS].filter(o => view === 'all' || o.kind.toLowerCase() === view)
 
   return (
-    <Shell role="rm" active="dashboard" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="rm" active="dashboard" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         title="Rental dashboard"
         sub="Salim Al Harthy · what needs you today, then how the fleet and team are doing"
         actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => ctx.navigate('R16', { focus: 'chooser' })}>New rental</Button>}
       />
-      <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branch', value: 'Sohar' }, { label: 'Period', value: 'Today · 20 Jan 2027' }, { label: 'Compare', value: 'Last Wednesday' }]} />
+      <ContextBar items={[{ label: 'Company', value: 'AAFA Heavy Equipment LLC' }, { label: 'Branch', value: 'Sohar' }, { label: 'Period', value: 'Today · 20 Jan 2027' }, { label: 'Compare', value: 'Last Wednesday' }]} />
 
       <StateGate state={state}>
         {f.qcPassed && (

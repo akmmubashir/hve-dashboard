@@ -1,3 +1,5 @@
+import { useHires } from '../../../shared/affa/hires'
+import { formalArchive } from '../../../shared/affa/formalKit'
 import React, { useState } from 'react'
 import { Plus, Download, Sparkles, CalendarClock, ChevronRight } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
@@ -13,7 +15,7 @@ import { FORMAL, LINES, DEFAULT_ALLOC, formalAllocStore, quoteTotals } from '../
 import { formalAtLeast } from '../../../shared/affa/context'
 
 type Props = Partial<typeof args>
-type Filter = 'all' | 'active' | 'expiring' | 'approval' | 'unbilled' | 'draft'
+type Filter = 'all' | 'active' | 'expiring' | 'approval' | 'unbilled' | 'draft' | 'confirmed' | 'return'
 
 export default function R08OrdersContracts(props: Props) {
   const { state, kind: kindArg, filter: filterArg } = { ...args, ...props }
@@ -30,7 +32,12 @@ export default function R08OrdersContracts(props: Props) {
   const fs = ctx.flags.formalStage
   const alloc = useStore(formalAllocStore)
   const newCt: OrderRow = { id: FORMAL.contract, kind: 'Formal', customer: FORMAL.customer, site: FORMAL.site, assets: fs === 'allocated' ? LINES.map(l => alloc.unit[l.id] ?? DEFAULT_ALLOC[l.id]?.unit ?? 'Assigned') : ['Not assigned'], start: FORMAL.from.slice(0, 6), end: FORMAL.to, basis: 'Monthly', status: fs === 'allocated' ? 'reserved' : 'draft', statusLabel: fs === 'allocated' ? 'Allocated' : 'Awaiting allocation', exec: FORMAL.exec, unbilled: null, value: quoteTotals(ctx.flags.formalDiscount).sub }
-  const rows = [...(formalAtLeast(fs, 'contract') ? [newCt] : []), ...(ctx.flags.directHireConfirmed ? [NEW_DH_ROW] : []), ...ORDER_ROWS].filter(r => !re || r.exec === 'Ahmed Al Balushi').filter(r => inBranch(branchOf(r.site)))
+  // Hires and finished formal contracts come from what was saved, not from the sample rows.
+  const hires = useHires(), archive = useStore(formalArchive)
+  const hireRows: OrderRow[] = hires.length ? [...hires].reverse().map(h => ({ ...NEW_DH_ROW, id: h.ref, customer: h.customer, site: h.site, assets: [h.asset], basis: h.basis === 'hourly' ? 'Hourly' : 'Daily', value: h.estimate })) : ctx.flags.directHireConfirmed ? [NEW_DH_ROW] : []
+  const doneRows: OrderRow[] = [...archive].reverse().filter(a => a.stage !== 'lost').map(a => ({ ...newCt, id: a.contract, customer: a.customer, site: a.site, start: a.from.slice(0, 6), end: a.to, value: a.value, assets: ['Assigned'], status: 'reserved' as const, statusLabel: a.stage === 'allocated' ? 'Allocated' : 'Awaiting allocation' }))
+  const hireIds = hires.map(h => h.ref).concat(hires.length ? [] : ['DH-0391'])
+  const rows = [...(formalAtLeast(fs, 'contract') ? [newCt] : []), ...hireRows, ...doneRows, ...ORDER_ROWS].filter((r, i, all) => all.findIndex(x => x.id === r.id) === i).filter(r => !re || r.exec === 'Ahmed Al Balushi').filter(r => inBranch(branchOf(r.site)))
   const byKind = rows.filter(r => kind === 'all' || r.kind === kind)
   const test: Record<Filter, (r: OrderRow) => boolean> = {
     all: () => true,
@@ -38,7 +45,9 @@ export default function R08OrdersContracts(props: Props) {
     expiring: r => !!r.expiring,
     approval: r => r.status === 'pending',
     unbilled: r => (r.unbilled ?? 0) > 0,
-    draft: r => r.status === 'draft' || r.status === 'reserved',
+    draft: r => r.status === 'draft',
+    confirmed: r => r.status === 'reserved' || r.status === 'approved',
+    return: r => r.status === 'overdue',
   }
   const shown = byKind.filter(test[filter]).filter(r => !q || (r.id + r.customer + r.site + r.assets.join(' ')).toLowerCase().includes(q.toLowerCase()))
   const unbilledTotal = shown.reduce((s, r) => s + (r.unbilled ?? 0), 0)
@@ -46,7 +55,7 @@ export default function R08OrdersContracts(props: Props) {
   const title = kind === 'Direct' ? 'Direct hiring' : kind === 'Formal' ? 'Formal contracts' : 'Contracts & direct hires'
 
   return (
-    <Shell role={re ? 're' : 'rm'} active={active} context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={re ? 're' : 'rm'} active={active} context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         title={title}
         sub={kind === 'Direct' ? (re ? 'Ahmed Al Balushi · your direct hires: hourly or daily, up to 30 days' : 'Hourly or daily hires confirmed on the spot, up to 30 days') : kind === 'Formal' ? (re ? 'Ahmed Al Balushi · your formal contracts: quote, approvals, contract' : 'Contracts from an approved quote, with allocation and billing') : 'Formal contracts and direct hires share one order record and one billing flow'}
@@ -70,9 +79,11 @@ export default function R08OrdersContracts(props: Props) {
                 { value: 'all', label: 'All', count: byKind.length },
                 { value: 'active', label: 'On rent', count: byKind.filter(test.active).length },
                 { value: 'expiring', label: 'Ending in 7 days', count: byKind.filter(test.expiring).length, tone: 'warn' },
-                { value: 'approval', label: 'Awaiting approval', count: byKind.filter(test.approval).length, tone: 'warn' },
+                ...(kind === 'Direct' ? [] : [{ value: 'approval' as Filter, label: 'Awaiting approval', count: byKind.filter(test.approval).length, tone: 'warn' as const }]),
+                { value: 'draft', label: kind === 'Formal' ? 'Awaiting allocation' : 'Draft', count: byKind.filter(test.draft).length },
+                { value: 'confirmed', label: kind === 'Formal' ? 'Allocated' : 'Confirmed', count: byKind.filter(test.confirmed).length },
+                { value: 'return', label: 'Return due', count: byKind.filter(test.return).length, tone: 'warn' },
                 { value: 'unbilled', label: 'Has unbilled hours', count: byKind.filter(test.unbilled).length },
-                { value: 'draft', label: 'Draft & confirmed', count: byKind.filter(test.draft).length },
               ]}
             />
           </div>
@@ -85,9 +96,9 @@ export default function R08OrdersContracts(props: Props) {
                   <THead cols={['Order', 'Customer & site', 'Assets', 'Period', 'Basis', 'Status', 'Owner', 'Unbilled', '']} end={['Unbilled']} />
                   <tbody>
                     {shown.map(r => (
-                      <tr key={r.id} onClick={() => (r.id === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', r.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined))} className={`h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60 ${r.id === 'DH-0391' || r.id === FORMAL.contract ? 'bg-rental-tint/60' : ''}`}>
+                      <tr key={r.id} onClick={() => (r.id === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', r.id.startsWith('DH-039') && hireIds.includes(r.id) ? { focus: r.id } : undefined))} className={`h-16 cursor-pointer border-b border-line last:border-b-0 hover:bg-page/60 ${hireIds.includes(r.id) || r.id === FORMAL.contract ? 'bg-rental-tint/60' : ''}`}>
                         <td className="px-4 ps-6">
-                          <p className="font-semibold">{r.id}{(r.id === 'DH-0391' || r.id === FORMAL.contract) && <Pill tone="blue" icon={<Sparkles className="h-3 w-3" />} className="ms-2">New</Pill>}</p>
+                          <p className="font-semibold">{r.id}{(hireIds.includes(r.id) || r.id === FORMAL.contract) && <Pill tone="blue" icon={<Sparkles className="h-3 w-3" />} className="ms-2">New</Pill>}</p>
                           <p className="text-[12px]"><span className={r.kind === 'Formal' ? 'text-fleet' : 'text-rental'}>{r.kind}</span></p>
                         </td>
                         <td className="max-w-[260px] px-4"><p className="truncate font-medium">{r.customer}</p><p className="truncate text-[12px] text-muted">{r.site}</p></td>
@@ -110,7 +121,7 @@ export default function R08OrdersContracts(props: Props) {
               <ul className="divide-y divide-line border-t border-line md:hidden">
                 {shown.map(r => (
                   <li key={r.id}>
-                    <button onClick={() => (r.id === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', r.id === 'DH-0391' ? { focus: 'DH-0391' } : undefined))} className="flex w-full items-start gap-3 px-4 py-3 text-start">
+                    <button onClick={() => (r.id === FORMAL.contract ? ctx.navigate('R18') : ctx.navigate('R19', r.id.startsWith('DH-039') && hireIds.includes(r.id) ? { focus: r.id } : undefined))} className="flex w-full items-start gap-3 px-4 py-3 text-start">
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-semibold">{r.id} <span className={`text-[12px] font-medium ${r.kind === 'Formal' ? 'text-fleet' : 'text-rental'}`}>· {r.kind}</span></p>
                         <p className="truncate text-[13px]">{r.customer}</p>

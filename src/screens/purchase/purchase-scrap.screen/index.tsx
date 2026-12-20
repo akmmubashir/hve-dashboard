@@ -31,9 +31,9 @@ export default function P01Purchase(props: Props) {
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
-    <Shell role="ps" active="dashboard" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="ps" active="dashboard" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title={view === 'purchase' ? 'Purchase & store' : 'Scrap control'} sub={view === 'purchase' ? 'Parts blocking active contracts are bought first' : 'Every removed component has a traced outcome'} actions={<Segmented value={view} onChange={setView} options={[{ value: 'purchase', label: 'P01 Purchase' }, { value: 'scrap', label: 'S01 Scrap' }]} />} />
-      <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Store', value: 'Sohar main + Yard B' }, { label: 'Period', value: 'Jan 2027' }]} />
+      <ContextBar items={[{ label: 'Company', value: 'AAFA Heavy Equipment LLC' }, { label: 'Store', value: 'Sohar main + Yard B' }, { label: 'Period', value: 'Jan 2027' }]} />
 
       <StateGate state={state}>
         {view === 'purchase' ? (

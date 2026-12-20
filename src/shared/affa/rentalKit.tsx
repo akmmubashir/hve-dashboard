@@ -13,7 +13,7 @@ export function CountChips<T extends string>({ items, value, onChange }: { items
   )
   return (
     <>
-    <div className="hidden max-w-full gap-1 rounded-[16px] border border-line bg-card p-1 sm:flex sm:overflow-x-auto sm:[scrollbar-width:none]" role="tablist">
+    <div className="hidden max-w-full flex-wrap gap-1 rounded-[16px] border border-line bg-card p-1 sm:flex" role="tablist">
       {items.map(i => {
         const on = i.value === value
         const countTone = on ? 'bg-primary text-white' : i.tone === 'alert' ? 'bg-alert-tint text-alert-ink' : i.tone === 'warn' ? 'bg-workshop-tint text-workshop-ink' : 'bg-border/70 text-muted'

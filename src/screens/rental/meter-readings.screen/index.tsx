@@ -39,7 +39,7 @@ export default function R15MeterReadings(props: Props) {
   const shown = rows.filter(r => (filter === 'due' ? r.group === 'due' || r.group === 'overdue' : r.group === filter || (filter === 'nophoto' && !r.photo && r.group === 'recorded')))
 
   return (
-    <Shell role="re" active="meter" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="meter" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Meter readings" sub={`Equipment-only lines bill from meter readings. ${st.meterPhoto ? 'A reading without a photo cannot be billed.' : 'Photos are optional (Policy settings).'}`} />
       <StateGate state={state} emptyTitle="No meter-billed lines" emptyText="Readings are only needed for equipment-only rentals.">
         <Card pad={false}>

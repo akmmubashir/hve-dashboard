@@ -18,7 +18,7 @@ export default function MechanicHours(props: Props) {
   const phone = () => window.open('field/', '_blank')
 
   return (
-    <Shell role="mech" active="hours" context="AFFA Heavy Equipment · Sohar">
+    <Shell role="mech" active="hours" context="AAFA Heavy Equipment · Sohar">
       <DayBanner
         eyebrow="Senior mechanic · Sohar"
         title="My hours"

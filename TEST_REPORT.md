@@ -1,4 +1,4 @@
-# AFFA ERP: gap check and test report
+# AAFA ERP: gap check and test report
 
 The app is a clickable prototype. Its sample "today" is 20 January 2027.
 
@@ -60,7 +60,7 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 - "Send monthly" on a report saves the choice, but nothing is emailed.
 - Call opens the phone number and saves your note. The app does not place the call.
 - The General Manager's older sample requests, such as scrap and write-off, do not change the records they describe. Requests made in the app do.
-- With "Consolidated" selected, only Profit & loss covers both companies. The other reports show AFFA Heavy Equipment only.
+- With "Consolidated" selected, only Profit & loss covers both companies. The other reports show AAFA Heavy Equipment only.
 
 **Needed before real use:**
 

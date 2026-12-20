@@ -98,7 +98,7 @@ export function VehicleFormModal({ initial, onClose, onSaved }: { initial?: Vehi
     serial: !serial.trim() ? 'Serial or VIN identifies the machine for life.' : dup ? `Already registered as ${dup.id}.` : false,
     year: !(Number(year) >= 1990 && Number(year) <= 2027) && 'Enter a year from 1990 to 2027.',
     value: own === 'Owned' && !(Number(value) > 0) && 'ROI and depreciation need the purchase value.',
-    owner: own === 'Hired-in' && !owner.trim() && 'Name the owner — AFFA can’t scrap or sell this machine.',
+    owner: own === 'Hired-in' && !owner.trim() && 'Name the owner — AAFA can’t scrap or sell this machine.',
     meter: meter.trim() === '' || !(Number(meter) >= 0) ? 'The first reading starts the service clock.' : initial && Number(meter) < initial.meter ? `Can’t go below the last reading, ${initial.meter}.` : false,
     insurance: !insurance.trim() && 'The expiry date drives the alert.',
     cert: crane && (!cert.trim() || cert === '—') && 'Cranes need a load-test certificate before any hire.',
@@ -121,7 +121,7 @@ export function VehicleFormModal({ initial, onClose, onSaved }: { initial?: Vehi
     <Modal open onClose={onClose} title={initial ? `Edit ${initial.id}` : 'Register a vehicle'} sub="Starts the machine’s digital passport: ownership, documents, meter and service plan" width={720}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>{initial ? 'Save changes' : 'Register vehicle'}</Button></>}>
       <div className="space-y-4">
-        <Segmented size="sm" value={own} onChange={setOwn} options={[{ value: 'Owned', label: 'AFFA owned' }, { value: 'Hired-in', label: 'Hired in from supplier' }]} />
+        <Segmented size="sm" value={own} onChange={setOwn} options={[{ value: 'Owned', label: 'AAFA owned' }, { value: 'Hired-in', label: 'Hired in from supplier' }]} />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Class" required><Select value={cls} disabled={!!initial} onChange={e => { setCls(e.target.value); setEvery(String(CLASSES[e.target.value].interval)) }} className={inputCls}>{Object.keys(CLASSES).map(c => <option key={c}>{c}</option>)}</Select></Field>
           <div className="sm:col-span-2"><Field label="Make and model" required error={E('name')}><input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Excavator CAT 323" className={inputCls} /></Field></div>

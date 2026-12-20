@@ -31,12 +31,12 @@ export const FIELD_ROLES: PersonRole[] = ['op', 'mech']
 export const CERTS = ['Excavator', 'Backhoe', 'Mobile crane', 'Road roller', 'Forklift', 'Tar machine']
 export const TRADES = ['Hydraulics', 'Engines', 'Electrical', 'Cranes', 'Undercarriage', 'Welding', 'Tyres']
 const BRANCHES: Record<string, string[]> = {
-  'AFFA Heavy Equipment LLC': ['Sohar', 'Muscat', 'Duqm'],
-  'AFFA Logistics & Cranes LLC': ['Salalah'],
+  'AAFA Heavy Equipment LLC': ['Sohar', 'Muscat', 'Duqm'],
+  'AAFA Logistics & Cranes LLC': ['Salalah'],
 }
 
 const P = (p: Omit<Person, 'limit' | 'title'> & { title?: string }): Person => ({ title: ROLE_NAMES[p.role], limit: roleLimit(p.role), ...p })
-const HE = 'AFFA Heavy Equipment LLC'
+const HE = 'AAFA Heavy Equipment LLC'
 const INITIAL: Person[] = [
   P({ id: 'U-001', key: 'nasser', name: 'Nasser Al Said', role: 'gm', company: 'All companies', branch: '—', email: 'nasser@affa.om', phone: '+968 9900 1001', status: 'active', last: 'Today 08:31', open: 7 }),
   P({ id: 'U-002', key: '', name: 'Said Al Busaidi', role: 'gm', title: 'Director', company: 'All companies', branch: '—', email: 'said@affa.om', phone: '+968 9900 1002', status: 'active', last: 'Yesterday 17:02', open: 1 }),
@@ -110,7 +110,7 @@ export function UserFormModal({ initial, fixedRole, onClose, onSaved }: { initia
       licence: role === 'op' ? licence.trim() : undefined, licenceExpiry: role === 'op' ? expiry.trim() : undefined, certs: role === 'op' ? certs : undefined, employment: role === 'op' ? employment : undefined,
       trades: role === 'mech' ? trades : undefined, grade: role === 'mech' ? grade : undefined,
     } as Person
-    const how = field ? (st.fieldSignIn === 'pin' ? `an SMS to ${base.phone} to set a 4-digit PIN in the AFFA Field App` : `an email invite to ${base.email || 'their email'}`) : `an invite to ${base.email}`
+    const how = field ? (st.fieldSignIn === 'pin' ? `an SMS to ${base.phone} to set a 4-digit PIN in the AAFA Field App` : `an email invite to ${base.email || 'their email'}`) : `an invite to ${base.email}`
     onSaved(base, initial
       ? `${base.name} updated.${roleChanged ? ' Open work stays with them until reassigned.' : ''}`
       : st.secondAdmin ? `${base.name} saved as a draft — a second administrator must confirm before ${how} is sent.` : `${base.name} added as ${base.title}. We sent ${how}.`)
@@ -149,7 +149,7 @@ export function UserFormModal({ initial, fixedRole, onClose, onSaved }: { initia
             <Field label="Certified machines" required error={tried ? errs.certs || undefined : undefined}>
               <div className="flex flex-wrap gap-2">{CERTS.map(c => <Chip key={c} on={certs.includes(c)} onClick={() => toggle(certs, setCerts, c)}>{c}</Chip>)}</div>
             </Field>
-            <div><p className="mb-1.5 text-[12px] font-medium text-muted">Employment</p><Segmented size="sm" value={employment} onChange={setEmployment} options={[{ value: 'staff', label: 'AFFA staff' }, { value: 'agency', label: 'Agency / hired operator' }]} /></div>
+            <div><p className="mb-1.5 text-[12px] font-medium text-muted">Employment</p><Segmented size="sm" value={employment} onChange={setEmployment} options={[{ value: 'staff', label: 'AAFA staff' }, { value: 'agency', label: 'Agency / hired operator' }]} /></div>
           </div>
         )}
         {role === 'mech' && !mechOff && (

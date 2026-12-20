@@ -232,13 +232,13 @@ export const argTypes = {
 }
 
 const COMPANIES = [
-  { name: 'AFFA Heavy Equipment LLC', cr: '1048213', trn: 'OM1100048213', focus: true },
-  { name: 'AFFA Logistics & Cranes LLC', cr: '1192734', trn: 'OM1100192734', focus: false },
+  { name: 'AAFA Heavy Equipment LLC', cr: '1048213', trn: 'OM1100048213', focus: true },
+  { name: 'AAFA Logistics & Cranes LLC', cr: '1192734', trn: 'OM1100192734', focus: false },
 ]
 
 const BRANCHES = [
-  { name: 'Muscat', code: 'HE-MCT', co: 'AFFA Heavy Equipment LLC', manager: 'Saif Al Mamari', rev: 31200, cost: 22400, util: 84, ar: 5100, units: 58, onRent: 44, contracts: 38, jobs: 7, overdueInv: 4, approvals: 2, users: 41, live: '01 Jan 2027', migrating: false },
-  { name: 'Sohar', code: 'HE-SOH', co: 'AFFA Heavy Equipment LLC', manager: 'Salim Al Harthy', rev: 27900, cost: 20950, util: 81, ar: 7400, units: 52, onRent: 38, contracts: 33, jobs: 9, overdueInv: 5, approvals: 3, users: 36, live: '01 Jan 2027', migrating: false, over: true },
-  { name: 'Duqm', code: 'HE-DQM', co: 'AFFA Heavy Equipment LLC', manager: 'Yousuf Al Wahaibi', rev: 17600, cost: 12300, util: 76, ar: 3900, units: 34, onRent: 21, contracts: 19, jobs: 6, overdueInv: 2, approvals: 2, users: 22, live: '01 Jan 2027', migrating: false },
-  { name: 'Salalah', code: 'LC-SLL', co: 'AFFA Logistics & Cranes LLC', manager: 'Ali Al Shanfari', rev: 8700, cost: 6500, util: 68, ar: 1900, units: 18, onRent: 9, contracts: 11, jobs: 2, overdueInv: 1, approvals: 0, users: 14, live: '15 Jan 2027', migrating: true },
+  { name: 'Muscat', code: 'HE-MCT', co: 'AAFA Heavy Equipment LLC', manager: 'Saif Al Mamari', rev: 31200, cost: 22400, util: 84, ar: 5100, units: 58, onRent: 44, contracts: 38, jobs: 7, overdueInv: 4, approvals: 2, users: 41, live: '01 Jan 2027', migrating: false },
+  { name: 'Sohar', code: 'HE-SOH', co: 'AAFA Heavy Equipment LLC', manager: 'Salim Al Harthy', rev: 27900, cost: 20950, util: 81, ar: 7400, units: 52, onRent: 38, contracts: 33, jobs: 9, overdueInv: 5, approvals: 3, users: 36, live: '01 Jan 2027', migrating: false, over: true },
+  { name: 'Duqm', code: 'HE-DQM', co: 'AAFA Heavy Equipment LLC', manager: 'Yousuf Al Wahaibi', rev: 17600, cost: 12300, util: 76, ar: 3900, units: 34, onRent: 21, contracts: 19, jobs: 6, overdueInv: 2, approvals: 2, users: 22, live: '01 Jan 2027', migrating: false },
+  { name: 'Salalah', code: 'LC-SLL', co: 'AAFA Logistics & Cranes LLC', manager: 'Ali Al Shanfari', rev: 8700, cost: 6500, util: 68, ar: 1900, units: 18, onRent: 9, contracts: 11, jobs: 2, overdueInv: 1, approvals: 0, users: 14, live: '15 Jan 2027', migrating: true },
 ]

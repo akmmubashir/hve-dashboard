@@ -110,7 +110,7 @@ export const ROLE_HOME: Record<Role, ScreenKey> = {
   op: 'OP01', mech: 'MC01', aud: 'F12',
 }
 
-/** The URL path each screen lives at inside the AFFA ERP single-page app. */
+/** The URL path each screen lives at inside the AAFA ERP single-page app. */
 export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   G06: '/gm-dashboard', R16: '/new-rental-direct-hire', R19: '/contract-360', R24: '/dual-closure',
   R01: '/rental-dashboard', R04: '/my-work', R02: '/rental-team', R05: '/enquiries-quotes', R08: '/orders-contracts',
@@ -138,15 +138,15 @@ export const ROUTE_SCREENS: Record<string, ScreenKey> = Object.fromEntries(
 
 export const ROLE_LABEL: Record<Role, { en: string; ar: string; person: string; personKey: string; company: string }> = {
   gm: { en: 'GM / Director', ar: 'المدير العام', person: 'Nasser Al Said', personKey: 'nasser', company: 'All companies' },
-  rm: { en: 'Rental Manager', ar: 'مدير التأجير', person: 'Salim Al Harthy', personKey: 'salim', company: 'AFFA Heavy Equipment · Sohar' },
-  re: { en: 'Rental Executive', ar: 'تنفيذي التأجير', person: 'Ahmed Al Balushi', personKey: 'ahmed', company: 'AFFA Heavy Equipment · Sohar' },
-  wm: { en: 'Workshop Manager', ar: 'مدير الورشة', person: 'Rajesh Kumar', personKey: 'rajesh', company: 'AFFA Heavy Equipment · Sohar' },
-  ps: { en: 'Purchase / Store', ar: 'المشتريات والمخزن', person: 'Maryam Al Zadjali', personKey: 'maryam', company: 'AFFA Heavy Equipment · Sohar' },
-  fm: { en: 'Finance Manager', ar: 'المدير المالي', person: 'Fatma Al Lawati', personKey: 'fatma', company: 'AFFA Heavy Equipment LLC' },
+  rm: { en: 'Rental Manager', ar: 'مدير التأجير', person: 'Salim Al Harthy', personKey: 'salim', company: 'AAFA Heavy Equipment · Sohar' },
+  re: { en: 'Rental Executive', ar: 'تنفيذي التأجير', person: 'Ahmed Al Balushi', personKey: 'ahmed', company: 'AAFA Heavy Equipment · Sohar' },
+  wm: { en: 'Workshop Manager', ar: 'مدير الورشة', person: 'Rajesh Kumar', personKey: 'rajesh', company: 'AAFA Heavy Equipment · Sohar' },
+  ps: { en: 'Purchase / Store', ar: 'المشتريات والمخزن', person: 'Maryam Al Zadjali', personKey: 'maryam', company: 'AAFA Heavy Equipment · Sohar' },
+  fm: { en: 'Finance Manager', ar: 'المدير المالي', person: 'Fatma Al Lawati', personKey: 'fatma', company: 'AAFA Heavy Equipment LLC' },
   admin: { en: 'Administrator', ar: 'المسؤول', person: 'Huda Al Kindi', personKey: 'huda', company: 'Group administration' },
-  op: { en: 'Operator', ar: 'المشغل', person: 'Sunil Thomas', personKey: 'sunil', company: 'AFFA Heavy Equipment · Sohar' },
-  mech: { en: 'Mechanic', ar: 'الميكانيكي', person: 'Anil', personKey: 'anil', company: 'AFFA Heavy Equipment · Sohar' },
-  aud: { en: 'Auditor (read-only)', ar: 'المدقق', person: 'Khamis Al Farsi', personKey: 'khamis', company: 'AFFA Heavy Equipment LLC' },
+  op: { en: 'Operator', ar: 'المشغل', person: 'Sunil Thomas', personKey: 'sunil', company: 'AAFA Heavy Equipment · Sohar' },
+  mech: { en: 'Mechanic', ar: 'الميكانيكي', person: 'Anil', personKey: 'anil', company: 'AAFA Heavy Equipment · Sohar' },
+  aud: { en: 'Auditor (read-only)', ar: 'المدقق', person: 'Khamis Al Farsi', personKey: 'khamis', company: 'AAFA Heavy Equipment LLC' },
 }
 
 /** The signed-in person, in the shape approvals.raise() wants. */

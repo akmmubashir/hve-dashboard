@@ -27,7 +27,7 @@ export const NEW_DH_ROW: OrderRow = { id: 'DH-0391', kind: 'Direct', customer: '
 export type Customer = {
   id: string; name: string; cr: string; city: string; contact: string; phone: string; active: number; credit: 'ok' | 'watch' | 'hold'
   limit: number; used: number; overdue: number; since: string; exec: string
-  /** Another rental firm that re-hires AFFA machines to its own end users. */
+  /** Another rental firm that re-hires AAFA machines to its own end users. */
   trade?: boolean
   /** Where the customer works: governorate, wilayat, and the sites machines have gone to. */
   gov?: string; wilayat?: string; sites?: { name: string; gov: string; wilayat: string }[]

@@ -38,7 +38,7 @@ export default function MechanicHome(props: Props) {
 
 
   return (
-    <Shell role="mech" active="home" context="AFFA Heavy Equipment · Sohar">
+    <Shell role="mech" active="home" context="AAFA Heavy Equipment · Sohar">
       <DayBanner
         eyebrow="Senior mechanic · Sohar"
         title="Good morning, Anil"
@@ -124,7 +124,7 @@ export default function MechanicHome(props: Props) {
               </Card>
 
               <Card>
-                <CardHeader title="On your phone" sub="AFFA Field App" />
+                <CardHeader title="On your phone" sub="AAFA Field App" />
                 <div className="grid grid-cols-2 gap-2">
                   {FIELD.map(([code, label, Icon]) => (
                     <button key={`${code}-${label}`} onClick={() => phone(`${code} ${label}`)} className="relative flex flex-col items-start gap-2 rounded-[14px] border border-line bg-page p-3 text-start transition-colors hover:border-primary hover:bg-primary-tint">

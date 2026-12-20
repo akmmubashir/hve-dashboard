@@ -114,7 +114,7 @@ export default function CU01Profile(props: Props) {
         ['Repeat faults', mine.filter(j => j.qcNote).length, 'Failed operator test', undefined, 'primary'], ['Skills', (p.trades ?? []).length, (p.trades ?? []).join(', ') || 'None recorded', undefined, 'fleet'],
       ] : [['Approval limit', roleLimit(p.role), 'From the role', undefined, 'primary'], ['Open items', p.open, 'Waiting on this person', undefined, 'workshop'], ['Last sign-in', p.last, p.branch === '—' ? 'All branches' : p.branch, undefined, 'fleet']],
       tabs: {
-        Overview: <Card><Facts rows={[['Email', p.email || '—'], ['Phone', p.phone || '—'], ['Works in', `${p.company}${p.branch !== '—' ? ` · ${p.branch}` : ''}`], ['Employment', p.employment === 'agency' ? 'Agency' : 'AFFA staff'], ['Salary', money ? 'Kept in the payroll service' : <Masked key="s" label="Salary" />], ['Signs in with', p.role === 'op' || p.role === 'mech' ? (st.fieldSignIn === 'pin' ? 'Phone and PIN' : 'Email and password') : 'Email and password']]} /></Card>,
+        Overview: <Card><Facts rows={[['Email', p.email || '—'], ['Phone', p.phone || '—'], ['Works in', `${p.company}${p.branch !== '—' ? ` · ${p.branch}` : ''}`], ['Employment', p.employment === 'agency' ? 'Agency' : 'AAFA staff'], ['Salary', money ? 'Kept in the payroll service' : <Masked key="s" label="Salary" />], ['Signs in with', p.role === 'op' || p.role === 'mech' ? (st.fieldSignIn === 'pin' ? 'Phone and PIN' : 'Email and password') : 'Email and password']]} /></Card>,
         ...(p.role === 'op' ? { Certificates: <List empty="No certificates recorded." rows={(p.certs ?? op?.skills ?? []).map(c => ({ k: c, t: c, s: `Certified operator · licence ${p.licence ?? op?.licence ?? '—'}` }))} /> } : {}),
         ...(p.role === 'mech' ? { Jobs: <List empty="No jobs assigned." rows={mine.map(j => ({ k: j.id, t: `${j.id} · ${j.asset}`, s: `${j.work} · ${fmtH(j.minutes)}`, b: <Pill tone={STAGE_TONE[j.stage]}>{STAGE_LABEL[j.stage]}</Pill>, go: () => ctx.navigate('W14', { focus: j.id }) }))} /> } : {}),
         Access: <List empty="" rows={[{ k: 'r', t: ROLE_NAMES[p.role], s: 'Role' }, { k: 's', t: p.company === 'All companies' ? 'All companies' : `${p.company} · ${p.branch === '—' ? 'all branches' : p.branch}`, s: 'Records this person can see' }]} />,
@@ -203,12 +203,12 @@ function List({ rows, empty, flat }: { rows: Item[]; empty: string; flat?: boole
 const KIND_ICON: Record<string, React.ReactNode> = { Customer: <UserRound className="h-5 w-5" />, Supplier: <Contact className="h-5 w-5" />, Employee: <UserRound className="h-5 w-5" />, Department: <Users className="h-5 w-5" />, Company: <FileText className="h-5 w-5" /> }
 export const SUP: Record<Supplier['status'], [string, Tone]> = { preferred: ['Preferred', 'green'], approved: ['Approved', 'blue'], new: ['Papers missing', 'amber'], blocked: ['Blocked', 'red'] }
 const COMPANY = [
-  { name: 'AFFA Heavy Equipment LLC', cr: '1048213', vat: 'OM1100048213', rev: 76700, cost: 55650, ar: 16400, units: 144, users: 99, branches: ['Muscat', 'Sohar', 'Duqm'] },
-  { name: 'AFFA Logistics & Cranes LLC', cr: '1192734', vat: 'OM1100192734', rev: 8700, cost: 6500, ar: 1900, units: 18, users: 14, branches: ['Salalah'] },
+  { name: 'AAFA Heavy Equipment LLC', cr: '1048213', vat: 'OM1100048213', rev: 76700, cost: 55650, ar: 16400, units: 144, users: 99, branches: ['Muscat', 'Sohar', 'Duqm'] },
+  { name: 'AAFA Logistics & Cranes LLC', cr: '1192734', vat: 'OM1100192734', rev: 8700, cost: 6500, ar: 1900, units: 18, users: 14, branches: ['Salalah'] },
 ]
 
 export const args = { state: 'ready', record: 'customer:C-1021' }
 export const argTypes = {
   state: { control: 'select', options: ['ready', 'loading', 'error', 'denied'] },
-  record: { control: 'select', options: ['customer:C-1021', 'supplier:S-201', 'employee:U-090', 'department:Workshop', 'company:AFFA Heavy Equipment LLC'] },
+  record: { control: 'select', options: ['customer:C-1021', 'supplier:S-201', 'employee:U-090', 'department:Workshop', 'company:AAFA Heavy Equipment LLC'] },
 }

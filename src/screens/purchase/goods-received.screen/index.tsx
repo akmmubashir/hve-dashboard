@@ -24,7 +24,7 @@ export default function P08GoodsReceived(props: Props) {
   const n = (s: F) => rows.filter(r => r.s === s).length
 
   return (
-    <Shell role="ps" active="grn" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="ps" active="grn" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Goods received' }]} />} title="Goods received" sub="Count what arrived against the PO — shortfalls stay open, never silently closed" />
       <StateGate state={state} emptyTitle="Nothing received yet" emptyText="Goods received notes appear when the store counts a delivery.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

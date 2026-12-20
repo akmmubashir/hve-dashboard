@@ -32,9 +32,9 @@ export default function W01Workshop(props: Props) {
   const perVendor = VENDORS.map(v => ({ v, n: placed.flatMap(c => c.jobs).filter(j => j.ext === v).length })).filter(x => x.n)
 
   return (
-    <Shell role="wm" active="dashboard" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="wm" active="dashboard" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Workshop" sub={ownWorkshop ? 'Rajesh Kumar · what is blocked and why, then who is free' : 'Rajesh Kumar · machines at outside workshops, and what each one waits for'} actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setNewJob(true)}>New job card</Button>} />
-      <ContextBar items={[{ label: 'Company', value: 'AFFA Heavy Equipment LLC' }, { label: 'Branch', value: 'Sohar + on-site' }, { label: 'Period', value: 'Today · 20 Jan 2027' }]} />
+      <ContextBar items={[{ label: 'Company', value: 'AAFA Heavy Equipment LLC' }, { label: 'Branch', value: 'Sohar + on-site' }, { label: 'Period', value: 'Today · 20 Jan 2027' }]} />
 
       <StateGate state={state}>
         <div className="mb-6 grid gap-4 md:grid-cols-2">

@@ -21,7 +21,7 @@ export default function W08History(props: Props) {
   const n = (f: F) => EVENTS.filter(e => m(e, f)).length
 
   return (
-    <Shell role="wm" active="history" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="wm" active="history" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Workshop', onClick: () => ctx.navigate('W01') }, { label: 'Vehicle history' }]} />} title="Vehicle history" sub="Every repair and service across the fleet — open a vehicle for its full 360" />
       <StateGate state={state} emptyTitle="No service history" emptyText="Closed job cards appear here with their costs.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

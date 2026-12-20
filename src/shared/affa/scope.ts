@@ -1,8 +1,8 @@
 // Company / branch context. Books are per legal entity; branches sit under a company.
 // The scope a user works in never changes their approval limits — those belong to the user.
 
-export const HE = 'AFFA Heavy Equipment LLC'
-export const LC = 'AFFA Logistics & Cranes LLC'
+export const HE = 'AAFA Heavy Equipment LLC'
+export const LC = 'AAFA Logistics & Cranes LLC'
 
 export const COMPANY_TREE: { company: string; short: string; branches: string[] }[] = [
   { company: HE, short: 'Heavy Equipment', branches: ['Muscat', 'Sohar', 'Duqm'] },

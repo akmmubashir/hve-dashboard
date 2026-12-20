@@ -15,6 +15,8 @@ const DEFAULT_NEED: FormalNeed = {
   lines: [{ cls: 'Backhoe loader', qty: 1 }, { cls: 'Road roller', qty: 1 }], contact: 'Eng. Nabil Haddad', email: 'nabil.haddad@batinahcoastal.om',
 }
 export const formalNeedStore = createStore<FormalNeed>(DEFAULT_NEED, 'formalNeed')
+// An earlier version had a separate customer-operator type. It is the same as equipment only.
+if ((formalNeedStore.get().op as string) === 'customer') formalNeedStore.set(x => ({ ...x, op: 'equipment' }))
 export const useFormalNeed = () => useStore(formalNeedStore)
 
 /** Standard monthly rate card (OMR) and overtime per hour, by machine type. */
@@ -51,12 +53,21 @@ export type QuoteLine = { id: string; from: string; to: string; months: number; 
 /** Quote lines built from the need: one per machine. Kept in place so every screen that imports it sees the change. */
 export const LINES: QuoteLine[] = []
 export let TRANSPORT = 0
-const OPLABEL: Record<string, string> = { affa: 'with AFFA operator', hired: 'with hired operator', customer: 'customer operator', equipment: 'equipment only' }
+const OPLABEL: Record<string, string> = { affa: 'with AAFA operator', hired: 'with hired operator', equipment: 'equipment only' }
+
+/** Which formal rental we are on: 0 is Q-0181 / CT-2027-0151, each new one adds 1. */
+export const formalSeq = createStore<{ n: number; max?: number }>({ n: 0, max: 0 }, 'formalSeq')
+export type FormalDone = { quote: string; contract: string; enquiry: string; customer: string; site: string; need: string; from: string; to: string; value: number; stage: 'contract' | 'allocated' | 'lost'; exec: string; enquiryRef?: string }
+/** Every formal rental that has finished (contract made or lost), kept in localStorage. */
+export const formalArchive = createStore<FormalDone[]>([], 'formalArchive')
+export const BLANK_NEED: FormalNeed = { custId: '', site: '', from: '2027-02-01', to: '2027-04-30', op: 'affa', lines: [{ cls: 'Backhoe loader', qty: 1 }], contact: '', email: '' }
+const pad = (n: number) => String(n).padStart(4, '0')
 
 function sync() {
-  const n = formalNeedStore.get(), c = customerStore.get().find(x => x.id === n.custId)
+  const n = formalNeedStore.get(), c = customerStore.get().find(x => x.id === n.custId), q = formalSeq.get().n
   Object.assign(FORMAL, {
-    customerId: n.custId, customer: c?.name ?? FORMAL.customer, site: n.site, contact: n.contact, email: n.email,
+    enquiry: `ENQ-${pad(418 + q)}`, quote: `Q-${pad(181 + q)}`, contract: `CT-2027-${pad(151 + q)}`,
+    customerId: n.custId, customer: c?.name ?? '', site: n.site, contact: n.contact, email: n.email,
     from: longDate(n.lines.map(l => (n.perLine ? l.from ?? n.from : n.from)).reduce((a, b) => (a < b ? a : b), n.from)), to: longDate(n.lines.map(l => (n.perLine ? l.to ?? n.to : n.to)).reduce((a, b) => (a > b ? a : b), n.to)), months: monthsBetween(n.lines.map(l => (n.perLine ? l.from ?? n.from : n.from)).reduce((a, b) => (a < b ? a : b), n.from), n.lines.map(l => (n.perLine ? l.to ?? n.to : n.to)).reduce((a, b) => (a > b ? a : b), n.to)),
     creditLimit: !c || n.custId === 'C-1064' ? 20000 : c.limit, creditUsed: !c || n.custId === 'C-1064' ? 1450 : Math.max(0, c.overdue),
   })
@@ -69,7 +80,7 @@ function sync() {
   }
   TRANSPORT = LINES.length * 2 * 60
 }
-formalNeedStore.subscribe(sync); customerStore.subscribe(sync); sync()
+formalNeedStore.subscribe(sync); customerStore.subscribe(sync); formalSeq.subscribe(sync); sync()
 
 /** The class a quote line belongs to, for allocation and availability. */
 export const lineClass = (l: QuoteLine) => Object.keys(RATE_CARD).find(k => RATE_CARD[k].label === l.cls) ?? l.cls
@@ -140,3 +151,45 @@ export function LineRow({ l }: { l: QuoteLine }) {
 export const formalAllocStore = createStore<{ unit: Record<string, string>; op: Record<string, string>; opName: Record<string, string> }>({ unit: {}, op: {}, opName: {} }, 'formalAlloc')
 export const DEFAULT_ALLOC = { L1: { unit: 'JCB-036', op: 'jmathew', opName: 'Joseph Mathew' }, L2: { unit: 'RR-007', op: 'ravi', opName: 'Ravi Shankar' } } as Record<string, { unit: string; op: string; opName: string }>
 export const needText = () => formalNeedStore.get().lines.map(l => `${l.qty} × ${l.cls}`).join(' + ')
+
+/** A quote that is still being worked on, set aside so a new enquiry can start. Opening it again swaps it back in. */
+export type Parked = { n: number; quote: string; enquiry: string; need: FormalNeed; stage: FormalStage; discount: number; alloc: { unit: Record<string, string>; op: Record<string, string>; opName: Record<string, string> } }
+export const formalParked = createStore<Parked[]>([], 'formalParked')
+const inFlight = (stage: FormalStage) => !['none', 'lost'].includes(stage) && !formalAtLeast(stage, 'contract')
+function setAside(stage: FormalStage, discount: number) {
+  const q = formalSeq.get().n
+  formalParked.set(x => [...x.filter(p => p.n !== q), { n: q, quote: FORMAL.quote, enquiry: FORMAL.enquiry, need: formalNeedStore.get(), stage, discount, alloc: formalAllocStore.get() }])
+}
+const fileAway = (stage: FormalStage, discount: number, exec: string) => {
+  const t = quoteTotals(discount)
+  formalArchive.set(x => [...x, { quote: FORMAL.quote, contract: FORMAL.contract, enquiry: FORMAL.enquiry, customer: FORMAL.customer, site: FORMAL.site, need: needText(), from: FORMAL.from, to: FORMAL.to, value: t.sub, stage: stage === 'lost' ? 'lost' : stage === 'allocated' ? 'allocated' : 'contract', exec: FORMAL.exec || exec }])
+}
+
+/**
+ * Start the next formal rental. A finished or lost one is filed in the archive; one still being worked on is set aside
+ * (and can be reopened from Enquiries). A blank draft with no customer is simply replaced. Numbers always move on.
+ */
+export function beginFormal(stage: FormalStage, discount: number, exec: string, prefill?: Partial<FormalNeed>): 'ok' {
+  const done = stage === 'lost' || formalAtLeast(stage, 'contract')
+  if (done) fileAway(stage, discount, exec)
+  else if (inFlight(stage) && (stage !== 'draft' || formalNeedStore.get().custId)) setAside(stage, discount)
+  if (done || inFlight(stage)) {
+    formalAllocStore.set({ unit: {}, op: {}, opName: {} })
+    formalSeq.set(s => { const nx = Math.max(s.max ?? 0, s.n) + 1; return { n: nx, max: nx } })
+  }
+  formalNeedStore.set({ ...BLANK_NEED, ...prefill })
+  return 'ok'
+}
+
+/** Bring a set-aside quote back as the current one. Returns the stage and discount to put back in the flags. */
+export function reopenFormal(quote: string, stage: FormalStage, discount: number, exec: string): { stage: FormalStage; discount: number } | null {
+  const p = formalParked.get().find(x => x.quote === quote)
+  if (!p) return null
+  if (stage === 'lost' || formalAtLeast(stage, 'contract')) fileAway(stage, discount, exec)
+  else if (inFlight(stage) && (stage !== 'draft' || formalNeedStore.get().custId)) setAside(stage, discount)
+  formalParked.set(x => x.filter(y => y.n !== p.n))
+  formalAllocStore.set(p.alloc)
+  formalNeedStore.set(p.need)
+  formalSeq.set(s => ({ ...s, n: p.n }))
+  return { stage: p.stage, discount: p.discount }
+}

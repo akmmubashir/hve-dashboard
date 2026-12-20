@@ -23,6 +23,7 @@ export type BillingPlan = {
   schedule: [string, string, number][]
   creditLimit: number; creditUsed: number
   by: string
+  site?: string
   /** Direct hire: the customer pays before dispatch, or after the machine is back. */
   terms?: 'upfront' | 'return'
   /** What the main invoice waits for: the return, or approved timesheets. */

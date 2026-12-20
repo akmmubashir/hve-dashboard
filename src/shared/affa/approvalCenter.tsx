@@ -264,7 +264,7 @@ export function timesheetItem(t: Ts): Item {
   }
 }
 
-const HE = 'AFFA Heavy Equipment LLC'
+const HE = 'AAFA Heavy Equipment LLC'
 
 export const ITEMS: Item[] = [
   { id: 'INV-2027-0298', ref: 'INV-2027-0298', type: 'Invoice discount', title: 'Discount −OMR 300.000 on Duqm Marine Works invoice', who: 'fatma', requester: 'Fatma Al Lawati', reqRole: 'Finance Manager', reqLimit: 'OMR 250.000', company: HE, branch: 'Duqm', age: 'Today 09:14', amount: 300, amountLabel: 'OMR 300.000',

@@ -33,7 +33,7 @@ export default function R02RentalTeam(props: Props) {
       ctx.toast(`${m.name} updated.`)
     } else {
       teamStore.set(l => [...l, m])
-      peopleStore.set(l => [{ id: nextNo('U', 16, 3), key: '', name: m.name, role: 're', title: ROLE_NAMES.re, company: 'AFFA Heavy Equipment LLC', branch: 'Sohar', email: '', phone: m.phone, status: 'invited', last: '—', open: 0, limit: roleLimit('re') }, ...l])
+      peopleStore.set(l => [{ id: nextNo('U', 16, 3), key: '', name: m.name, role: 're', title: ROLE_NAMES.re, company: 'AAFA Heavy Equipment LLC', branch: 'Sohar', email: '', phone: m.phone, status: 'invited', last: '—', open: 0, limit: roleLimit('re') }, ...l])
       logAudit({ who: who.byKey, name: who.by, kind: 'change', action: 'Added executive', rec: m.name, diff: m.area })
       ctx.toast(`${m.name} added to the team. An invitation to sign in goes out from Users & roles.`)
     }
@@ -50,7 +50,7 @@ export default function R02RentalTeam(props: Props) {
   }
 
   return (
-    <Shell role="rm" active="team" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="rm" active="team" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Team" sub="Rental executives in Sohar · January 2027 to date. Every number opens the list behind it."
         actions={mayC ? <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setForm({})}>Add executive</Button> : undefined} />
       <StateGate state={state} emptyTitle="No one on your team yet" emptyText="Ask an administrator to assign rental executives to Sohar.">

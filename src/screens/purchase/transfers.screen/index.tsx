@@ -34,7 +34,7 @@ export default function ST05Transfers(props: Props) {
   const n = (s: F) => rows.filter(r => r.s === s).length
 
   return (
-    <Shell role="ps" active="transfers" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="ps" active="transfers" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Transfers' }]} />} title="Transfers" sub="Move stock between branches and site stores before buying new" actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setModal({ k: 'new' })}>New transfer</Button>} />
       <StateGate state={state} emptyTitle="No transfers" emptyText="Transfers between Sohar, Muscat, Duqm and Yard B appear here.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

@@ -12,6 +12,7 @@ import { useAffa, asker } from '../../../shared/affa/context'
 import { raise, useApprovals, APPROVER_NAME } from '../../../shared/affa/approvals'
 import { useStore } from '../../../shared/affa/store'
 import { omr, IMG } from '../../../shared/affa/data'
+import { useHires } from '../../../shared/affa/hires'
 import { dhExtStore } from '../../../shared/affa/rentalStores'
 import { useSettings } from '../../../shared/affa/settings'
 import { logAudit } from '../../../shared/affa/auditLog'
@@ -25,6 +26,7 @@ export default function R19Contract360(props: Props) {
   const ctx = useAffa()
   const [tab, setTab] = useState(ctx.tab ?? tabArg)
   const dh = ctx.flags.directHireConfirmed
+  const hires = useHires()
   const [change, setChange] = useState<'replace' | 'extend' | 'cancel' | 'early' | null>(null)
   const reqs = useApprovals()
   // Each change shows the state of its own approval request.
@@ -41,10 +43,10 @@ export default function R19Contract360(props: Props) {
     ctx.toast(`${msg} Request ${r.id} is with ${APPROVER_NAME[r.approver]}.`)
   }
 
-  if (dh && ctx.focus === 'DH-0391') return <DirectHireRecord />
+  if (dh && ctx.focus && (ctx.focus === 'DH-0391' || hires.some(h => h.ref === ctx.focus))) return <DirectHireRecord ref0={ctx.focus} />
 
   return (
-    <Shell role="rm" active="contracts" context="AFFA Heavy Equipment LLC · Duqm">
+    <Shell role="rm" active="contracts" context="AAFA Heavy Equipment LLC · Duqm">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Contracts', onClick: () => ctx.navigate('R08', { focus: 'formal' }) }, { label: 'CT-2027-0142' }]} />}
         title={<span className="flex flex-wrap items-center gap-3">CT-2027-0142 · Duqm Marine Works <Status s="onrent" label="Active · On rent" /><Pill tone="violet">Formal · Monthly</Pill></span>}
@@ -82,7 +84,7 @@ export default function R19Contract360(props: Props) {
           {(tab === 'Overview' || tab === 'Lines & allocation') && (
             <div className="grid gap-6 xl:grid-cols-2">
               <LineCard
-                img={IMG.excavator} id="EX-024" title="Excavator CAT 320 · Owned" kind="With AFFA operator"
+                img={IMG.excavator} id="EX-024" title="Excavator CAT 320 · Owned" kind="With AAFA operator"
                 rows={[['Operator', <span key="o" className="flex items-center gap-2"><Avatar who="rashdi" size={22} />Mohammed Al Rashdi</span>], ['Rate', 'OMR 3,200.000 / month · min 208 h'], ['Approved this month', '146 h · 26 h breakdown deducted'], ['Unbilled approved', '0 h']]}
                 status={<><Status s="onrent" /><Pill tone="amber" icon={<Wrench className="h-3 w-3" />}>Under repair · JOB-0092</Pill></>}
                 foot={<Button size="sm" onClick={() => ctx.navigate('V01')}>Vehicle 360 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" /></Button>}
@@ -208,20 +210,22 @@ export default function R19Contract360(props: Props) {
 /** 21 Jan is day 1; `days` is the whole hire. */
 const dhEnd = (days: number) => new Date(2027, 0, 20 + days).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 
-function DirectHireRecord() {
+function DirectHireRecord({ ref0 }: { ref0: string }) {
   const ctx = useAffa()
+  const h = useHires().find(x => x.ref === ref0)
+  const who = h?.customer ?? 'Al Batinah Contracting LLC', site = h?.site ?? 'Sohar Port Expansion', asset = h?.asset ?? 'EX-019'
   const st = useSettings()
-  const extra = useStore(dhExtStore).days, days = 3 + extra
-  const pay = usePayState('DH-0391')
+  const extra = useStore(dhExtStore).days, days = (h?.days ?? 3) + extra
+  const pay = usePayState(ref0)
   const waiting = useApprovals().find(r => r.link?.startsWith('dhext:') && r.status === 'waiting')
   const [extend, setExtend] = useState(false)
   const value = Math.round((days * 120 + 165) * (st.vat ? 100 + st.vatRate : 100) * 10) / 1000
   return (
-    <Shell role="rm" active="contracts" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="rm" active="contracts" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
-        crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R08', { focus: 'direct' }) }, { label: 'DH-0391' }]} />}
-        title={<span className="flex flex-wrap items-center gap-3">DH-0391 · Al Batinah Contracting LLC <Status s="reserved" label="Confirmed · Reserved" /><Pill tone="blue">Direct · Daily</Pill></span>}
-        sub={`Sohar Port Expansion · 21 Jan 07:00 – ${dhEnd(days)} 17:00 · 1 line · created by Ahmed Al Balushi, 20 Jan 2027`}
+        crumbs={<Breadcrumbs items={[{ label: 'Orders', onClick: () => ctx.navigate('R08', { focus: 'direct' }) }, { label: ref0 }]} />}
+        title={<span className="flex flex-wrap items-center gap-3">{ref0} · {who} <Status s="reserved" label="Confirmed · Reserved" /><Pill tone="blue">Direct · Daily</Pill></span>}
+        sub={`${site} · 21 Jan 07:00 – ${dhEnd(days)} 17:00 · 1 line · created by Ahmed Al Balushi, 20 Jan 2027`}
         actions={<>
           <Button icon={<CalendarPlus className="h-4 w-4" />} disabled={!!waiting} onClick={() => setExtend(true)}>{waiting ? `Extension with ${APPROVER_NAME[waiting.approver]}` : 'Extend'}</Button>
           <Button variant="primary" icon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />} onClick={() => ctx.navigate('R14', { focus: 'today' })}>Dispatch</Button>
@@ -237,10 +241,10 @@ function DirectHireRecord() {
         <KpiCard tint="primary" icon={<Wallet className="h-5 w-5" />} label="Estimated value" value={omr(value)} basis={`${days} days × OMR 120.000 + transport + mobilization${st.vat ? ' + VAT' : ''}`} />
         <KpiCard tint="workshop" icon={<Clock3 className="h-5 w-5" />} label="Timesheets" value="0" basis="First sheet due 21 Jan" />
       </div>
-      <div className="mt-4"><PayStrip contract="DH-0391" customer="Al Batinah Contracting LLC" /></div>
+      <div className="mt-4"><PayStrip contract={ref0} customer={who} /></div>
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
         <LineCard
-          img={IMG.excavator} id="EX-019" title="Excavator CAT 320 · Owned · transfer from Muscat" kind="With AFFA operator"
+          img={IMG.excavator} id={asset} title="Excavator CAT 320 · Owned · transfer from Muscat" kind="With AAFA operator"
           rows={[['Operator', <span key="o" className="flex items-center gap-2"><Avatar who="khalid" size={22} />Khalid Al Hinai</span>], ['Rate', 'OMR 120.000 / day · day of return billed'], ['Transport', 'Lowbed both ways · OMR 120.000'], ['Deposit', ctx.flags.depositMandatory ? 'OMR 500.000 · mandatory (policy v7)' : 'Not taken (optional)']]}
           status={<Status s="reserved" />}
           foot={<Button size="sm" onClick={() => ctx.navigate('V01')}>Vehicle 360 <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" /></Button>}
@@ -254,12 +258,12 @@ function DirectHireRecord() {
           </ul>
         </Card>
       </div>
-      {extend && <ExtendDh days={days} onClose={() => setExtend(false)} />}
+      {extend && <ExtendDh days={days} base={h?.days ?? 3} onClose={() => setExtend(false)} />}
     </Shell>
   )
 }
 
-function ExtendDh({ days, onClose }: { days: number; onClose: () => void }) {
+function ExtendDh({ days, base, onClose }: { days: number; base: number; onClose: () => void }) {
   const ctx = useAffa()
   const st = useSettings()
   const [more, setMore] = useState('1'), [tried, setTried] = useState(false)
@@ -269,9 +273,9 @@ function ExtendDh({ days, onClose }: { days: number; onClose: () => void }) {
     if (bad) return
     onClose()
     if (!over) {
-      dhExtStore.set({ days: total - 3 })
+      dhExtStore.set({ days: total - base })
       const me = asker(ctx.role)
-      logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Extended direct hire', rec: 'DH-0391', diff: `${dhEnd(days)} → ${dhEnd(total)}` })
+      logAudit({ who: me.byKey, name: me.by, kind: 'change', action: 'Extended direct hire', rec: ref0, diff: `${dhEnd(days)} → ${dhEnd(total)}` })
       ctx.toast(`DH-0391 now ends ${dhEnd(total)}. EX-019 stays reserved at the standard rate.`)
       return
     }

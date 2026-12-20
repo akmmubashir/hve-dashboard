@@ -30,7 +30,7 @@ export default function P04Quotations(props: Props) {
   const chosen = pick[d.id]
 
   return (
-    <Shell role="ps" active="quotations" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="ps" active="quotations" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Quotations' }]} />} title="Quotations" sub="Compare quality, origin, lead time and supplier history — not price alone" />
       <StateGate state={state} emptyTitle="No requests for quotation" emptyText="Approved requisitions appear here once quotes are requested.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

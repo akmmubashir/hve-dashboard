@@ -31,7 +31,7 @@ export default function ST01Stock(props: Props) {
   const d = PARTS.find(p => p.no === sel) ?? PARTS[0]
 
   return (
-    <Shell role={wm ? 'wm' : 'ps'} active={wm ? 'parts' : 'stock'} context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={wm ? 'wm' : 'ps'} active={wm ? 'parts' : 'stock'} context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: wm ? 'Workshop' : 'Purchase & store', onClick: () => ctx.navigate(wm ? 'W01' : 'P01') }, { label: wm ? 'Spare parts' : 'Stock' }]} />} title={wm ? 'Spare parts' : 'Stock'} sub={`Alert at ${THRESHOLD} remaining unless a part has its own level · reserved parts are held for a job card`}
         actions={!wm && <><Button onClick={() => ctx.navigate('ST06')}>Stock count</Button><Button variant="primary" onClick={() => setForm({})}>New part</Button></>} />
       <StateGate state={state} emptyTitle="No stock items" emptyText="Parts appear once received through a GRN.">

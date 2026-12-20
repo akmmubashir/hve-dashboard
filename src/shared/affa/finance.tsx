@@ -12,8 +12,8 @@ import { Select } from '../../components/ui/select'
 /* ---------- Companies: finance books are per company ---------- */
 
 export const COMPANIES = [
-  'AFFA Heavy Equipment LLC',
-  'AFFA Logistics & Cranes LLC',
+  'AAFA Heavy Equipment LLC',
+  'AAFA Logistics & Cranes LLC',
 ]
 export const CONSOLIDATED = 'All companies (consolidated)'
 

@@ -43,7 +43,7 @@ export default function CalendarScreen() {
   const go = (x: { to?: Ev['to']; opts?: Ev['opts'] }) => { if (x.to) ctx.navigate(x.to, x.opts) }
 
   return (
-    <Shell role={role} active="mycal" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={role} active="mycal" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Calendar" sub={`What is happening and what you need to do · today is ${longDay(TODAY)}`}
         actions={<Button icon={<CalendarDays className="h-4 w-4" />} onClick={() => { setYm({ y: 2027, m: 0 }); setSel(TODAY) }}>Today</Button>} />
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_380px] [&>*]:min-w-0">

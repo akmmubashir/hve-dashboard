@@ -46,7 +46,7 @@ export default function W14JobCard(props: Props) {
   }
 
   return (
-    <Shell role="wm" active="board" context="AFFA Heavy Equipment LLC · Duqm (on-site)">
+    <Shell role="wm" active="board" context="AAFA Heavy Equipment LLC · Duqm (on-site)">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Job board', onClick: () => ctx.navigate('W01') }, { label: 'JOB-0092' }]} />}
         title={<span className="flex flex-wrap items-center gap-3">JOB-0092 · EX-024 hydraulic pump & seals

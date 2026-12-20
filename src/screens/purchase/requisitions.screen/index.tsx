@@ -38,7 +38,7 @@ export default function P02Requisitions(props: Props) {
   const d = rows.find(r => r.id === sel) ?? rows[0]
 
   return (
-    <Shell role="ps" active="requisitions" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="ps" active="requisitions" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Requisitions' }]} />}
         title="Requisitions"

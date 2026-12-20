@@ -47,7 +47,7 @@ export default function P10PartRequests(props: Props) {
   const n = (f: F) => reqs.filter(r => (f === 'todo' ? mine(r.stage) : f === 'moving' ? r.stage === 'dispatched' || r.stage === 'collected' : r.stage === 'issued')).length
 
   return (
-    <Shell role={ctx.role === 'wm' ? 'wm' : 'ps'} active="partreq" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role={ctx.role === 'wm' ? 'wm' : 'ps'} active="partreq" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Part requests' }]} />} title="Part requests" sub="In stock: dispatch it and an operator brings it to the mechanic. Not in stock: approve the purchase, order it, receive it, then dispatch it." />
       <StateGate state={state} emptyTitle="No part requests" emptyText="Parts mechanics ask for appear here.">
         <div className="mb-4"><Segmented size="sm" value={filter} onChange={setFilter} options={[{ value: 'todo', label: `Needs the store ${n('todo')}` }, { value: 'moving', label: `With an operator ${n('moving')}` }, { value: 'done', label: `Received ${n('done')}` }, { value: 'all', label: 'All' }]} /></div>

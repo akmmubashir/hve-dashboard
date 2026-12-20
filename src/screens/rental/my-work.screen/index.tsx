@@ -29,7 +29,7 @@ export default function R04MyWork(props: Props) {
   const toggle = (id: string) => setDone(d => (d.includes(id) ? d.filter(x => x !== id) : [...d, id]))
 
   return (
-    <Shell role="re" active="mywork" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="mywork" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader
         title="Good morning, Ahmed"
         sub={<>Wednesday 20 Jan 2027 · <b className="text-ink">{open.length} things today</b>{overdue > 0 && <>, <span className="font-semibold text-alert">{overdue} overdue</span></>}</>}

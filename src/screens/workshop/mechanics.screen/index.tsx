@@ -30,7 +30,7 @@ export default function W05Mechanics(props: Props) {
   const jobsOf = (x: Mech) => board.filter(j => (!!x.who && j.who === x.who) || j.who === x.name || j.ext === x.name)
 
   return (
-    <Shell role="wm" active="mechanics" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="wm" active="mechanics" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Workshop', onClick: () => ctx.navigate('W01') }, { label: 'Mechanics' }]} />} title="Mechanics" sub="Who is free, who is overloaded, and what each person is working on — today, 20 Jan 2027" actions={st.ownWorkshop && <Button variant="primary" icon={<Plus className="h-4 w-4" />} disabled={!mayAdd} onClick={() => setAdding(true)}>{mayAdd ? 'Add mechanic' : 'Add mechanic (Admin only)'}</Button>} />
       {!st.ownWorkshop && <p className="mb-6 rounded-[14px] bg-workshop-tint px-4 py-3 text-[14px] text-workshop-ink">Policy settings → Workshop is <b>Outside repair only</b>: this company has no mechanics. Outside workshops are recorded on each job card.</p>}
       <StateGate state={st.ownWorkshop ? state : 'empty'} emptyTitle="No mechanics in this branch" emptyText="Add mechanics in Users & roles to assign job cards.">

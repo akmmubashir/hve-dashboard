@@ -14,7 +14,7 @@ export function FilterNote({ label, count, onClear }: { label: string; count: nu
   )
 }
 
-/** Table header row in the AFFA style. `end` lists the column indexes that are right-aligned (numbers). */
+/** Table header row in the AAFA style. `end` lists the column indexes that are right-aligned (numbers). */
 export function THead({ cols, end = [] }: { cols: string[]; end?: number[] }) {
   return (
     <thead>

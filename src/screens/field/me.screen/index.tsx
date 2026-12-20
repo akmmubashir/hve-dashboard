@@ -50,7 +50,7 @@ export default function MMe() {
       </MCard>
 
       <BigButton tone="white" className="mt-5 !text-alert" icon={<LogOut className="h-5 w-5" />} onClick={m.signOut}>{t('Sign out', 'تسجيل الخروج')}</BigButton>
-      <p className="mt-4 text-center text-[12px] text-muted">AFFA Field App · prototype</p>
+      <p className="mt-4 text-center text-[12px] text-muted">AAFA Field App · prototype</p>
     </MobileShell>
   )
 }

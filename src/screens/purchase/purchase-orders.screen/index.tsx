@@ -29,7 +29,7 @@ export default function P06PurchaseOrders(props: Props) {
   const d = POS.find(p => p.id === sel) ?? POS[0]
 
   return (
-    <Shell role="ps" active="po" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="ps" active="po" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: 'Purchase & store', onClick: () => ctx.navigate('P01') }, { label: 'Purchase orders' }]} />} title="Purchase orders" sub="Ordered vs received, line by line — partial deliveries stay open until every line lands" />
       <StateGate state={state} emptyTitle="No purchase orders" emptyText="Awarded quotations become purchase orders here.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

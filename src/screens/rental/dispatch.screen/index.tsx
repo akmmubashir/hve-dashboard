@@ -8,6 +8,8 @@ import { useAffa } from '../../../shared/affa/context'
 import { useSaved } from '../../../shared/affa/store'
 import { ASSETS, IMG, type AssetId } from '../../../shared/affa/data'
 import { usePayState } from '../../../shared/affa/payments'
+import { useHires } from '../../../shared/affa/hires'
+import { usePayments } from '../../../shared/affa/payments'
 import { useBillingPlans, advanceDue } from '../../../shared/affa/billingPlan'
 import { FORMAL, LINES, DEFAULT_ALLOC, formalAllocStore } from '../../../shared/affa/formalKit'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
@@ -26,14 +28,18 @@ export default function R14Dispatch(props: Props) {
   const depState = usePayState(FORMAL.contract)
   const formalJobs: Job[] = ctx.flags.formalStage === 'allocated' ? formalDispatch(ctx.flags.depositMandatory && !depState.depositIn) : []
   // Flow 1: the direct hire confirmed in R16 waits here for its truck.
-  const dhPlan = useBillingPlans().find(p => p.ref === 'DH-0391'), dhPay = usePayState('DH-0391')
-  const dhWait = !!dhPlan && dhPlan.terms === 'upfront' && (dhPlan.status === 'new' || dhPay.received < advanceDue(dhPlan))
-  const dhJobs: Job[] = ctx.flags.directHireConfirmed ? [dhWait ? { ...DH_JOB, stage: 'blocked', block: 'DH-0391 is paid up front. Dispatch waits for the payment. Finance records it on the contract.', checks: [['Pre-dispatch check passed', true], ['Direct hire confirmed', true], ['Up-front payment not received', false]] } : DH_JOB] : []
+  const plans = useBillingPlans(), hires = useHires(), payments = usePayments()
+  const hireList = hires.length ? hires.map(h => ({ ref: h.ref, asset: h.asset, customer: h.customer, site: h.site })) : ctx.flags.directHireConfirmed ? [{ ref: 'DH-0391', asset: DH_JOB.asset as string, customer: DH_JOB.customer, site: DH_JOB.site }] : []
+  const dhJobs: Job[] = hireList.map(h => {
+    const plan = plans.find(p => p.ref === h.ref), got = payments.filter(p => p.ref === h.ref).reduce((a, p) => a + p.amt, 0)
+    const job: Job = { ...DH_JOB, id: 'dh' + h.ref.slice(3), asset: h.asset, order: h.ref, customer: h.customer, site: h.site }
+    return plan && plan.terms === 'upfront' && (plan.status === 'new' || got < advanceDue(plan)) ? { ...job, stage: 'blocked', block: `${h.ref} is paid up front. Dispatch waits for the payment. Finance records it on the contract.`, checks: [['Pre-dispatch check passed', true], ['Direct hire confirmed', true], ['Up-front payment not received', false]] } : job
+  })
   const rows = [...dhJobs, ...formalJobs, ...JOBS].map(j => (done.includes(j.id) ? { ...j, stage: 'transit' as const } : j))
   const shown = rows.filter(j => (filter === 'today' ? j.stage !== 'delivered' : j.stage === filter))
 
   return (
-    <Shell role="re" active="dispatch" context="AFFA Heavy Equipment LLC · Sohar">
+    <Shell role="re" active="dispatch" context="AAFA Heavy Equipment LLC · Sohar">
       <PageHeader title="Dispatch" sub="Machines leaving the yard today. Nothing goes out without a passed pre-dispatch check and a confirmed order." />
       <StateGate state={state} emptyTitle="Nothing to dispatch today" emptyText="Confirmed orders starting tomorrow will show here from 16:00.">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

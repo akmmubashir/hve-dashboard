@@ -43,7 +43,7 @@ export default function G06GMDashboard(props: Props) {
     <Shell role="gm" active="overview" context="All companies (consolidated)">
       <PageHeader
         title={ctx.lang === 'ar' ? 'صباح الخير يا ناصر — هذا أداء المجموعة هذا الشهر' : 'Good morning, Nasser — here’s how the group is doing this month.'}
-        sub="Wednesday, 20 Jan 2027 · Consolidated across AFFA Heavy Equipment LLC and AFFA Logistics & Cranes LLC"
+        sub="Wednesday, 20 Jan 2027 · Consolidated across AAFA Heavy Equipment LLC and AAFA Logistics & Cranes LLC"
       />
       <ContextBar items={[{ label: 'Scope', value: 'All companies (consolidated)' }, { label: 'Period', value: 'Jan 2027 (MTD)' }, { label: 'Compare', value: 'Dec 2026' }, { label: 'Basis', value: 'Recognized' }]} />
 
@@ -237,7 +237,7 @@ export default function G06GMDashboard(props: Props) {
         open={confirm}
         onClose={() => setConfirm(false)}
         title="Approve INV-2027-0298 amendment?"
-        sub="Scope: 1 draft invoice · AFFA Heavy Equipment LLC"
+        sub="Scope: 1 draft invoice · AAFA Heavy Equipment LLC"
         footer={<>
           <Button onClick={() => setConfirm(false)} icon={<X className="h-4 w-4" />}>Cancel</Button>
           <Button variant="primary" icon={<ShieldCheck className="h-4 w-4" />} onClick={() => { ctx.setFlag('amendmentApproved', true); setConfirm(false); ctx.toast('Approved. INV-2027-0298 revised to OMR 2,200.000 and released to Fatma for posting.') }}>Approve amendment</Button>
@@ -275,10 +275,10 @@ const FLEET = [
 ]
 
 const BRANCHES = [
-  { name: 'Muscat', co: 'AFFA Heavy Equipment LLC', rev: 31200, cost: 22400, util: 84, ar: 5100 },
-  { name: 'Sohar', co: 'AFFA Heavy Equipment LLC', rev: 27900, cost: 20950, util: 81, ar: 7400, over: true },
-  { name: 'Duqm', co: 'AFFA Heavy Equipment LLC', rev: 17600, cost: 12300, util: 76, ar: 3900 },
-  { name: 'Salalah', co: 'AFFA Logistics & Cranes LLC', rev: 8700, cost: 6500, util: 68, ar: 1900 },
+  { name: 'Muscat', co: 'AAFA Heavy Equipment LLC', rev: 31200, cost: 22400, util: 84, ar: 5100 },
+  { name: 'Sohar', co: 'AAFA Heavy Equipment LLC', rev: 27900, cost: 20950, util: 81, ar: 7400, over: true },
+  { name: 'Duqm', co: 'AAFA Heavy Equipment LLC', rev: 17600, cost: 12300, util: 76, ar: 3900 },
+  { name: 'Salalah', co: 'AAFA Logistics & Cranes LLC', rev: 8700, cost: 6500, util: 68, ar: 1900 },
 ]
 
 const ASSET_ROWS = [
