@@ -202,9 +202,9 @@ export const argTypes = {
   filter: { control: 'select', options: ['all', 'inspect', 'sale', 'sold', 'reuse'] },
 }
 
-type Item = { desc?: string; ready?: boolean; live?: boolean; suggest?: string; hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
+export type Item = { desc?: string; ready?: boolean; live?: boolean; suggest?: string; hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
 
-const ITEMS: Item[] = [
+export const ITEMS: Item[] = [
   { id: 'SCP-00084', c: 'Hydraulic pump', img: IMG.pump, asset: 'EX-024', job: 'JOB-0092', q: '1 item · 38 kg', cls: 'Scrap', cust: 'Buyer · Sohar Metals', est: 35, sold: 30, st: 'sold', trail: ['Removed by Anil · 19 Jan', 'Weighed 38 kg · Yard B', 'Classified Scrap · Rajesh Kumar', 'GM disposal OK · Nasser Al Said', 'Sold OMR 30.000 · receipt RC-0411'] },
   { id: 'SCP-00085', c: 'Boom hose', img: '', asset: 'EX-024', job: 'JOB-0092', q: '1 item · 4 kg', cls: '', cust: 'Workshop bench', est: 0, sold: null, st: 'inspect', trail: ['Removed by Anil · 19 Jan', 'Awaiting inspection · 1 day'] },
   { id: 'SCP-00086', c: 'Hydraulic hose (burst)', img: IMG.leak, asset: 'JCB-031', job: 'JOB-0093', q: '1 item · 3 kg', cls: '', cust: 'Workshop bench', est: 0, sold: null, st: 'inspect', trail: ['Removed by Faisal · today', 'Awaiting inspection'] },

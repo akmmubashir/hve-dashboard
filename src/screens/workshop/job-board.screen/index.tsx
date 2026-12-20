@@ -8,6 +8,9 @@ import { NewJobCardModal, VENDORS } from '../../../shared/affa/workshopFlows'
 import { JobOpener } from '../../../shared/affa/jobSheet'
 import { usePeople } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
+import { ClosedJobCard } from '../../gm/vehicle-360.screen/ClosedJobCard'
+import '../../gm/vehicle-360.screen'
+import '../vehicle-history.screen'
 import { Select } from '../../../components/ui/select'
 
 type Props = Partial<typeof args>
@@ -21,13 +24,14 @@ export default function W03JobBoard(props: Props) {
   const [where, setWhere] = useState<'any' | 'site' | 'shop'>('any')
   const [newJob, setNewJob] = useState(false)
   const [sel, setSel] = useState<Job | null>(null)
+  const [closedId, setClosedId] = useState<string | null>(null)
   const board = useBoard()
   const mechs = usePeople().filter(p => p.role === 'mech' && p.status === 'active')
   // A link from another screen opens its job card here.
   useEffect(() => {
     if (!ctx.focus?.startsWith('JOB-')) return
     const j = board.all.find(x => x.id === ctx.focus)
-    if (j) setSel(j); else ctx.toast(`${ctx.focus} is closed. Its record is in the vehicle history.`, 'info')
+    if (j) setSel(j); else setClosedId(ctx.focus)
   }, [])
 
   const { ownWorkshop } = useSettings()
@@ -114,6 +118,7 @@ export default function W03JobBoard(props: Props) {
       </StateGate>
       {newJob && <NewJobCardModal onClose={() => setNewJob(false)} onDone={m => { setNewJob(false); ctx.toast(m) }} />}
       {sel && <JobOpener key={sel.id} job={sel} onClose={() => setSel(null)} />}
+      {closedId && <ClosedJobCard id={closedId} onClose={() => setClosedId(null)} onVehicle={asset => ctx.navigate('V01', { focus: asset })} />}
     </Shell>
   )
 }

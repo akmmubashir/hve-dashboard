@@ -9,6 +9,10 @@ import { useSettings } from '../../../shared/affa/settings'
 import { ORDER_ROWS } from '../../../shared/affa/rentalData'
 import { canOpen, useAffa, asker } from '../../../shared/affa/context'
 import { omr, IMG } from '../../../shared/affa/data'
+import { PartsScrap } from './PartsScrap'
+import { JobHistory, AssetFinance, type JobLine } from './AssetFinance'
+import { ClosedJobCard } from './ClosedJobCard'
+import { fillRegister } from '../../../shared/affa/closedJob'
 
 type Props = Partial<typeof args>
 const TABS = ['Overview', 'Financial performance', 'Rental history', 'Maintenance & health', 'Meter readings', 'Parts & scrap', 'Documents', 'Timeline']
@@ -24,7 +28,10 @@ export default function V01Vehicle(props: Props) {
   const [edit, setEdit] = useState(false)
   const why = reviewReasons(unit, st)
   const hired = unit.own === 'Hired-in'
-  const jobTo = (job: string) => ctx.navigate('W14', { focus: job })
+  const [closedJob, setClosedJob] = useState<string | null>(null)
+  fillRegister({ [id]: v.jobs as [string, string, string, string][] })
+  // An open job goes to its job card. A closed one is no longer on the board, so it opens as a read-only record here.
+  const jobTo = (j: JobLine) => (j.closed ? setClosedJob(j.id) : ctx.navigate('W14', { focus: j.id }))
   const [tab, setTab] = useState('Overview')
   const [depth, setDepth] = useState(-1)
   const TRAIL = TRAILS[id as 'EX-024'] ?? []
@@ -32,6 +39,7 @@ export default function V01Vehicle(props: Props) {
   return (
     <Shell role="gm" active="fleet" context="AAFA Heavy Equipment LLC">
       <PageHeader crumbs={<Breadcrumbs items={id === 'CR-012' ? [{ label: 'Overview', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G06') }, { label: 'Attention centre · loss alert' }, { label: id }] : [{ label: 'Fleet', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G03') }, { label: id }]} />} title="" />
+      {closedJob && <ClosedJobCard id={closedJob} asset={id} onClose={() => setClosedJob(null)} />}
       <Card className="-mt-6 mb-6">
         <div className="flex flex-wrap gap-5">
           <img src={v.img} alt={v.name} className="h-32 w-full max-w-44 rounded-[14px] object-cover" />
@@ -120,19 +128,13 @@ export default function V01Vehicle(props: Props) {
             </div>
           )}
 
+          {tab === 'Financial performance' && <AssetFinance u={unit} rev={v.rev} cost={v.cost} register={v.jobs as [string, string, string, string][]} goReceivables={canOpen(ctx.role, 'F04') ? () => ctx.navigate('F04') : undefined} />}
+
           {(tab === 'Overview' || tab === 'Maintenance & health') && (
-            <Card className="mt-6">
-              <CardHeader title="Maintenance & health" sub={id === 'CR-012' ? 'Repeat fault: boom slew bearing (3× in 12 months)' : `Next service: ${unit.service.label}`} />
-              {v.jobs.length === 0 && <p className="text-[14px] text-muted">{unit.repairs ? `${unit.repairs} repairs recorded. None is open.` : 'No repairs recorded.'}</p>}
-              <div className="grid gap-3 md:grid-cols-3">
-                {v.jobs.map(j => (
-                  <button key={j[0]} onClick={() => jobTo(j[0])} className="rounded-[12px] border border-line p-3 text-start hover:bg-page">
-                    <div className="flex items-center justify-between"><p className="text-[14px] font-semibold">{j[0]}</p><Status s={j[3]} /></div>
-                    <p className="text-[13px]">{j[1]}</p><p className="text-[12px] text-muted">{j[2]}</p>
-                  </button>
-                ))}
-              </div>
-            </Card>
+            <>
+              <p className="mt-6 text-[13px] text-muted">{id === 'CR-012' ? 'Repeat fault: boom slew bearing (3× in 12 months)' : `Next service: ${unit.service.label}`}</p>
+              <JobHistory asset={id} register={v.jobs as [string, string, string, string][]} limit={tab === 'Overview' ? 3 : undefined} onOpen={jobTo} onAll={() => setTab('Maintenance & health')} />
+            </>
           )}
 
           {tab === 'Meter readings' && (
@@ -140,7 +142,8 @@ export default function V01Vehicle(props: Props) {
               {(id === 'EX-024' ? [['18 Jan', '4,790 h', 'Mohammed Al Rashdi · photo'], ['11 Jan', '4,712 h', 'Mohammed Al Rashdi · photo'], ['01 Jan', '4,503 h', 'Ahmed Al Balushi · dispatch']] : [['18 Jan', `${unit.meter.toLocaleString('en-US')} ${unit.unit}`, 'Latest reading'], ['11 Jan', `${Math.max(0, unit.meter - 46).toLocaleString('en-US')} ${unit.unit}`, 'Weekly reading']].slice(0, unit.meter ? 2 : 1)).map(r => <div key={r[0]} className="flex gap-4 border-b border-line py-3 text-[14px] last:border-b-0"><Gauge className="h-4 w-4 text-muted" /><span className="w-16 text-muted">{r[0]}</span><span className="tabular w-20 font-semibold">{r[1]}</span><span className="text-muted">{r[2]}</span></div>)}
             </Card>
           )}
-          {['Rental history', 'Parts & scrap', 'Documents', 'Timeline'].includes(tab) && (
+          {tab === 'Parts & scrap' && <PartsScrap asset={id} onJob={job => ctx.navigate('W14', { focus: job })} />}
+          {['Rental history', 'Documents', 'Timeline'].includes(tab) && (
             <Card><CardHeader title={tab} sub="Who entered each record is in its audit trail · who entered each one" />
               <ul className="divide-y divide-line text-[14px]">
                 {(HISTORY[id as 'EX-024']?.[tab] ?? history(unit, tab)).map(r => <li key={r[0] + r[1]} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"><span className="w-28 shrink-0 text-muted">{r[0]}</span><span className="min-w-0 flex-1">{r[1]}</span>{r[2] && <Imported />}</li>)}
@@ -254,3 +257,6 @@ function history(u: Vehicle, tab: string): Row[] {
   if (tab === 'Timeline') return [...orders.map(o => [o.start, `Rented: ${o.id} · ${o.customer}`] as Row), [`${u.year}`, u.own === 'Owned' ? `Added to the fleet · ${omr(u.value)}` : 'Hired in', !u.isNew]]
   return u.repairs ? [['2026', `${u.repairs} repairs in total; parts are listed on each job card`, true]] : none
 }
+
+// Filled when this module loads, so any screen that opens a closed job card finds it, not only this one.
+fillRegister(JOBS); fillRegister({ 'EX-024': V['EX-024'].jobs as [string, string, string, string][], 'CR-012': V['CR-012'].jobs as [string, string, string, string][] })

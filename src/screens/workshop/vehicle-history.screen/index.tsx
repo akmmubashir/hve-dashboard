@@ -1,3 +1,4 @@
+import { fillRegister, knownCosts } from '../../../shared/affa/closedJob'
 import React, { useState } from 'react'
 import { History, Repeat, Wallet, Timer, Repeat2 } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
@@ -89,3 +90,7 @@ const EVENTS: Ev[] = [
   { date: '05 Jan', asset: 'CR-012', job: 'JOB-0075', work: 'Boom slew bearing adjust', type: 'Breakdown', who: 'faisal', down: 4, parts: 140, labour: 96, repeat: true },
   { date: '03 Jan', asset: 'JCB-031', job: 'JOB-0074', work: 'Tyres replaced ×2', type: 'Preventive', who: 'joseph', down: 0.5, parts: 760, labour: 18 },
 ]
+
+// Every job listed here is closed. Register them so its job card opens from the job board too.
+EVENTS.forEach(e => { knownCosts[e.job] = { parts: e.parts, labour: e.labour, down: Math.max(1, Math.round(e.down)) } })
+fillRegister(EVENTS.reduce((m, e) => { (m[e.asset] ??= []).push([e.job, e.work, `Workshop · ${e.date} 2027`, 'approved']); return m }, {} as Record<string, [string, string, string, string][]>))
