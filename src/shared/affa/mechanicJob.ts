@@ -75,7 +75,7 @@ const MILESTONE: Partial<Record<Stage, (j: MJob) => { text: string; tone: 'green
   transport: j => ({ kind: 'job', tone: 'amber', text: `Inspection done on ${j.asset}: it must be repaired in the workshop.`, people: ['Anil'] }),
   working: j => ({ kind: 'job', tone: 'blue', text: `Started the repair on ${j.asset}: ${j.work}.`, people: ['Anil'] }),
   complete: j => ({ kind: 'job', tone: 'green', text: `Repair finished on ${j.asset}. Sent for the test.`, people: ['Anil', j.operator] }),
-  closed: j => ({ kind: 'test', tone: 'green', text: `Test approved on ${j.asset}. ${j.id} is closed.`, people: ['Anil', j.operator] }),
+  closed: j => ({ kind: 'test', tone: 'green', text: `Job closed: ${j.id} · ${j.asset} · ${j.work}. Test approved, the machine is ready.`, people: ['Anil', j.operator, 'Salim Al Harthy', 'Ahmed Al Balushi'] }),
 }
 export const updateJob = (id: string, f: (j: MJob) => MJob) => {
   const before = mjobStore.get().find(j => j.id === id)

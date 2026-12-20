@@ -7,6 +7,7 @@ import { useMJobs, mjobStore, signWaiting, type MJob } from './mechanicJob'
 import { vehicleStore } from './registry'
 import { peopleStore } from './people'
 import { settingsStore } from './settings'
+import { logAct } from './activity'
 
 /** Every open job card, in one saved list. The dashboard (W01), the job board (W03), the mechanic's screens and the field app all read it. */
 export type Job = { id: string; asset: string; name: string; who?: string; ext?: string; age: number; prio: 'P1' | 'P2' | 'P3'; site: boolean; blocker?: string; isNew?: boolean; auto?: boolean }
@@ -91,6 +92,11 @@ export function addJob(j: Omit<BoardJob, 'id' | 'age' | 'col'>, opts: { unsafe?:
 }
 export function releaseJob(j: BoardJob) {
   releasedStore.set(x => [...x, j.id])
+  const m = mjobStore.get().find(x => x.id === j.id)
+  const people = [...(m ? [m.operator] : []), 'Salim Al Harthy', 'Ahmed Al Balushi']
+  // Closing and releasing each tell the operator, the Rental Manager and the Rental Executive. A job a mechanic finished on the phone already announced its closing.
+  if (!(m && m.stage === 'closed')) logAct({ kind: 'job', tone: 'green', text: `Job closed: ${j.id} · ${j.asset} · ${j.name}.`, asset: j.asset, ref: j.id, people, actor: 'Rajesh Kumar' })
+  logAct({ kind: 'job', tone: 'green', text: `${j.asset} is released and ready for rental. ${j.id} is closed.`, asset: j.asset, ref: j.id, people, actor: 'Rajesh Kumar' })
   vehicleStore.set(x => x.map(v => (v.id === j.asset && ['workshop', 'breakdown'].includes(v.status) ? { ...v, status: 'available', where: `Yard ${v.branch}` } : v)))
 }
 

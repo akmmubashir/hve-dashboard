@@ -9,7 +9,7 @@ import { omr, IMG } from '../../../shared/affa/data'
 import { askContact } from '../../../shared/affa/actions'
 import { peopleStore } from '../../../shared/affa/people'
 import { WarrantyClaimModal, ExternalRepairModal } from '../../../shared/affa/workshopFlows'
-import { releasedStore } from '../../../shared/affa/jobBoard'
+import { releaseJob, type BoardJob } from '../../../shared/affa/jobBoard'
 import { useSettings } from '../../../shared/affa/settings'
 import { useMJobs, updateJob, jobSteps, STAGE_LABEL, STAGE_TONE, fmtH } from '../../../shared/affa/mechanicJob'
 import { TestingPanel, TransportPanel } from '../../../shared/affa/jobFlow'
@@ -53,7 +53,7 @@ export default function W14JobCard(props: Props) {
           {qc === 'passed' ? <Status s="approved" label="Ready for rental" /> : repairDone ? <Status s="pending" label="Quality check" /> : <Status s="workshop" label="In repair" />}
           <Pill tone="red">P1</Pill></span>}
         sub={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">On-site · Duqm SEZ Phase 3 <button onClick={() => ctx.navigate('R19')} className="inline-flex items-center gap-1 text-primary hover:underline"><Link2 className="h-3.5 w-3.5" />CT-2027-0142</button> <button onClick={() => ctx.navigate('V01')} className="text-primary hover:underline">EX-024 Vehicle 360</button></span>}
-        actions={<Button variant="primary" disabled={qc !== 'passed'} icon={<Lock className="h-4 w-4" />} onClick={() => { releasedStore.set(x => [...x, 'JOB-0092']); ctx.toast('JOB-0092 closed. Costs posted to EX-024 and CT-2027-0142.'); ctx.navigate('W03') }}>Close job card</Button>}
+        actions={<Button variant="primary" disabled={qc !== 'passed'} icon={<Lock className="h-4 w-4" />} onClick={() => { releaseJob({ id: 'JOB-0092', asset: 'EX-024', name: 'Hydraulic pump & seals' } as BoardJob); ctx.toast('JOB-0092 closed and EX-024 released. Costs posted to EX-024 and CT-2027-0142. The operator, the Rental Manager and the Rental Executive are told.'); ctx.navigate('W03') }}>Close job card</Button>}
       />
 
       {qc !== 'passed' && (
