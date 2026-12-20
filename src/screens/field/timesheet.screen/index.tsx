@@ -1,101 +1,80 @@
-import React, { useState } from 'react'
-import { Camera, PenLine, Upload, Save, ArrowRight, Send, CircleCheck, CloudOff, Pencil } from 'lucide-react'
-import { MobileShell, BigButton, MCard, Stepper, useMobile, assignmentOf } from '../../../shared/affa/mobile'
-import { IMG } from '../../../shared/affa/data'
-import { submitReport } from '../../../shared/affa/outbox'
+import React from 'react'
+import { CircleCheck, Hourglass, Undo2, Lock, Play, Gauge, Clock3 } from 'lucide-react'
+import { MobileShell, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
+import { useStore } from '../../../shared/affa/store'
+import { tsStore } from '../../../shared/affa/rentalStores'
+import { useWorkDay, DAY_INFO, PAST_SHEETS } from '../../../shared/affa/workDay'
 
 type Props = Partial<typeof args>
 
-export default function M02Timesheet(props: Props) {
-  const { step: stepArg } = { ...args, ...props }
+const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const STATUS = {
+  approved: { label: 'Approved', cls: 'bg-finance-tint text-finance-ink', Icon: CircleCheck },
+  locked: { label: 'Locked', cls: 'bg-finance-tint text-finance-ink', Icon: Lock },
+  pending: { label: 'Waiting for Rental', cls: 'bg-workshop-tint text-workshop-ink', Icon: Hourglass },
+  disputed: { label: 'Sent back', cls: 'bg-alert-tint text-alert-ink', Icon: Undo2 },
+} as const
+
+/** M02 · Timesheet: today's sheet as the day flow fills it, and the earlier shifts with what Rental decided. */
+export default function M02Timesheet(_props: Props) {
   const m = useMobile()
   const ar = m.lang === 'ar'
-  const [step, setStep] = useState(stepArg)
-  const [h, setH] = useState({ normal: 8, ot: 1.5, standby: 0, breakdown: 0 })
-  const [photos, setPhotos] = useState({ start: true, end: false })
-  const [signed, setSigned] = useState(false)
-  const a = assignmentOf(m.me)!
-  const h1 = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 1 })
-  const total = h.normal + h.ot + h.standby + h.breakdown
-  const ready = photos.start && photos.end && signed
-
-  if (step === 'done') {
-    return (
-      <MobileShell back title="Timesheet sent" sub={`${a.ts} · ${a.asset}`}>
-        <MCard className="text-center">
-          {m.online ? <CircleCheck className="mx-auto h-14 w-14 text-finance" /> : <CloudOff className="mx-auto h-14 w-14 text-workshop" />}
-          <p className="mt-3 text-[22px] font-bold">{m.online ? 'Received by office' : 'Saved on this phone'}</p>
-          <p className="mt-1 text-[16px] text-muted">{m.online ? 'Server confirmed 17:12. Waiting for Salim Al Harthy to approve.' : 'Local ID M-7731 · 17:12. It will send by itself when signal returns. Not yet received.'}</p>
-        </MCard>
-        <div className="mt-4 space-y-3">
-          <BigButton onClick={() => m.go('M06')}>See my submissions</BigButton>
-          <BigButton tone="white" onClick={() => m.go('M01')}>Back to my work</BigButton>
-        </div>
-      </MobileShell>
-    )
-  }
+  const me = m.me?.name ?? 'Sunil Thomas'
+  const a = assignmentOf(m.me)
+  const info = DAY_INFO[me]
+  const day = useWorkDay(me, a?.asset ?? '')
+  const decided = useStore(tsStore)[info?.ts ?? '']
+  const past = PAST_SHEETS[me] ?? []
+  const total = (day.normal ?? 0) + (day.ot ?? 0)
+  const todayState = !a ? null : day.end ? (decided === 'approved' ? 'approved' : decided === 'rejected' || decided === 'correction' ? 'disputed' : 'pending') : null
+  const weekDone = past.filter(x => x.wk).reduce((s, x) => s + x.h, 0) + (day.end ? total : 0)
 
   return (
-    <MobileShell back title={step === 'review' ? (ar ? 'راجع قبل الإرسال' : 'Check before sending') : (ar ? 'إرسال الساعات' : 'Submit hours')} sub={`Tue 19 Jan · ${a.asset} · ${a.site}`}
-      footer={step === 'review' ? (
-        <div className="grid grid-cols-[1fr_2fr] gap-3">
-          <BigButton tone="white" icon={<Pencil className="h-5 w-5" />} onClick={() => setStep('form')}>{ar ? 'تعديل' : 'Edit'}</BigButton>
-          <BigButton icon={<Send className="h-5 w-5" />} onClick={() => { m.mark('ts'); submitReport({ kind: 'timesheet', id: a.ts, asset: a.asset, hours: total, operator: m.me?.name ?? 'Sunil Thomas' }, m.online); setStep('done') }}>{ar ? 'إرسال' : 'Submit'}</BigButton>
-        </div>
-      ) : (
-        <div className="grid grid-cols-[1fr_2fr] gap-3">
-          <BigButton tone="white" icon={<Save className="h-5 w-5" />} onClick={() => m.toast(ar ? 'تم حفظ المسودة — لم تُرسل بعد.' : 'Draft saved — not sent yet.')}>{ar ? 'مسودة' : 'Draft'}</BigButton>
-          <BigButton disabled={!ready} icon={<ArrowRight className="h-5 w-5 rtl:rotate-180" />} onClick={() => setStep('review')}>{ar ? 'مراجعة' : 'Review'}</BigButton>
-        </div>
-      )}>
-      {step === 'form' ? (
-        <>
-          <MCard>
-            <p className="text-[14px] font-semibold text-muted">{ar ? 'الساعات' : 'Hours'}</p>
-            <Stepper label={ar ? 'عادي' : 'Normal'} value={h.normal} onChange={v => setH({ ...h, normal: v })} />
-            <Stepper label={ar ? 'إضافي' : 'Overtime'} value={h.ot} onChange={v => setH({ ...h, ot: v })} />
-            <Stepper label={ar ? 'انتظار' : 'Standby'} value={h.standby} onChange={v => setH({ ...h, standby: v })} />
-            <Stepper label={ar ? 'عطل' : 'Breakdown'} value={h.breakdown} onChange={v => setH({ ...h, breakdown: v })} />
-            <div className="mt-2 flex justify-between border-t border-line pt-3 text-[18px] font-bold"><span>Total</span><span className="tabular">{total.toFixed(1)} h</span></div>
-          </MCard>
+    <MobileShell back title={ar ? 'سجل الدوام' : 'Timesheet'} sub={ar ? 'ساعاتي والعدادات' : 'My hours and meter readings'}>
+      {!a ? <MCard className="py-10 text-center"><p className="text-[18px] font-bold">No machine today</p><p className="mt-1 text-[15px] text-muted">Your timesheet starts when you have a machine.</p></MCard> : <>
+        <section className="rounded-[22px] border border-line/70 bg-card p-4 shadow-[var(--shadow-soft)]">
+          <div className="flex items-center justify-between gap-2">
+            <div><p className="text-[13px] font-semibold text-muted">{ar ? 'اليوم' : 'Today'} · Wed 20 Jan</p><p className="text-[19px] font-bold">{a.asset} · {info?.ts}</p></div>
+            {todayState ? <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold ${STATUS[todayState].cls}`}>{React.createElement(STATUS[todayState].Icon, { className: 'h-4 w-4' })}{STATUS[todayState].label}</span>
+              : <span className="rounded-full bg-page px-3 py-1 text-[13px] font-semibold text-muted">{day.start ? 'In progress' : 'Not started'}</span>}
+          </div>
+          {day.end && day.start ? (
+            <>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                {[['Normal', day.normal ?? 0], ['Overtime', day.ot ?? 0], ['Total', total]].map(([k, v]) => <div key={String(k)} className="rounded-[12px] bg-page p-2.5"><p className="text-[12px] text-muted">{k}</p><p className="tabular text-[18px] font-bold">{fmt(v as number)} h</p></div>)}
+              </div>
+              <p className="mt-3 flex items-center gap-2 text-[14px] text-muted"><Gauge className="h-4 w-4" />Meter <b className="tabular text-ink">{fmt(day.start.meter)}</b> to <b className="tabular text-ink">{fmt(day.end.meter)} h</b> · {day.start.at} to {day.end.at}</p>
+              {day.offline && <p className="mt-2 rounded-[10px] bg-workshop-tint p-2.5 text-[13px] text-workshop-ink">Saved on this phone. It goes to Rental when the signal is back.</p>}
+            </>
+          ) : (
+            <p className="mt-3 flex items-start gap-2 text-[15px] text-muted"><Play className="mt-0.5 h-4 w-4 shrink-0" />{day.start ? `Working since ${day.start.at}. Finish work on My work to send today’s hours and the end meter.` : 'Start work on My work: check the machine, read the meter, then start. Your hours are sent when you finish.'}</p>
+          )}
+          <button onClick={() => m.go('M01')} className="mt-3 min-h-12 w-full rounded-[14px] border-2 border-line bg-page text-[16px] font-semibold">{day.end ? 'Back to my work' : 'Go to my work'}</button>
+        </section>
 
-          <MCard className="mt-4">
-            <p className="text-[14px] font-semibold text-muted">Meter <span className="text-alert">* photo required</span></p>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              {(['start', 'end'] as const).map(k => (
-                <button key={k} onClick={() => setPhotos(p => ({ ...p, [k]: true }))} className={`overflow-hidden rounded-[14px] border-2 text-start ${photos[k] ? 'border-finance' : 'border-dashed border-border'}`}>
-                  {photos[k] ? <img src={IMG.meter} alt={`${k} meter`} className="h-24 w-full object-cover" /> : <div className="grid h-24 place-items-center bg-page"><Camera className="h-8 w-8 text-muted" /></div>}
-                  <p className="px-3 py-2 text-[15px]"><span className="text-muted">{k === 'start' ? 'Start' : 'End'}</span> <b className="tabular">{photos[k] ? h1(k === 'start' ? a.start : a.end) : 'Tap for photo'}</b></p>
-                </button>
-              ))}
-            </div>
-          </MCard>
+        <div className="mt-4 flex items-center gap-3 rounded-[18px] bg-card p-3.5 ring-1 ring-line">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary-tint text-primary"><Clock3 className="h-5 w-5" /></span>
+          <div><p className="tabular text-[22px] font-bold leading-6">{fmt(weekDone)} h</p><p className="text-[13px] text-muted">{ar ? 'ساعات الأسبوع المسجلة' : 'Hours on sheets this week'}</p></div>
+        </div>
 
-          <MCard className="mt-4">
-            <p className="text-[14px] font-semibold text-muted">Customer sign-off <span className="text-alert">*</span></p>
-            <button onClick={() => setSigned(true)} className={`mt-3 grid h-28 w-full place-items-center rounded-[14px] border-2 ${signed ? 'border-finance bg-finance-tint' : 'border-dashed border-border bg-page'}`}>
-              {signed ? <span className="font-[cursive] text-[26px] text-finance-ink">{a.signer}</span> : <span className="flex items-center gap-2 text-[16px] text-muted"><PenLine className="h-5 w-5" />Customer signs here</span>}
-            </button>
-            <button onClick={() => { setSigned(true); m.toast('Signed sheet photo attached.') }} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border-2 border-line text-[15px] font-medium"><Upload className="h-5 w-5" />Or upload signed paper sheet</button>
-          </MCard>
-          {!ready && <p className="mt-3 text-center text-[14px] text-alert">Add end meter photo and customer sign-off to continue.</p>}
-        </>
-      ) : (
-        <MCard>
-          {[['Date', 'Tue 19 Jan 2027'], ['Machine', `${a.asset} ${a.name}`], ['Site', a.site], ['Normal', `${h.normal.toFixed(1)} h`], ['Overtime', `${h.ot.toFixed(1)} h`], ['Standby', `${h.standby.toFixed(1)} h`], ['Breakdown', `${h.breakdown.toFixed(1)} h`], ['Meter', `${h1(a.start)} → ${h1(a.end)}`], ['Signed by', a.signer]].map(([k, v]) => (
-            <div key={k} className="flex justify-between border-b border-line py-3 text-[16px] last:border-b-0"><span className="text-muted">{k}</span><span className="tabular font-semibold">{v}</span></div>
-          ))}
-          <p className="mt-3 rounded-[12px] bg-primary-tint p-3 text-[15px] text-primary-strong">Total {total.toFixed(1)} h. After approval it is locked — changes need a correction.</p>
-        </MCard>
-      )}
+        <h3 className="mb-1.5 mt-5 text-[13px] font-semibold text-muted">{ar ? 'الأيام السابقة' : 'Earlier shifts'}</h3>
+        {past.length === 0 ? <MCard className="text-center text-[15px] text-muted">No earlier sheets yet.</MCard> : (
+          <ul className="divide-y divide-line overflow-hidden rounded-[18px] border border-line/70 bg-card">
+            {past.map(s => {
+              const st = STATUS[s.st]
+              return (
+                <li key={s.id} className="flex items-center gap-3 px-3.5 py-3">
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${st.cls}`}>{React.createElement(st.Icon, { className: 'h-5 w-5' })}</span>
+                  <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{s.date} · {s.machine}</span><span className="block text-[13px] text-muted">{s.id} · {st.label}</span></span>
+                  <span className="tabular text-[17px] font-bold">{fmt(s.h)} h</span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </>}
     </MobileShell>
   )
 }
 
-export const args = {
-  step: 'form',
-}
-
-export const argTypes = {
-  step: { control: 'radio', options: ['form', 'review', 'done'] },
-}
+export const args = {}

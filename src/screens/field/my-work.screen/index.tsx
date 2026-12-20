@@ -1,7 +1,7 @@
 import React from 'react'
-import { Clock3, TriangleAlert, MapPin, ChevronRight, ClipboardCheck, CalendarClock } from 'lucide-react'
+import { Clock3, MapPin, ChevronRight, ClipboardCheck, CalendarClock } from 'lucide-react'
 import { WorkDayCard, useWorkDay } from '../../../shared/affa/workDay'
-import { MobileShell, MCard, BigButton, useMobile, assignmentOf } from '../../../shared/affa/mobile'
+import { MobileShell, MCard, useMobile, assignmentOf } from '../../../shared/affa/mobile'
 import { useMJobs } from '../../../shared/affa/mechanicJob'
 import { OperatorAlertBanner } from '../../../shared/affa/operatorAlert'
 
@@ -16,8 +16,7 @@ export default function M01MyWork(_props: Props) {
   const day = useWorkDay(me, a?.asset ?? '')
   const tests = useMJobs().filter(j => j.stage === 'complete' && !j.sign?.operator && j.operator === me)
   return (
-    <MobileShell title={ar ? 'عملي اليوم' : 'My work'} sub={ar ? 'مشغل · الأربعاء 20 يناير' : 'Operator · Wed 20 Jan'}
-      footer={a ? <BigButton tone="danger" icon={<TriangleAlert className="h-5 w-5" />} onClick={() => m.go('M04')}>{ar ? 'الإبلاغ عن مشكلة' : 'Report an issue'}</BigButton> : undefined}>
+    <MobileShell title={ar ? 'عملي اليوم' : 'My work'} sub={ar ? 'مشغل · الأربعاء 20 يناير' : 'Operator · Wed 20 Jan'}>
       <OperatorAlertBanner name={me} mobile toast={m.toast} />
       {tests.map(t => (
         <button key={t.id} onClick={() => m.go('QC')} className="mb-4 flex w-full items-center gap-3 rounded-[18px] border border-primary-line bg-primary-tint p-4 text-start">
@@ -50,10 +49,10 @@ export default function M01MyWork(_props: Props) {
 
         <div className="mt-4"><WorkDayCard mobile operator={me} asset={a.asset} online={m.online} toast={m.toast} onReport={() => m.go('M04')} /></div>
 
-        <MCard className="mt-4 flex items-center gap-3">
+        {!(day.start && !day.end) && <MCard className="mt-4 flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-rental-tint text-rental"><CalendarClock className="h-5 w-5" /></span>
           <div className="min-w-0"><p className="text-[16px] font-bold">Thu 21 Jan</p><p className="text-[14px] text-muted">{`Next: ${a.asset} · same site`}</p></div>
-        </MCard>
+        </MCard>}
       </>}
     </MobileShell>
   )

@@ -94,10 +94,10 @@ function Hours({ label, value, onChange, mobile }: { label: string; value: numbe
   )
 }
 
-function Act({ mobile, onClick, disabled, icon, children, tone = 'primary' }: { mobile: boolean; onClick: () => void; disabled?: boolean; icon: React.ReactNode; children: React.ReactNode; tone?: 'primary' | 'white' }) {
+function Act({ mobile, onClick, disabled, icon, children, tone = 'primary' }: { mobile: boolean; onClick: () => void; disabled?: boolean; icon: React.ReactNode; children: React.ReactNode; tone?: 'primary' | 'white' | 'danger' }) {
   return mobile
-    ? <BigButton onClick={onClick} disabled={disabled} icon={icon} tone={tone === 'white' ? 'white' : undefined}>{children}</BigButton>
-    : <Button variant={tone === 'white' ? undefined : 'primary'} disabled={disabled} icon={icon} onClick={onClick}>{children}</Button>
+    ? <BigButton onClick={onClick} disabled={disabled} icon={icon} tone={tone === 'primary' ? undefined : tone}>{children}</BigButton>
+    : <Button variant={tone === 'white' ? undefined : tone === 'danger' ? 'danger' : 'primary'} disabled={disabled} icon={icon} onClick={onClick}>{children}</Button>
 }
 
 /** Where the operator is in the day: check and meter, working, finish and send. */
@@ -201,9 +201,10 @@ export function WorkDayCard({ operator, asset, mobile = false, online = true, to
           <img src={s.photo} alt="Start meter" className="h-14 w-16 shrink-0 rounded-[10px] object-cover" />
         </div>
         {!finishing ? (
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className={`mt-4 grid gap-2.5 ${mobile ? '' : 'sm:grid-cols-2'}`}>
             {!mobile && <Act mobile={mobile} tone="white" icon={<TriangleAlert className="h-5 w-5" />} onClick={onReport}>Report an issue</Act>}
             <Act mobile={mobile} icon={<Square className="h-5 w-5" />} onClick={() => setFinishing(true)}>Finish work for today</Act>
+            {mobile && <Act mobile tone="danger" icon={<TriangleAlert className="h-5 w-5" />} onClick={onReport}>Report an issue</Act>}
           </div>
         ) : (
           <div className="mt-4 space-y-4 border-t border-line pt-4">
@@ -265,3 +266,19 @@ export function WorkDayCard({ operator, asset, mobile = false, online = true, to
     </section>
   )
 }
+
+/** Earlier shifts, as Rental has decided on them. The phone's Timesheet screen lists them under today's. */
+export type PastSheet = { id: string; date: string; machine: string; h: number; st: 'approved' | 'locked' | 'pending' | 'disputed'; /** In the current week (Sun 17 – Thu 21 Jan). */ wk?: boolean }
+export const PAST_SHEETS: Record<string, PastSheet[]> = {
+  'Sunil Thomas': [
+    { id: 'TS-0080', date: 'Tue 19 Jan', machine: 'JCB-031', h: 10, st: 'disputed', wk: true },
+    { id: 'TS-0076', date: 'Mon 18 Jan', machine: 'JCB-031', h: 9.5, st: 'approved', wk: true },
+    { id: 'TS-0071', date: 'Sun 17 Jan', machine: 'JCB-031', h: 9, st: 'approved', wk: true },
+    { id: 'TS-0066', date: 'Thu 14 Jan', machine: 'JCB-027', h: 8, st: 'locked' },
+  ],
+  'Mohammed Al Rashdi': [
+    { id: 'TS-0082', date: 'Tue 19 Jan', machine: 'EX-024', h: 9, st: 'approved', wk: true },
+    { id: 'TS-0074', date: 'Mon 18 Jan', machine: 'EX-024', h: 9.5, st: 'approved', wk: true },
+  ],
+}
+

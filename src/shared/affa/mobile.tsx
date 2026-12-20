@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
-import { ChevronRight, Menu, History, Bell, ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch, Recycle } from 'lucide-react'
+import { ClipboardList, FileClock, ChevronRight, Menu, History, Bell, ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch, Recycle } from 'lucide-react'
 import { Avatar } from './ui'
 import { IMG } from './data'
 import type { Person } from './people'
@@ -10,12 +10,13 @@ import { useMJobs, mjobStore, STAGE_LABEL, type MJob } from './mechanicJob'
 import { outbox } from './outbox'
 import { tsStore } from './rentalStores'
 import { useNotifications } from './notifications'
+import { useOpAlerts, pendingFor } from './opAlertStore'
 
 export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'ME' | 'HRS' | 'M07' | 'IN' | 'NT' | 'HI'
 
 /** The URL path each field-app screen lives at. */
 export const M_ROUTES: Record<MKey, string> = {
-  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', M07: '/removed-parts', IN: '/sign-in', NT: '/activity', HI: '/work-history',
+  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', M07: '/removed-parts', IN: '/sign-in', NT: '/activity', HI: '/jobs',
 }
 
 export const ROUTE_M: Record<string, MKey> = Object.fromEntries(
@@ -86,15 +87,14 @@ export const needsAction = (i: SubItem) => i.s === 'draft' || i.s === 'rejected'
 type Tab = { to: MKey; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; also?: MKey[]; /** Opens the "More" sheet instead of a screen. */ more?: boolean }
 const OP_TABS: Tab[] = [
   { to: 'M01', en: 'Work', ar: 'عملي', Icon: House, also: ['QC'] },
-  { to: 'HI', en: 'History', ar: 'السجل', Icon: History },
+  { to: 'HI', en: 'Jobs', ar: 'الأعمال', Icon: ClipboardList },
   { to: 'M06', en: 'Sent', ar: 'المرسل', Icon: Inbox },
   { to: 'ME', en: 'Me', ar: 'أنا', Icon: UserRound },
-  { to: 'M02', en: 'More', ar: 'المزيد', Icon: Menu, more: true, also: ['M02', 'M04', 'NT'] },
+  { to: 'M02', en: 'More', ar: 'المزيد', Icon: Menu, more: true, also: ['M02', 'NT'] },
 ]
 /** What the "More" tab holds: everything an operator uses less often than the five main screens. */
 const OP_MORE: { to: MKey; en: string; ar: string; Icon: React.ComponentType<{ className?: string }>; tone: string }[] = [
-  { to: 'M04', en: 'Report an issue', ar: 'الإبلاغ عن مشكلة', Icon: TriangleAlert, tone: 'bg-alert-tint text-alert-ink' },
-  { to: 'M02', en: 'My hours', ar: 'ساعاتي', Icon: Clock3, tone: 'bg-primary-tint text-primary' },
+  { to: 'M02', en: 'Timesheet', ar: 'سجل الدوام', Icon: FileClock, tone: 'bg-primary-tint text-primary' },
   { to: 'NT', en: 'Notifications', ar: 'الإشعارات', Icon: Bell, tone: 'bg-workshop-tint text-workshop-ink' },
 ]
 const MECH_TABS: Tab[] = [
@@ -123,6 +123,7 @@ export function BottomNav() {
   const sheets = useStore(tsStore)
   const [moreOpen, setMoreOpen] = React.useState(false)
   const { unread } = useNotifications(m.me?.role === 'mech' ? 'mech' : 'op', m.me?.name)
+  const opAlerts = useOpAlerts()
   React.useEffect(() => { setMoreOpen(false) }, [here])
   if (!m.me) return null
   const mech = m.me.role === 'mech'
@@ -137,7 +138,9 @@ export function BottomNav() {
       if (t === 'HRS') return removedWaiting + unread
       return 0
     }
-    if (t === 'M01') return jobs.filter(j => j.stage === 'complete' && j.operator === m.me!.name && !j.sign?.operator).length
+    const tests = jobs.filter(j => j.stage === 'complete' && j.operator === m.me!.name && !j.sign?.operator).length
+    if (t === 'HI') return pendingFor(opAlerts, m.me!.name).length + tests
+    if (t === 'M01') return 0
     if (t === 'M06') return submissionItems(m, sheets, jobs).filter(needsAction).length + waiting.length
     if (t === 'M02') return unread
     return 0
