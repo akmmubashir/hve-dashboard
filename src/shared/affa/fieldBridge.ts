@@ -4,7 +4,7 @@
  * and broadcast; any ERP screen can read or subscribe to them.
  */
 export type FieldEvent =
-  | { kind: 'timesheet'; id: string; asset: string; hours: number; operator: string; offline: boolean; at: string }
+  | { kind: 'timesheet'; id: string; asset: string; hours: number; operator: string; startMeter?: number; endMeter?: number; normal?: number; ot?: number; offline: boolean; at: string }
   | { kind: 'issue'; id: string; asset: string; faults: string[]; unsafe: boolean; offline: boolean; at: string }
   | { kind: 'qc'; id: string; asset: string; result: 'pass' | 'fail'; operator: string; at: string }
   | { kind: 'mechanic'; id: string; action: 'start' | 'pause' | 'resume' | 'complete' | 'part' | 'removed' | 'inspect' | 'transport'; detail?: string; at: string }

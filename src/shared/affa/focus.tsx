@@ -18,7 +18,7 @@ export type FocusItem = {
   id: string; kind: FocusKind; title: string; sub?: string; chip?: string; tone?: 'red' | 'amber' | 'indigo' | 'green'
   to: ScreenKey; opts?: NavOpts
   /** Service reminders have their own section on the Focus Point page; the dock lists them as a summary line. */
-  section?: 'svc' | 'appr'
+  section?: 'svc' | 'appr' | 'move'
   /** How many things the line stands for (a summary line counts all of them). */
   weight?: number
 }
@@ -83,7 +83,7 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
   // Workshop Manager: what the job board is waiting on.
   if (role === 'wm') {
     board.filter(j => j.col === 'insp' && j.prio !== 'P1').forEach(j => add({ id: `asg-${j.id}`, kind: 'action', title: `Give ${j.id} to a mechanic: ${j.asset} · ${j.name}`, sub: j.from ? `Reported by ${j.from}` : undefined, chip: j.prio, tone: 'amber', to: 'W03', opts: { focus: j.id } }))
-    board.filter(j => j.col === 'move').forEach(j => add({ id: `mv-${j.id}`, kind: 'action', title: `Arrange transport: ${j.asset} to the workshop`, sub: `${j.id} · ${j.name}`, tone: 'amber', to: 'W03', opts: { focus: j.id } }))
+    board.filter(j => j.col === 'move' && !mjobs.some(m => m.id === j.id)).forEach(j => add({ id: `mv-${j.id}`, kind: 'action', title: `Move ${j.asset} to the workshop`, sub: `${j.id} · ${j.name}`, tone: 'amber', to: 'W03', opts: { focus: j.id } }))
     mjobs.filter(j => j.stage === 'complete' && !j.sign?.wm).forEach(j => add({ id: `sign-${j.id}`, kind: 'approval', title: `Sign off the test: ${j.asset} · ${j.work}`, sub: j.sign?.operator ? `${j.sign.operator} has signed` : `Waiting for ${j.operator} too`, tone: 'indigo', to: 'W03', opts: { focus: j.id } }))
     mjobs.flatMap(j => j.parts.filter(p => p.status === 'withWm').map(p => ({ j, p }))).forEach(({ j, p }) => add({ id: `part-${p.id}`, kind: 'approval', title: `Approve part: ${p.part} × ${p.qty} for ${j.asset}`, sub: `${p.id} · ${j.id}`, tone: 'indigo', to: 'W03', opts: { focus: j.id } }))
     board.filter(j => j.col === 'parts').forEach(j => add({ id: `pw-${j.id}`, kind: 'action', title: `Waiting for parts: ${j.asset} · ${j.name}`, sub: j.blocker ?? j.id, tone: 'amber', to: 'W03', opts: { focus: j.id } }))
@@ -110,6 +110,11 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
   if (role === 'fm') add({ id: 'payroll', kind: 'daily', title: 'Draft January payroll is ready to check', to: 'F14' })
   if (['wm', 'admin', 'gm'].includes(role)) add({ id: 'ins-ex024', kind: 'daily', title: 'EX-024 insurance expires 14 Feb', sub: 'Renew before the machine goes on its next hire', chip: '25 days', tone: 'amber', to: 'V01', opts: { focus: 'EX-024' } })
 
+  // Moves to the workshop wait for an operator. Workshop Manager, Rental Manager and Rental Executive assign them here.
+  if (role === 'wm' || role === 'rm' || role === 're') {
+    mjobs.filter(j => j.stage === 'transport').forEach(j => add({ id: `move-${j.id}`, kind: 'action', section: 'move', title: j.transport === 'requested' ? `Assign an operator: ${j.asset} to the workshop` : j.transport === 'offered' ? `Waiting for ${j.mover} to accept: ${j.asset} to the workshop` : `${j.asset} is on its way to the workshop`, sub: j.transport === 'requested' ? (j.moveNote ?? `${j.id} · ${j.work}`) : j.transport === 'offered' ? `${j.id} · asked ${j.mover}` : `${j.mover ?? 'An operator'} accepted and is taking it in`, chip: j.transport === 'requested' ? (j.moveNote ? 'Declined' : 'Needs operator') : j.transport === 'offered' ? 'Asked' : 'In transit', tone: 'amber', to: 'FP01', opts: { focus: `move:${j.id}` } }))
+  }
+
   // Operator
   if (role === 'op') {
     pendingFor(opAlerts, me).forEach(a => add({ id: `opa-${a.id}`, kind: 'emergency', title: a.kind === 'move' ? `Take ${a.asset} to the workshop` : `${a.asset} is going for service`, sub: `${a.site} · from ${a.by}. Read and confirm.`, chip: 'Alert', tone: 'red', to: 'OP01' }))
@@ -127,7 +132,7 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
       else if (j.stage === 'inspecting') add({ id: `m-${j.id}`, kind: j.qcNote ? 'emergency' : 'action', title: `Record the inspection: ${j.asset}`, sub: j.qcNote ? `Test rejected: ${j.qcNote}` : j.work, chip: j.qcNote ? 'Rejected' : j.p, tone: j.qcNote ? 'red' : 'amber', to: 'MC02', opts: o })
       else if (j.stage === 'accepted' && !j.result) add({ id: `m-${j.id}`, kind: 'action', title: `Start the inspection: ${j.asset}`, sub: j.work, chip: j.p, tone: 'amber', to: 'MC02', opts: o })
       else if (j.stage === 'accepted') add({ id: `m-${j.id}`, kind: 'action', title: `Start the repair: ${j.asset}`, sub: j.work, to: 'MC02', opts: o })
-      else if (j.stage === 'transport') add({ id: `m-${j.id}`, kind: j.transport === 'transit' ? 'action' : 'daily', title: j.transport === 'transit' ? `Confirm ${j.asset} arrived at the workshop` : `Waiting for transport: ${j.asset}`, sub: j.work, to: 'MC02', opts: o })
+      else if (j.stage === 'transport') add({ id: `m-${j.id}`, kind: j.transport === 'transit' ? 'action' : 'daily', title: j.transport === 'transit' ? `Confirm ${j.asset} arrived at the workshop` : `Waiting for an operator to take ${j.asset} in`, sub: j.work, to: 'MC02', opts: o })
       else if (j.stage === 'complete') add({ id: `m-${j.id}`, kind: 'daily', title: `Being tested: ${j.asset}`, sub: 'Waiting for the operator and the Workshop Manager', to: 'MC02', opts: o })
       else add({ id: `m-${j.id}`, kind: 'daily', title: `${j.stage === 'paused' ? 'Paused' : 'Working on'}: ${j.asset} · ${j.work}`, sub: j.stage === 'paused' ? j.pauseReason : undefined, chip: j.p, to: 'MC02', opts: o })
     })

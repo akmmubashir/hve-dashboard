@@ -5,7 +5,7 @@ import { addJob, boardStore } from './jobBoard'
 
 export type Report =
   | { kind: 'issue'; job: string; asset: string; faults: string[]; note: string; unsafe: boolean; by: string }
-  | { kind: 'timesheet'; id: string; asset: string; hours: number; operator: string }
+  | { kind: 'timesheet'; id: string; asset: string; hours: number; operator: string; startMeter?: number; endMeter?: number; normal?: number; ot?: number }
 export const outbox = createStore<Report[]>([], 'phoneOutbox')
 
 /** Hands one report to the office and returns its record number there. */

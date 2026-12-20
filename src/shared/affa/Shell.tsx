@@ -142,11 +142,13 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'home', en: 'My work', ar: 'عملي', Icon: LayoutDashboard, to: 'OP01' },
     { key: 'timesheets', en: 'My timesheets', ar: 'سجلات دوامي', Icon: Clock3, to: 'OP02' },
     { key: 'issues', en: 'Issues I reported', ar: 'المشكلات المبلغ عنها', Icon: TriangleAlert, to: 'OP03' },
+    { key: 'history', en: 'My history', ar: 'سجلي', Icon: History, to: 'HS01' },
   ],
   mech: [
     { key: 'home', en: 'My jobs', ar: 'مهامي', Icon: LayoutDashboard, to: 'MC01' },
     { key: 'parts', en: 'Parts requests', ar: 'طلبات القطع', Icon: Cog, to: 'MC03' },
     { key: 'hours', en: 'My hours', ar: 'ساعاتي', Icon: Clock3, to: 'MC04' },
+    { key: 'history', en: 'My history', ar: 'سجلي', Icon: History, to: 'HS01' },
   ],
 }
 

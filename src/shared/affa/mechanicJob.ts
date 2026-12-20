@@ -1,5 +1,6 @@
 // Mechanic job progress, shared between the mechanic's screens and the Workshop Manager's job card.
 import { createStore, useStore } from './store'
+import { logAct } from './activity'
 import { raiseReplacement } from './serviceFlow'
 
 /**
@@ -10,7 +11,8 @@ import { raiseReplacement } from './serviceFlow'
 export type Stage = 'assigned' | 'accepted' | 'inspecting' | 'transport' | 'working' | 'paused' | 'complete' | 'qcFailed' | 'closed' | 'declined'
 /** What the mechanic found when inspecting, and where the repair will happen. */
 export type InspectionResult = { where: 'onsite' | 'workshop'; findings: string; estH: number; replacement: boolean }
-export type Transport = 'requested' | 'transit' | 'arrived'
+/** requested: waiting for an operator · offered: an operator was asked · transit: accepted, on the way · arrived. */
+export type Transport = 'requested' | 'offered' | 'transit' | 'arrived'
 /** The test after the repair needs two names: the operator who runs it and the Workshop Manager. */
 export type Signoff = { operator?: string; wm?: string }
 export type Task = { name: string; done: boolean; extra?: { est: number; status: 'approved' | 'waiting' } }
@@ -28,6 +30,8 @@ export type MJob = {
   transport?: Transport
   /** The operator who takes the machine to the workshop. The truck itself is arranged outside the system. */
   mover?: string
+  /** Why the last operator could not take it, so it can be assigned again. */
+  moveNote?: string
   sign?: Signoff
 }
 
@@ -55,7 +59,24 @@ const INITIAL: MJob[] = [
 
 export const mjobStore = createStore<MJob[]>(INITIAL, 'mjobs')
 export const useMJobs = () => useStore(mjobStore)
-export const updateJob = (id: string, f: (j: MJob) => MJob) => mjobStore.set(js => js.map(j => (j.id === id ? f(j) : j)))
+/** Job milestones, as the mechanic's history shows them. */
+const MILESTONE: Partial<Record<Stage, (j: MJob) => { text: string; tone: 'green' | 'amber' | 'red' | 'blue' | 'grey'; kind: 'job' | 'test'; people: string[] }>> = {
+  accepted: j => ({ kind: 'job', tone: 'blue', text: j.transport === 'arrived' ? `${j.asset} is at the workshop. Ready to repair.` : `Accepted ${j.id}: ${j.work}.`, people: ['Anil'] }),
+  inspecting: j => ({ kind: 'job', tone: j.qcNote ? 'red' : 'amber', text: j.qcNote ? `Test rejected on ${j.asset}: ${j.qcNote}` : `Started inspecting ${j.asset}.`, people: j.qcNote ? ['Anil', j.operator] : ['Anil'] }),
+  transport: j => ({ kind: 'job', tone: 'amber', text: `Inspection done on ${j.asset}: it must be repaired in the workshop.`, people: ['Anil'] }),
+  working: j => ({ kind: 'job', tone: 'blue', text: `Started the repair on ${j.asset}: ${j.work}.`, people: ['Anil'] }),
+  complete: j => ({ kind: 'job', tone: 'green', text: `Repair finished on ${j.asset}. Sent for the test.`, people: ['Anil', j.operator] }),
+  closed: j => ({ kind: 'test', tone: 'green', text: `Test approved on ${j.asset}. ${j.id} is closed.`, people: ['Anil', j.operator] }),
+}
+export const updateJob = (id: string, f: (j: MJob) => MJob) => {
+  const before = mjobStore.get().find(j => j.id === id)
+  mjobStore.set(js => js.map(j => (j.id === id ? f(j) : j)))
+  const after = mjobStore.get().find(j => j.id === id)
+  if (before && after && before.stage !== after.stage) {
+    const m = MILESTONE[after.stage]?.(after)
+    if (m) logAct({ kind: m.kind, tone: m.tone, text: m.text, asset: after.asset, ref: after.id, people: m.people, actor: after.stage === 'closed' ? undefined : 'Anil' })
+  }
+}
 
 /** The test after the repair failed (by the operator or the Workshop Manager): the job goes back to inspection, with its last task open again. */
 export const failTest = (id: string, note: string) => updateJob(id, j => ({ ...j, stage: 'inspecting', qcNote: note, sign: undefined, transport: undefined, tasks: j.tasks.map((t, i) => (i === j.tasks.length - 1 ? { ...t, done: false } : t)) }))
@@ -88,6 +109,8 @@ export function signTest(id: string, who: 'operator' | 'wm', name: string): bool
     closed = !!sign.operator && !!sign.wm
     return { ...j, sign, stage: closed ? 'closed' : j.stage, qcNote: undefined }
   })
+  const j = mjobStore.get().find(x => x.id === id)
+  if (j && who === 'operator') logAct({ kind: 'test', tone: 'green', asset: j.asset, ref: j.id, text: `${name} signed the test of ${j.asset}.${closed ? ' Both sign-offs are in.' : ''}`, people: [name, 'Anil'], actor: name })
   return closed
 }
 /** Which of the two sign-offs are still missing. */

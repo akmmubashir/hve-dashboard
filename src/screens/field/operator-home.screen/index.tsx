@@ -6,7 +6,8 @@ import { Card, CardHeader, Pill, Button, Masked, StateGate } from '../../../shar
 import { useMJobs } from '../../../shared/affa/mechanicJob'
 import { useAffa } from '../../../shared/affa/context'
 import { IMG } from '../../../shared/affa/data'
-import { DailyCheck, CHECKS, TODAY, checkStore } from '../../../shared/affa/dailyCheck'
+import { CHECKS, TODAY, checkStore } from '../../../shared/affa/dailyCheck'
+import { WorkDayCard, useWorkDay } from '../../../shared/affa/workDay'
 import { readFieldEvents } from '../../../shared/affa/fieldBridge'
 import { useStore } from '../../../shared/affa/store'
 import { tsStore } from '../../../shared/affa/rentalStores'
@@ -25,6 +26,7 @@ export default function OperatorHome(props: Props) {
   const issueSent = ctx.flags.issueReported || events.some(e => e.kind === 'issue')
   const tests = useMJobs().filter(j => j.operator === 'Sunil Thomas' && ['complete', 'closed'].includes(j.stage))
   const waitingTests = tests.filter(t => t.stage === 'complete' && !t.sign?.operator)
+  const day = useWorkDay('Sunil Thomas', 'JCB-031')
   const phone = (_: string) => window.open('field/', '_blank')
 
   const mine = check.day === TODAY && check.asset === 'JCB-031' ? check : null
@@ -44,10 +46,10 @@ export default function OperatorHome(props: Props) {
         actions={<Button icon={<Smartphone className="h-4 w-4" />} onClick={() => phone('M01 My work')}>Open field app</Button>}
       />
 
-      <OperatorAlertBanner name="Sunil Thomas" />
+      <OperatorAlertBanner name="Sunil Thomas" toast={ctx.toast} />
       <StateGate state={state} emptyTitle="No assignment today" emptyText="Your rental manager hasn’t allocated you to a machine for today. Check again after 06:30.">
         <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <StatTile tone={checkDone ? (bad ? 'amber' : 'green') : 'amber'} icon={<ClipboardCheck className="h-5 w-5" />} label="Start-of-day check" value={checkDone ? 'Done' : `${marked} of ${CHECKS.length}`} sub={checkDone ? (bad ? `${bad} problem${bad > 1 ? 's' : ''} reported` : 'All fine') : 'Not sent yet'} onClick={() => jump('daily-check')} />
+          <StatTile tone={checkDone ? (bad ? 'amber' : 'green') : 'amber'} icon={<ClipboardCheck className="h-5 w-5" />} label="Start-of-day check" value={checkDone ? 'Done' : `${marked} of ${CHECKS.length}`} sub={checkDone ? (bad ? `${bad} problem${bad > 1 ? 's' : ''} reported` : 'All fine') : 'Not sent yet'} onClick={() => jump('work-day')} />
           <StatTile tone="blue" icon={<Clock3 className="h-5 w-5" />} label="Hours this week" value={`${weekHours} h`} sub="of 50 planned" onClick={() => jump('week')} />
           <StatTile tone={tsSent || decided ? 'green' : 'amber'} icon={<FileClock className="h-5 w-5" />} label="Today’s timesheet" value={decided === 'approved' ? 'Approved' : tsSent ? 'Sent' : 'Not sent'} sub={decided === 'approved' ? 'TS-0084 · locked by Rental' : tsSent ? 'TS-0084 · waiting for approval' : 'TS-0084 · from the phone'} onClick={() => ctx.navigate('OP02')} />
           <StatTile tone={issueSent ? 'red' : 'primary'} icon={<TriangleAlert className="h-5 w-5" />} label="Open issues" value={issueSent ? 1 : 0} sub={issueSent ? 'JOB-0093 in inspection' : 'Nothing reported today'} onClick={() => ctx.navigate('OP03')} />
@@ -83,19 +85,18 @@ export default function OperatorHome(props: Props) {
                     <p className="flex items-center gap-1.5 text-muted">Hire rate <Masked label="Hire rate" /></p>
                   </div>
                   <div className="mt-5 border-t border-line pt-4">
-                    <FlowSteps steps={[{ label: 'Check machine', done: checkDone }, { label: 'Work the shift', done: checkDone && tsSent }, { label: 'Send hours', done: tsSent }, { label: 'Rental approves', done: decided === 'approved' }]} />
+                    <FlowSteps steps={[{ label: 'Check machine', done: checkDone }, { label: 'Start work', done: !!day.start }, { label: 'Send hours and meter', done: !!day.end || tsSent }, { label: 'Rental approves', done: decided === 'approved' }]} />
                   </div>
                   <div className="mt-5 flex flex-wrap gap-2">
-                    <Button variant="primary" icon={<Clock3 className="h-4 w-4" />} onClick={() => phone('M02 Timesheet')}>Submit hours</Button>
-                    <Button variant="danger" icon={<TriangleAlert className="h-4 w-4" />} onClick={() => phone('M04 Report issue')}>Report issue</Button>
-                    <Button icon={<Gauge className="h-4 w-4" />} onClick={() => phone('M02 Meter reading')}>Meter reading</Button>
+                    <Button variant="primary" icon={<Gauge className="h-4 w-4" />} onClick={() => jump('work-day')}>{day.end ? 'Day finished' : day.start ? 'Finish work for today' : 'Start work'}</Button>
+                    <Button variant="danger" icon={<TriangleAlert className="h-4 w-4" />} onClick={() => ctx.navigate('OP03')}>Report issue</Button>
                   </div>
                 </div>
               </div>
             </Card>
 
-            <div id="daily-check" className="scroll-mt-6">
-              <DailyCheck asset="JCB-031" onReport={() => phone('M04 Report issue')} onSent={b => ctx.toast(b ? 'Check sent with ' + b + ' problem(s). Report the issue so the Workshop can look.' : 'Check sent. All fine.')} />
+            <div id="work-day" className="scroll-mt-6">
+              <WorkDayCard operator="Sunil Thomas" asset="JCB-031" toast={ctx.toast} onReport={() => phone('M04 Report issue')} />
             </div>
           </div>
 

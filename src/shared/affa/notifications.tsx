@@ -9,6 +9,7 @@ import { useApprovalCenter } from './approvalCenter'
 import { useSvcReqs } from './serviceFlow'
 import { useMJobs } from './mechanicJob'
 import { useOpAlerts, pendingFor } from './operatorAlert'
+import { useActivity, actFor, type ActKind } from './activity'
 
 export type NoteCat = 'approval' | 'service' | 'job' | 'money' | 'fleet' | 'contract'
 export type Note = { id: string; cat: NoteCat; title: string; sub?: string; when: string; to: ScreenKey; opts?: NavOpts }
@@ -30,14 +31,16 @@ export const markUnread = (id: string) => notifRead.set(r => r.filter(x => x !==
 
 const k = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
-export function useNotifications(role: Role): { notes: Note[]; unread: number; read: string[] } {
+/** `who` is the person's name when it is not the sample person of the role (the phone signs in real people). */
+export function useNotifications(role: Role, who?: string): { notes: Note[]; unread: number; read: string[] } {
   const reqs = useApprovals()
   const center = useApprovalCenter(role)
   const svc = useSvcReqs()
   const mjobs = useMJobs()
   const read = useNotifRead()
   const opAlerts = useOpAlerts()
-  const me = ROLE_LABEL[role].person
+  const acts = useActivity()
+  const me = who ?? ROLE_LABEL[role].person
   const notes: Note[] = []
   const add = (n: Note) => { if (!notes.some(x => x.id === n.id)) notes.push(n) }
   const field = role === 'op' || role === 'mech'
@@ -64,14 +67,19 @@ export function useNotifications(role: Role): { notes: Note[]; unread: number; r
   // Job events for the people who act on them.
   if (role === 'wm') {
     mjobs.filter(j => j.stage === 'complete' && !j.sign?.wm).forEach(j => add({ id: `test-${j.id}-${j.sign?.operator ? 'op' : 'none'}`, cat: 'job', title: `${j.asset} is fixed and waiting for your test sign-off`, sub: j.sign?.operator ? `${j.sign.operator} has signed` : `Waiting for ${j.operator} too`, when: 'Today', to: 'W03', opts: { focus: j.id } }))
-    mjobs.filter(j => j.stage === 'transport' && j.transport === 'requested').forEach(j => add({ id: `tr-${j.id}`, cat: 'job', title: `${j.asset} must move to the workshop: assign an operator`, sub: j.id, when: 'Today', to: 'W03', opts: { focus: j.id } }))
   }
+  if (role === 'wm' || role === 'rm' || role === 're') mjobs.filter(j => j.stage === 'transport' && j.transport === 'requested').forEach(j => add({ id: `tr-${j.id}`, cat: 'job', title: `${j.asset} must move to the workshop: assign an operator`, sub: j.id, when: 'Today', to: 'FP01', opts: { focus: `move:${j.id}` } }))
   if (role === 'op') pendingFor(opAlerts, me).forEach(a => add({ id: `opa-${a.id}`, cat: 'fleet', title: a.kind === 'move' ? `Take ${a.asset} to the workshop: read and confirm` : `${a.asset} is going for service: read and confirm`, sub: a.site, when: a.at, to: 'OP01' }))
   if (role === 'op') mjobs.filter(j => j.stage === 'complete' && !j.sign?.operator && j.operator === me).forEach(j => add({ id: `optest-${j.id}`, cat: 'job', title: `${j.asset} is repaired: test it and sign`, sub: j.work, when: 'Today', to: 'OP01' }))
   if (role === 'mech') {
     mjobs.filter(j => j.stage === 'assigned').forEach(j => add({ id: `new-${j.id}`, cat: 'job', title: `New job: ${j.asset} · ${j.work}`, sub: `${j.id} · ${j.p}`, when: 'Today', to: 'MC02', opts: { focus: j.id } }))
     mjobs.filter(j => j.stage === 'inspecting' && j.qcNote).forEach(j => add({ id: `rej-${j.id}-${j.qcNote}`, cat: 'job', title: `Test rejected on ${j.asset}`, sub: j.qcNote, when: 'Today', to: 'MC02', opts: { focus: j.id } }))
   }
+
+  // What happened today to this person's work, from the history. Their own actions are not news to them.
+  const CAT: Record<ActKind, NoteCat> = { move: 'fleet', service: 'service', job: 'job', test: 'job', work: 'job' }
+  actFor(acts, me).filter(a => a.day === 'Today' && a.actor !== me && !a.text.startsWith('Read the alert') && !(role === 'mech' && a.text.startsWith('Test rejected')))
+    .forEach(a => add({ id: `act-${a.id}`, cat: CAT[a.kind], title: a.text, sub: [a.asset, a.ref].filter(Boolean).join(' · '), when: a.at, to: role === 'op' ? 'HS01' : role === 'mech' ? 'HS01' : 'FP01' }))
 
   // Other records that changed.
   ;([

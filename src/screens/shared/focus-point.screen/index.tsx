@@ -4,7 +4,7 @@ import { Shell, PageHeader } from '../../../shared/affa/Shell'
 import { Card, Button, Segmented } from '../../../shared/affa/ui'
 import { useAffa, ROLE_LABEL, type Role } from '../../../shared/affa/context'
 import { useFocus, useFocusDock, focusDock, FocusRow, KINDS, KIND_ORDER, type FocusKind } from '../../../shared/affa/focus'
-import { ServiceRequests } from '../../../shared/affa/jobFlow'
+import { ServiceRequests, MoveRequests } from '../../../shared/affa/jobFlow'
 import { ApprovalsSection } from '../../../shared/affa/approvalCenter'
 
 /** FP01 — Focus Point: every decision, action, approval, emergency and daily task for the signed-in role, in one place. */
@@ -29,10 +29,10 @@ export default function FocusPoint() {
     return () => clearInterval(t)
   }, [ctx.focus])
 
-  const listed = items.filter(i => i.section !== 'svc' && i.section !== 'appr')
+  const listed = items.filter(i => !i.section)
   const hasAppr = role !== 'op' && role !== 'mech' && role !== 'admin' && role !== 'aud'
   const branch = ctx.focus?.startsWith('branch:') ? ctx.focus.slice(7) : undefined
-  const focusId = ctx.focus && !branch && ctx.focus !== 'service' ? ctx.focus : undefined
+  const focusId = ctx.focus && !branch && ctx.focus !== 'service' && !ctx.focus.startsWith('move:') ? ctx.focus : undefined
   const tiles: { k: FocusKind; n: number }[] = KIND_ORDER.map(k => ({ k, n: counts[k] }))
   const nothing = listed.length === 0 && !hasSvc
 
@@ -69,7 +69,7 @@ export default function FocusPoint() {
           const cap = more[k] ? rows.length : 6
           return (
             <React.Fragment key={k}>
-              {k === 'approval' && hasSvc && (view === 'all' || view === 'approval' || view === 'action') && <ServiceRequests role={role as 'wm' | 'rm' | 're'} />}
+              {k === 'approval' && hasSvc && (view === 'all' || view === 'approval' || view === 'action') && <><MoveRequests role={role as 'wm' | 'rm' | 're'} focusId={ctx.focus} /><ServiceRequests role={role as 'wm' | 'rm' | 're'} /></>}
               {k === 'approval' && hasAppr && (view === 'all' || view === 'approval') && <ApprovalsSection role={role} focusId={focusId} tab={ctx.tab} branch={branch} />}
               {rows.length > 0 && (
                 <Card pad={false}>

@@ -49,3 +49,28 @@ export function DailyCheck({ asset, mobile, onReport, onSent }: { asset: string;
     </div>
   )
 }
+
+/** Just the seven check rows, for a form that has its own send button (the operator's start of day: check and meter in one). */
+export function CheckRows({ asset, mobile }: { asset: string; mobile?: boolean }) {
+  const st = useStore(checkStore)
+  const mine = st.day === TODAY && st.asset === asset ? st : { day: TODAY, asset, marks: {}, sent: false }
+  const mark = (c: string, v: 'ok' | 'bad') => {
+    const cur = checkStore.get()
+    const base = cur.day === TODAY && cur.asset === asset ? cur : { day: TODAY, asset, marks: {}, sent: false }
+    checkStore.set({ ...base, sent: false, marks: { ...base.marks, [c]: v } })
+  }
+  const big = mobile ? 'min-h-12 text-[16px]' : 'min-h-10 text-[13px]'
+  return (
+    <ul className="divide-y divide-line">
+      {CHECKS.map(c => (
+        <li key={c} className="flex flex-wrap items-center gap-2 py-2.5">
+          <span className={`min-w-0 flex-1 ${mobile ? 'text-[16px]' : 'text-[14px]'}`}>{c}</span>
+          <span className="flex gap-1.5">
+            <button type="button" aria-pressed={mine.marks[c] === 'ok'} onClick={() => mark(c, 'ok')} className={`rounded-xl border px-4 font-medium ${big} ${mine.marks[c] === 'ok' ? 'border-finance bg-finance text-white' : 'border-border bg-card text-ink'}`}>OK</button>
+            <button type="button" aria-pressed={mine.marks[c] === 'bad'} onClick={() => mark(c, 'bad')} className={`rounded-xl border px-4 font-medium ${big} ${mine.marks[c] === 'bad' ? 'border-alert bg-alert text-white' : 'border-border bg-card text-ink'}`}>Problem</button>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}

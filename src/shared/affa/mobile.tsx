@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
-import { ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch, Recycle } from 'lucide-react'
+import { Bell, ArrowLeft, CloudOff, Languages, CircleCheck, Minus, Plus, House, Clock3, TriangleAlert, Inbox, UserRound, Wrench, PackageSearch, Recycle } from 'lucide-react'
 import { Avatar } from './ui'
 import { IMG } from './data'
 import type { Person } from './people'
@@ -9,12 +9,13 @@ import { useStore } from './store'
 import { useMJobs, mjobStore, STAGE_LABEL, type MJob } from './mechanicJob'
 import { outbox } from './outbox'
 import { tsStore } from './rentalStores'
+import { useNotifications } from './notifications'
 
-export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'ME' | 'HRS' | 'M07' | 'IN'
+export type MKey = 'M01' | 'M02' | 'M04' | 'M06' | 'QC' | 'M03' | 'M05' | 'ME' | 'HRS' | 'M07' | 'IN' | 'NT'
 
 /** The URL path each field-app screen lives at. */
 export const M_ROUTES: Record<MKey, string> = {
-  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', M07: '/removed-parts', IN: '/sign-in',
+  M01: '/my-work', M02: '/timesheet', M04: '/report-issue', M06: '/pending-submissions', QC: '/operator-qc-test', M03: '/mechanic-job', M05: '/parts', ME: '/me', HRS: '/my-hours', M07: '/removed-parts', IN: '/sign-in', NT: '/activity',
 }
 
 export const ROUTE_M: Record<string, MKey> = Object.fromEntries(
@@ -167,6 +168,7 @@ export function MobileShell({ title, sub, back, onBack, children, footer, nav = 
             <h1 className="truncate text-[20px] font-bold leading-6">{title}</h1>
             {sub && <p className="truncate text-[14px] text-white/80">{sub}</p>}
           </div>
+          {m.me && <BellButton />}
           <button onClick={() => m.setLang(ar ? 'en' : 'ar')} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-[13px] font-semibold active:bg-white/25" aria-label={ar ? 'Switch to English' : 'Switch language'}>
             <Languages className="h-4 w-4" />{ar ? 'EN' : 'عربي'}
           </button>
@@ -180,6 +182,20 @@ export function MobileShell({ title, sub, back, onBack, children, footer, nav = 
       {showNav && <BottomNav />}
       <MToast />
     </div>
+  )
+}
+
+/** The bell in the header: unread notifications for the signed-in person. Opens notifications and history. */
+function BellButton() {
+  const m = useMobile()
+  const ar = m.lang === 'ar'
+  const role = m.me?.role === 'mech' ? 'mech' : 'op'
+  const { unread } = useNotifications(role, m.me?.name)
+  return (
+    <button onClick={() => m.go('NT')} aria-label={ar ? 'الإشعارات' : unread ? `Notifications, ${unread} unread` : 'Notifications'} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 active:bg-white/25">
+      <Bell className="h-5 w-5" />
+      {unread > 0 && <span className="tabular absolute -end-0.5 -top-0.5 grid h-[20px] min-w-[20px] place-items-center rounded-full bg-alert px-1 text-[12px] font-bold leading-none text-white ring-2 ring-[#047857]">{unread}</span>}
+    </button>
   )
 }
 

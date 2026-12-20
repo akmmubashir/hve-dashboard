@@ -5,12 +5,13 @@ import { Card, CardHeader, Button, Pill, Avatar, Thumb, Field, Modal, Segmented,
 import { useAffa, ROLE_LABEL } from './context'
 import { usePeople } from './people'
 import { useSettings } from './settings'
-import { operatorOn, sendOperatorAlert, sendMoveAlert } from './operatorAlert'
+import { operatorOn, sendOperatorAlert } from './operatorAlert'
+import { offerMove, withdrawMove, arrivedAtWorkshop, availableOperators } from './moveFlow'
 import { Select } from '../../components/ui/select'
 import { vehicleStore } from './registry'
 import { serviceOf } from './servicePlan'
 import { useSvcReqs, decideService, arrangeReplacement, createJobCard, type SvcReq } from './serviceFlow'
-import { failTest, signTest, setTransport, setTestOperator, signWaiting, submitInspection, type MJob, type InspectionResult } from './mechanicJob'
+import { failTest, signTest, setTransport, setTestOperator, signWaiting, submitInspection, useMJobs, type MJob, type InspectionResult } from './mechanicJob'
 
 const WM = 'Rajesh Kumar'
 const CHECKS = ['The fault is gone, checked on the machine', 'Test run of 30 minutes: no leak, noise or warning light', 'Guards, covers and safety devices fitted', 'Old parts registered and the area is clean']
@@ -86,33 +87,94 @@ export function TestingPanel({ j }: { j: MJob }) {
   )
 }
 
-/** Moving a machine to the workshop: the Workshop Manager gives the move to an operator, then it is confirmed arrived. The truck and driver are outside the system. */
+/** The Workshop Manager, Rental Manager or Rental Executive can give a move to the workshop to an operator. */
+export const MOVE_ROLES = ['wm', 'rm', 're']
+/** Asks an available operator to take the machine in. They accept or decline on the phone or in the ERP. */
+export function assignMover(j: MJob, who: string, by: string) { offerMove(j, who, by) }
+
+/** Operator picker for a move: only operators who are free (not on leave, not on another job, not already carrying a move). */
+function MoverPicker({ j, who, setWho }: { j: MJob; who: string; setWho: (v: string) => void }) {
+  const opts = availableOperators(j.asset)
+  return (
+    <div className="space-y-2">
+      {j.moveNote && <p className="flex gap-2 rounded-[10px] bg-alert-tint p-2.5 text-[13px] text-alert-ink"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />{j.moveNote}. Choose someone else.</p>}
+      <Field label="Available operators" hint={opts.length ? 'Only operators who are free now are listed. The operator gets a request and accepts it.' : 'Nobody is free right now. Try again later or free an operator first.'}>
+        <Select value={who} onChange={e => setWho(e.target.value)} className={inputCls}><option value="">Choose an operator</option>{opts.map(o => <option key={o.name} value={o.name}>{o.name} · {o.note}</option>)}</Select>
+      </Field>
+    </div>
+  )
+}
+
+/** Moving a machine to the workshop: an available operator is asked, accepts, takes it in and confirms arrival. The truck and driver are outside the system. */
 export function TransportPanel({ j }: { j: MJob }) {
   const ctx = useAffa()
-  const ops = usePeople().filter(p => p.role === 'op' && p.status === 'active')
-  const usual = operatorOn(j.asset)?.name ?? ''
-  const [who, setWho] = useState(usual)
+  const [who, setWho] = useState('')
   if (j.stage !== 'transport') return null
   const isWm = ctx.role === 'wm'
+  const canAssign = !!ctx.role && MOVE_ROLES.includes(ctx.role)
   const send = () => {
-    if (!who) return
-    setTransport(j.id, 'transit', who)
-    sendMoveAlert({ asset: j.asset, operator: who, site: j.site.startsWith('Moving') ? 'From site' : j.site, ref: j.id, by: WM })
-    ctx.toast(`${who} is taking ${j.asset} to the workshop and has been alerted.`)
+    if (!who || !ctx.role) return
+    assignMover(j, who, ROLE_LABEL[ctx.role].person)
+    ctx.toast(`${who} was asked to take ${j.asset} in. Waiting for them to accept.`)
   }
+  const msg = j.transport === 'requested' ? 'The mechanic found it must be repaired in the workshop. Ask an available operator to take it in. The truck is arranged outside this system.'
+    : j.transport === 'offered' ? `${j.mover} was asked and has not accepted yet.` : `${j.mover ?? 'The operator'} accepted and is on the way. The operator confirms when it is at the workshop.`
   return (
     <Card className="border-workshop-line">
       <CardHeader title="Move to the workshop" sub={`${j.asset} · ${j.site.startsWith('Moving') ? 'from site' : j.site}`} />
-      <div className="flex items-center gap-3 rounded-[12px] bg-workshop-tint p-3 text-[13px] text-workshop-ink"><Truck className="h-5 w-5 shrink-0" />{j.transport === 'requested' ? 'The mechanic found it must be repaired in the workshop. Choose the operator who takes it in. The truck is arranged outside this system.' : `${j.mover ?? 'The operator'} is taking it in. Confirm when it reaches the workshop.`}</div>
-      {j.transport === 'requested' && isWm && (
-        <>
-          <Field label="Operator to take it in" hint={usual ? `${usual} is the operator on ${j.asset}.` : `No operator is on ${j.asset}. Choose one.`}>
-            <Select value={who} onChange={e => setWho(e.target.value)} className={`${inputCls} mt-3`}><option value="">Choose an operator</option>{usual && !ops.some(p => p.name === usual) && <option value={usual}>{usual}</option>}{ops.map(p => <option key={p.id} value={p.name}>{p.name} · {p.branch}</option>)}</Select>
-          </Field>
-          <Button variant="primary" className="mt-3 w-full" disabled={!who} icon={<Truck className="h-4 w-4" />} onClick={send}>Assign operator · on the way</Button>
-        </>
+      <div className="flex items-center gap-3 rounded-[12px] bg-workshop-tint p-3 text-[13px] text-workshop-ink"><Truck className="h-5 w-5 shrink-0" />{msg}</div>
+      {j.transport === 'requested' && canAssign && (
+        <div className="mt-3 space-y-3">
+          <MoverPicker j={j} who={who} setWho={setWho} />
+          <Button variant="primary" className="w-full" disabled={!who} icon={<Truck className="h-4 w-4" />} onClick={send}>Send request to the operator</Button>
+        </div>
       )}
-      {j.transport === 'transit' && (isWm || ctx.role === 'mech') && <Button variant="primary" className="mt-3 w-full" icon={<Warehouse className="h-4 w-4" />} onClick={() => { setTransport(j.id, 'arrived'); ctx.toast(`${j.asset} arrived at the workshop. The mechanic can start the repair.`) }}>Arrived at the workshop</Button>}
+      {j.transport === 'offered' && canAssign && <Button className="mt-3 w-full" onClick={() => { withdrawMove(j, ROLE_LABEL[ctx.role!].person); ctx.toast('Request withdrawn. Choose another operator.') }}>Withdraw and choose someone else</Button>}
+      {j.transport === 'transit' && (isWm || ctx.role === 'mech') && <Button className="mt-3 w-full" icon={<Warehouse className="h-4 w-4" />} onClick={() => { arrivedAtWorkshop(j.id, isWm ? ROLE_LABEL.wm.person : 'Anil'); ctx.toast(`${j.asset} arrived at the workshop. The mechanic can start the repair.`) }}>Confirm it arrived (if the operator has not)</Button>}
+    </Card>
+  )
+}
+
+/** Assign the operator for a move without leaving the page it was raised on. */
+export function AssignMoverModal({ j, role, onClose }: { j: MJob; role: 'wm' | 'rm' | 're'; onClose: () => void }) {
+  const ctx = useAffa()
+  const [who, setWho] = useState('')
+  const go = () => { assignMover(j, who, ROLE_LABEL[role].person); onClose(); ctx.toast(`${who} was asked to take ${j.asset} in. Waiting for them to accept.`) }
+  return (
+    <Modal open onClose={onClose} title={`Move ${j.asset} to the workshop`} sub={`${j.id} · ${j.work}`} width={500}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!who} icon={<Truck className="h-4 w-4" />} onClick={go}>Send request to the operator</Button></>}>
+      <div className="space-y-4">
+        <div className="rounded-[12px] bg-page p-3 text-[13px]"><p className="font-semibold">{j.asset} · {j.model}</p><p className="mt-0.5 text-muted">{j.site.startsWith('Moving') ? 'Out on site' : j.site}. {j.result?.findings ? `Mechanic found: ${j.result.findings}.` : ''}</p></div>
+        <MoverPicker j={j} who={who} setWho={setWho} />
+        <p className="flex gap-2 text-[13px] text-muted"><Truck className="mt-0.5 h-4 w-4 shrink-0" />The operator gets a request on the phone and in the ERP, and accepts it or says why not. The truck and its driver are arranged outside this system.</p>
+      </div>
+    </Modal>
+  )
+}
+
+/** Machines waiting to move to the workshop, and the ones on the way. Shown in Focus Point to the Workshop Manager, Rental Manager and Rental Executive. */
+export function MoveRequests({ role, focusId }: { role: 'wm' | 'rm' | 're'; focusId?: string }) {
+  const ctx = useAffa()
+  const jobs = useMJobs().filter(j => j.stage === 'transport')
+  const [pick, setPick] = useState<string | null>(focusId?.startsWith('move:') ? focusId.slice(5) : null)
+  if (!jobs.length) return null
+  const sel = jobs.find(j => j.id === pick && j.transport === 'requested')
+  const img = (a: string) => vehicleStore.get().find(v => v.id === a)?.img ?? ''
+  return (
+    <Card className="mb-6" id="moves">
+      <CardHeader title="Moves to the workshop" icon={<Truck className="h-4 w-4" />} sub="The mechanic found these must be repaired in the workshop. Ask an available operator; they accept, take it in and confirm. The truck is arranged outside the system." />
+      <ul className="divide-y divide-line">
+        {jobs.map(j => (
+          <li key={j.id} className="flex flex-wrap items-center gap-3 py-3">
+            <Thumb src={img(j.asset)} size={40} />
+            <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold">{j.asset} · {j.model.split(' · ')[0]} <span className="font-normal text-muted">{j.id}</span></p><p className="text-[12px] text-muted">{j.work}</p>{j.moveNote && j.transport === 'requested' && <p className="mt-0.5 text-[12px] font-medium text-alert-ink">{j.moveNote}</p>}</div>
+            {j.transport === 'requested' && <Button size="sm" variant="primary" icon={<Truck className="h-3.5 w-3.5" />} onClick={() => setPick(j.id)}>{j.moveNote ? 'Choose another operator' : 'Assign operator'}</Button>}
+            {j.transport === 'offered' && <><Pill tone="amber" icon={<Hourglass className="h-3 w-3" />}>Waiting for {j.mover} to accept</Pill><Button size="sm" onClick={() => { withdrawMove(j, ROLE_LABEL[role].person); ctx.toast('Request withdrawn.') }}>Withdraw</Button></>}
+            {j.transport === 'transit' && <Pill tone="green" icon={<Truck className="h-3 w-3" />}>{j.mover} accepted · on the way</Pill>}
+          </li>
+        ))}
+      </ul>
+      {sel && <AssignMoverModal j={sel} role={role} onClose={() => setPick(null)} />}
     </Card>
   )
 }

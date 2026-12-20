@@ -2,7 +2,7 @@ import React, { createContext, useContext } from 'react'
 import { viewAllowed, setBaseCan } from './permissions'
 
 export type ScreenKey =
-  | 'CAL' | 'FP01' | 'NT01' | 'G06' | 'R01' | 'R16' | 'R19' | 'R24' | 'W01' | 'W14' | 'P01' | 'F01' | 'F10' | 'V01' | 'AD05'
+  | 'CAL' | 'FP01' | 'NT01' | 'HS01' | 'G06' | 'R01' | 'R16' | 'R19' | 'R24' | 'W01' | 'W14' | 'P01' | 'F01' | 'F10' | 'V01' | 'AD05'
   // Workshop + purchase/store list workspaces
   | 'W05' | 'W08' | 'W10' | 'P02' | 'P04' | 'P06' | 'P08' | 'ST01' | 'ST05' | 'S02'
   // Rental list screens
@@ -129,7 +129,7 @@ export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   AD06: '/audit', AD07: '/migration-status',
   OP01: '/operator-home', OP02: '/my-timesheets', OP03: '/my-issues', MC01: '/mechanic-home', MC02: '/mechanic-work', MC03: '/parts-requests', MC04: '/my-job-hours',
   CU01: '/profile-360', G07: '/profitability', W09: '/fleet-health', P09: '/suppliers', ST06: '/stock-count', F14: '/payroll', F15: '/expense-claims',
-  CAL: '/calendar', FP01: '/focus-point', NT01: '/notifications', LOGIN: '/login', PROFILE: '/profile',
+  CAL: '/calendar', FP01: '/focus-point', NT01: '/notifications', HS01: '/my-history', LOGIN: '/login', PROFILE: '/profile',
 }
 
 export const ROUTE_SCREENS: Record<string, ScreenKey> = Object.fromEntries(
@@ -159,9 +159,9 @@ export function canOpen(role: Role | null, key: ScreenKey): boolean {
 function baseCanOpen(role: Role | null, key: ScreenKey): boolean {
   if (!role) return false
   if (key === 'LOGIN' || key === 'PROFILE' || key === 'CAL' || key === 'FP01' || key === 'NT01') return true
-  if (role === 'op') return key === 'OP01' || key === 'OP02' || key === 'OP03'
-  if (role === 'mech') return key === 'MC01' || key === 'MC02' || key === 'MC03' || key === 'MC04'
-  if (key === 'OP01' || key === 'OP02' || key === 'OP03' || key === 'MC01' || key === 'MC02' || key === 'MC03' || key === 'MC04') return false
+  if (role === 'op') return key === 'OP01' || key === 'OP02' || key === 'OP03' || key === 'HS01'
+  if (role === 'mech') return key === 'HS01' || key === 'MC01' || key === 'MC02' || key === 'MC03' || key === 'MC04'
+  if (key === 'HS01' || key === 'OP01' || key === 'OP02' || key === 'OP03' || key === 'MC01' || key === 'MC02' || key === 'MC03' || key === 'MC04') return false
   if (role === 'aud') return AUDITOR.includes(key)
   if (key === 'AD06' || key === 'AD07') return role === 'admin' || role === 'gm'
   if (key === 'AD02') return ['admin', 'gm', 'rm', 'wm'].includes(role)

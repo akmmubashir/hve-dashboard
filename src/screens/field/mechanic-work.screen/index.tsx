@@ -7,6 +7,7 @@ import { IMG } from '../../../shared/affa/data'
 import { askContact } from '../../../shared/affa/actions'
 import { peopleStore } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
+import { arrivedAtWorkshop } from '../../../shared/affa/moveFlow'
 import { useMJobs, updateJob, startInspection, setTransport, jobSteps, signWaiting, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
 import { InspectionModal } from '../../../shared/affa/jobFlow'
 import { Select } from '../../../components/ui/select'
@@ -64,7 +65,7 @@ export default function MC02MechanicWork(props: Props) {
               {j.stage === 'assigned' && <><Button variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => { up(x => ({ ...x, stage: 'accepted' })); ctx.toast(`${j.id} accepted — Rajesh sees it in Assigned.`) }}>Accept job</Button><Button icon={<X className="h-4 w-4" />} onClick={() => setModal('decline')}>Can’t take it</Button></>}
               {j.stage === 'accepted' && !j.result && <Button variant="primary" icon={<Search className="h-4 w-4" />} onClick={() => { startInspection(j.id); ctx.toast(`Inspection started on ${j.asset}.`, 'info') }}>Start inspection</Button>}
               {j.stage === 'inspecting' && <Button variant="primary" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => setModal('inspect')}>Record inspection result</Button>}
-              {j.stage === 'transport' && j.transport === 'transit' && <Button variant="primary" icon={<Warehouse className="h-4 w-4" />} onClick={() => { setTransport(j.id, 'arrived'); ctx.toast(`${j.asset} is at the workshop. Start the repair when ready.`) }}>Machine arrived</Button>}
+              {j.stage === 'transport' && j.transport === 'transit' && <Button variant="primary" icon={<Warehouse className="h-4 w-4" />} onClick={() => { arrivedAtWorkshop(j.id, 'Anil'); ctx.toast(`${j.asset} is at the workshop. Start the repair when ready.`) }}>Machine arrived</Button>}
               {j.stage === 'accepted' && !!j.result && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working' }))}>Start work</Button>}
               {j.stage === 'paused' && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working', pauseReason: undefined }))}>Resume</Button>}
               {working && <Button icon={<Pause className="h-4 w-4" />} onClick={() => setModal('pause')}>Pause</Button>}
