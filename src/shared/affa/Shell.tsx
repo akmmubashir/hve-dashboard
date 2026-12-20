@@ -5,7 +5,7 @@ import {
   CalendarRange, HardHat, Clock3, Undo2, Receipt, UserRound, PlusCircle, ClipboardList, Send, Gauge,
   Wrench, KanbanSquare, History, CalendarClock, Cog, Recycle, FileSearch, ShoppingCart, PackageCheck,
   Boxes, ArrowLeftRight, Banknote, BookOpen, Landmark, Percent, PiggyBank, LockKeyhole, Settings2,
-  Database, ScrollText, Search, Bell, ChevronDown, Menu, PanelLeftClose, Languages, Check, ArrowLeft,
+  Database, PackagePlus, ScrollText, Search, Bell, ChevronDown, Menu, PanelLeftClose, Languages, Check, ArrowLeft,
   CalendarDays, CircleCheck, Info, TriangleAlert, LogOut, X, Repeat2,
   Activity, TrendingUp, HandCoins, ClipboardCheck, Contact, RotateCcw, Eye, Lock, Crosshair,
 } from 'lucide-react'
@@ -85,8 +85,8 @@ const NAV: Record<Role, NavItem[]> = {
   ],
   ps: [
     { key: 'dashboard', en: 'Purchase & store', ar: 'المشتريات والمخزن', Icon: LayoutDashboard, to: 'P01' },
+    { key: 'partreq', en: 'Part requests', ar: 'طلبات القطع', Icon: PackagePlus, to: 'P10' },
     { key: 'requisitions', en: 'Requisitions', ar: 'طلبات الشراء', Icon: FileSearch, to: 'P02' },
-    { key: 'quotations', en: 'Quotations', ar: 'عروض الأسعار', Icon: ScrollText, to: 'P04' },
     { key: 'po', en: 'Purchase orders', ar: 'أوامر الشراء', Icon: ShoppingCart, to: 'P06' },
     { key: 'suppliers', en: 'Suppliers', ar: 'الموردون', Icon: Contact, to: 'P09' },
     { key: 'grn', en: 'Goods received', ar: 'البضائع المستلمة', Icon: PackageCheck, to: 'P08' },

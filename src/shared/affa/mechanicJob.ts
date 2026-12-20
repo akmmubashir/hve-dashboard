@@ -16,7 +16,16 @@ export type Transport = 'requested' | 'offered' | 'transit' | 'arrived'
 /** The test after the repair needs two names: the operator who runs it and the Workshop Manager. */
 export type Signoff = { operator?: string; wm?: string }
 export type Task = { name: string; done: boolean; extra?: { est: number; status: 'approved' | 'waiting' } }
-export type PartReq = { id: string; part: string; partNo: string; model: string; serial: string; qty: number; need: 'today' | 'later'; status: 'issued' | 'toStore' | 'withWm' | 'ordered' }
+export type PartReq = { id: string; part: string; partNo: string; model: string; serial: string; qty: number; need: 'today' | 'later'; /**
+   * In stock: toStore (the store has the request) → dispatched (store sent it with an operator) → collected (the operator has it) → issued (the mechanic has it).
+   * Not in stock: purReq (with the Purchase / Store Manager) → purApproved → po (order placed) → the store receives it → toStore and on as above.
+   * `ordered` and `withWm` are older saved values; stageOf() reads them as po and purReq.
+   */
+  status: 'issued' | 'toStore' | 'dispatched' | 'collected' | 'purReq' | 'purApproved' | 'po' | 'ordered' | 'withWm'
+  /** The operator who collects it from the store and brings it to the mechanic. */
+  collector?: string
+  /** The purchase order it was bought on. */
+  po?: string }
 export type Removed = { part: string; kg: number; cond: 'Scrap' | 'Reusable' | 'Repairable'; id: string }
 export type MJob = {
   /** Who runs the quality test after the repair. */
@@ -44,7 +53,7 @@ const INITIAL: MJob[] = [
     tasks: [{ name: 'Isolate hydraulics & drain', done: true }, { name: 'Replace boom hose', done: true }, { name: 'Replace main pump', done: false }, { name: 'Fit seal kit, refill and bleed', done: false }],
     parts: [
       { id: 'ISS-0311', part: 'Hydraulic pump (new)', partNo: 'A10VO-45', model: 'CAT 320', serial: 'R9021877', qty: 1, need: 'today', status: 'issued' },
-      { id: 'RQ-0142', part: 'Pump seal kit', partNo: 'HSK-320-B', model: 'CAT 320', serial: '—', qty: 2, need: 'today', status: 'ordered' },
+      { id: 'RQ-0142', part: 'Pump seal kit', partNo: 'HSK-320-B', model: 'CAT 320', serial: '—', qty: 2, need: 'today', status: 'po', po: 'PO-0217' },
     ],
     removed: [],
   },

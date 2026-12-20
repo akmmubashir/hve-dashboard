@@ -1,4 +1,5 @@
 import React from 'react'
+import { PART_LABEL, PART_TONE, stageOf } from '../../../shared/affa/partFlow'
 import { Wrench, Smartphone, PackagePlus, Recycle, Package, Hourglass, CircleCheck, Truck } from 'lucide-react'
 import { Shell } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Pill, Button, Masked, StateGate } from '../../../shared/affa/ui'
@@ -24,7 +25,7 @@ export default function MechanicParts(props: Props) {
   const allParts = mjobs.flatMap(j => j.parts.map(p => ({ ...p, job: j.id })))
   const gone = mjobs.flatMap(j => j.removed.map(r => ({ ...r, job: j.id, asset: j.asset })))
   const toRegister = live.some(j => j.id === 'JOB-0092') && !gone.some(r => r.job === 'JOB-0092')
-  const n = (s: string) => allParts.filter(p => p.status === s).length
+  const n = (s: string) => allParts.filter(p => stageOf(p) === s).length
 
   return (
     <Shell role="mech" active="parts" context="AFFA Heavy Equipment · Sohar">
@@ -39,9 +40,9 @@ export default function MechanicParts(props: Props) {
 
       <StateGate state={ownWorkshop ? state : 'empty'} emptyTitle="No parts requested" emptyText="Parts you request from a job card appear here.">
         <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <StatTile tone="blue" icon={<Package className="h-5 w-5" />} label="With the store" value={n('toStore') + n('withWm')} sub="waiting to be issued" />
-          <StatTile tone={n('ordered') ? 'amber' : 'primary'} icon={<Truck className="h-5 w-5" />} label="On order" value={n('ordered')} sub={n('ordered') ? 'not in stock yet' : 'nothing waiting on supplier'} />
-          <StatTile tone="green" icon={<CircleCheck className="h-5 w-5" />} label="Issued" value={n('issued')} sub="with you" />
+          <StatTile tone="blue" icon={<Package className="h-5 w-5" />} label="With the store" value={n('toStore') + n('dispatched') + n('collected')} sub="being sent to you" />
+          <StatTile tone={n('po') + n('purReq') + n('purApproved') ? 'amber' : 'primary'} icon={<Truck className="h-5 w-5" />} label="Purchase" value={n('po') + n('purReq') + n('purApproved')} sub={n('po') + n('purReq') + n('purApproved') ? 'not in stock, being bought' : 'nothing being bought'} />
+          <StatTile tone="green" icon={<CircleCheck className="h-5 w-5" />} label="Received" value={n('issued')} sub="with you" />
           <StatTile tone="primary" icon={<Recycle className="h-5 w-5" />} label="Removed parts" value={gone.length + (toRegister ? 1 : 0) + 1} sub={toRegister ? '1 still to register' : 'all handed to the yard'} />
         </div>
 
@@ -54,7 +55,7 @@ export default function MechanicParts(props: Props) {
                   <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
                     <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{p.partNo} {p.part.toLowerCase()} × {p.qty}</p><p className="text-[12px] text-muted">{p.job} · {p.id} · {p.need === 'today' ? 'needed today' : 'needed in 2 days'}</p></div>
                     <span className="flex items-center gap-1.5 text-[12px] text-muted">Unit cost <Masked label="Unit cost" /></span>
-                    <Pill tone={p.status === 'issued' ? 'green' : p.status === 'ordered' ? 'amber' : 'blue'}>{{ issued: 'Issued', toStore: 'With store', withWm: 'Waiting for Rajesh', ordered: 'On order' }[p.status]}</Pill>
+                    <Pill tone={PART_TONE[stageOf(p)]}>{PART_LABEL[stageOf(p)]}</Pill>
                   </li>
                 ))}
               </ul>

@@ -5,7 +5,7 @@ import { OPERATORS } from './rentalData'
 import { logAct } from './activity'
 
 export type AlertState = 'new' | 'accepted' | 'declined' | 'done'
-export type OpAlert = { id: string; kind?: 'service' | 'move'; asset: string; operator: string; site: string; msg: string; ref: string; by: string; at: string; state?: AlertState; /** Older saved alerts. */ seen?: boolean; reason?: string }
+export type OpAlert = { id: string; kind?: 'service' | 'move' | 'part'; /** For a part to collect: the request and its name. */ part?: string; partName?: string; asset: string; operator: string; site: string; msg: string; ref: string; by: string; at: string; state?: AlertState; /** Older saved alerts. */ seen?: boolean; reason?: string }
 export const opAlertStore = createStore<OpAlert[]>([], 'opAlerts')
 export const useOpAlerts = () => useStore(opAlertStore)
 export const stateOf = (a: OpAlert): AlertState => a.state ?? (a.seen ? 'done' : 'new')
@@ -25,6 +25,13 @@ export function sendOperatorAlert(a: { asset: string; operator: string; site: st
 export function sendMoveAlert(a: { asset: string; operator: string; site: string; ref: string; by: string }) {
   const msg = `Please take ${a.asset} to the workshop. The truck is arranged outside the system: go with the machine and hand it to the mechanic when it arrives. Accept the job, or say why you cannot.`
   const rec: OpAlert = { id: nextNo('OPA', 1), kind: 'move', asset: a.asset, operator: a.operator, site: a.site, msg, ref: a.ref, by: a.by, at: now(), state: 'new' }
+  opAlertStore.set(x => [rec, ...x])
+  return rec
+}
+/** Ask an operator to collect a part from the store and bring it to the mechanic. */
+export function sendPartAlert(a: { asset: string; operator: string; ref: string; part: string; partName: string; qty: number; by: string }) {
+  const msg = `Collect ${a.partName} × ${a.qty} from the store and bring it to the mechanic working on ${a.asset}. Confirm when you have it.`
+  const rec: OpAlert = { id: nextNo('OPA', 1), kind: 'part', asset: a.asset, operator: a.operator, site: 'Sohar store', msg, ref: a.ref, part: a.part, partName: a.partName, by: a.by, at: now(), state: 'new' }
   opAlertStore.set(x => [rec, ...x])
   return rec
 }

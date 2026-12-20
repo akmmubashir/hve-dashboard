@@ -3,8 +3,8 @@ import { Camera, X } from 'lucide-react'
 import { BigButton, useMobile } from './mobile'
 import { useMJobs, updateJob } from './mechanicJob'
 import { sendFieldEvent } from './fieldBridge'
-import { useSettings } from './settings'
 import { partsStore } from './parts'
+import { requestMessage } from './partFlow'
 import { nextNo } from './store'
 import { Select } from '../../components/ui/select'
 import { submitInspection, type MJob, type Removed, type PartReq, type InspectionResult } from './mechanicJob'
@@ -17,7 +17,6 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 const field = 'h-14 w-full rounded-[12px] border-2 border-line bg-card px-3 text-[16px] outline-none focus:border-primary'
 
 export function PartSheet({ j, onClose, onSend }: { j: MJob; onClose: () => void; onSend: (p: PartReq) => void }) {
-  const { partsApproval } = useSettings()
   const parts = partsStore.get()
   const [no, setNo] = useState(parts[0].no), [qty, setQty] = useState(1), [serial, setSerial] = useState('')
   const p = parts.find(x => x.no === no)!, free = p.qty - p.res, ok = free >= qty
@@ -25,8 +24,8 @@ export function PartSheet({ j, onClose, onSend }: { j: MJob; onClose: () => void
     <Sheet title="Request a part" onClose={onClose}>
       <label className="block text-[15px] font-medium">Part<Select value={no} onChange={e => setNo(e.target.value)} className={`${field} mt-1`}>{parts.map(x => <option key={x.no} value={x.no}>{x.name} · {x.no}</option>)}</Select></label>
       <div className="mt-3 grid grid-cols-2 gap-3"><label className="block text-[15px] font-medium">Quantity<input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, Math.round(Number(e.target.value)) || 1))} className={`${field} mt-1`} /></label><label className="block text-[15px] font-medium">Serial on old part<input value={serial} onChange={e => setSerial(e.target.value)} className={`${field} mt-1`} /></label></div>
-      <p className={`mt-3 rounded-[12px] p-3 text-[15px] ${ok ? 'bg-finance-tint text-finance-ink' : 'bg-workshop-tint text-workshop-ink'}`}>{ok ? `In stock · ${p.bin}` : 'Not enough in stock. Purchase will order it.'}</p>
-      <BigButton className="mt-4" onClick={() => onSend({ id: nextNo('RQ', 143), part: p.name, partNo: p.no, model: j.model.split(' · ')[0], serial: serial.trim() || '—', qty, need: 'today', status: partsApproval === 'wm' ? 'withWm' : ok ? 'toStore' : 'ordered' })}>Send request</BigButton>
+      <p className={`mt-3 rounded-[12px] p-3 text-[15px] ${ok ? 'bg-finance-tint text-finance-ink' : 'bg-workshop-tint text-workshop-ink'}`}>{ok ? `In stock · ${p.bin}` : 'Not in stock. This becomes a purchase request.'}</p>
+      <BigButton className="mt-4" onClick={() => onSend({ id: nextNo('RQ', 143), part: p.name, partNo: p.no, model: j.model.split(' · ')[0], serial: serial.trim() || '—', qty, need: 'today', status: ok ? 'toStore' : 'purReq' })}>Send request</BigButton>
     </Sheet>
   )
 }
@@ -65,7 +64,7 @@ export function useJobSheet(kind: 'part' | 'removed') {
   ) : kind === 'part' ? (
     <PartSheet j={j} onClose={close} onSend={p => {
       updateJob(j.id, x => ({ ...x, parts: [...x.parts, p] })); sendFieldEvent({ kind: 'mechanic', id: j.id, action: 'part', detail: `${p.partNo} × ${p.qty}` }); close()
-      m.toast(p.status === 'withWm' ? `${p.id} sent to Rajesh.` : p.status === 'toStore' ? `${p.id} sent. The store has it.` : `${p.id} sent. Not in stock, so Purchase orders it.`)
+      m.toast(requestMessage(p))
     }} />
   ) : (
     <RemovedSheet j={j} onClose={close} onSave={r => {

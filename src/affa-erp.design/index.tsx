@@ -38,6 +38,7 @@ const W10PM = lazy(() => import('../screens/workshop/preventive-maintenance.scre
 const P02Requisitions = lazy(() => import('../screens/purchase/requisitions.screen'))
 const P04Quotations = lazy(() => import('../screens/purchase/quotations.screen'))
 const P06PurchaseOrders = lazy(() => import('../screens/purchase/purchase-orders.screen'))
+const P10PartRequests = lazy(() => import('../screens/purchase/part-requests.screen'))
 const P08GoodsReceived = lazy(() => import('../screens/purchase/goods-received.screen'))
 const ST01Stock = lazy(() => import('../screens/purchase/stock-spare-parts.screen'))
 const ST05Transfers = lazy(() => import('../screens/purchase/transfers.screen'))
@@ -128,6 +129,7 @@ const ALL_SCREENS = [
   () => import('../screens/purchase/quotations.screen'),
   () => import('../screens/purchase/purchase-orders.screen'),
   () => import('../screens/purchase/goods-received.screen'),
+  () => import('../screens/purchase/part-requests.screen'),
   () => import('../screens/purchase/stock-spare-parts.screen'),
   () => import('../screens/purchase/transfers.screen'),
   () => import('../screens/purchase/scrap-inventory.screen'),
@@ -178,7 +180,7 @@ export const viewport = 'web'
 /** Which role "owns" a screen: picked automatically when its URL is opened directly, with no one signed in yet. */
 const OWNER: Record<ScreenKey, Role> = {
   CAL: 'gm', FP01: 'gm', NT01: 'gm', HS01: 'op', G06: 'gm', R01: 'rm', R16: 're', R19: 'rm', R24: 'rm', R02: 'rm', R05: 'rm', R08: 'rm', R10: 'rm', R11: 'rm', R12: 'rm', R20: 'rm', R22: 'rm', R03: 're', R14: 're', R15: 're', R13: 're', R18: 're', W01: 'wm', W03: 'wm', R04: 're', W14: 'wm', P01: 'ps', F01: 'fm', F10: 'fm', V01: 'gm', AD05: 'admin',
-  W05: 'wm', W08: 'wm', W10: 'wm', P02: 'ps', P04: 'ps', P06: 'ps', P08: 'ps', ST01: 'ps', ST05: 'ps', S02: 'ps',
+  W05: 'wm', W08: 'wm', W10: 'wm', P02: 'ps', P04: 'ps', P06: 'ps', P08: 'ps', P10: 'ps', ST01: 'ps', ST05: 'ps', S02: 'ps',
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
   OP01: 'op', OP02: 'op', OP03: 'op', MC01: 'mech', MC02: 'mech', MC03: 'mech', MC04: 'mech',
@@ -309,6 +311,7 @@ export default function AffaErp() {
     P04: <P04Quotations />,
     P06: <P06PurchaseOrders />,
     P08: <P08GoodsReceived />,
+    P10: <P10PartRequests />,
     ST01: <ST01Stock />,
     ST05: <ST05Transfers />,
     S02: <S02Scrap />,

@@ -4,7 +4,7 @@ import { viewAllowed, setBaseCan } from './permissions'
 export type ScreenKey =
   | 'CAL' | 'FP01' | 'NT01' | 'HS01' | 'G06' | 'R01' | 'R16' | 'R19' | 'R24' | 'W01' | 'W14' | 'P01' | 'F01' | 'F10' | 'V01' | 'AD05'
   // Workshop + purchase/store list workspaces
-  | 'W05' | 'W08' | 'W10' | 'P02' | 'P04' | 'P06' | 'P08' | 'ST01' | 'ST05' | 'S02'
+  | 'W05' | 'W08' | 'W10' | 'P02' | 'P04' | 'P06' | 'P08' | 'P10' | 'ST01' | 'ST05' | 'S02'
   // Rental list screens
   | 'R02' | 'R03' | 'R05' | 'R08' | 'R10' | 'R11' | 'R12' | 'R14' | 'R15' | 'R20' | 'R22'
   // GM / Admin list screens
@@ -119,7 +119,7 @@ export const SCREEN_ROUTES: Record<ScreenKey, string> = {
   R13: '/formal-quote', R18: '/contract-builder',
   W01: '/workshop-job-board', W03: '/job-board', W14: '/job-card-quality-check',
   W05: '/mechanics', W08: '/vehicle-history', W10: '/preventive-maintenance',
-  P01: '/purchase-scrap', P02: '/requisitions', P04: '/quotations', P06: '/purchase-orders', P08: '/goods-received',
+  P01: '/purchase-scrap', P02: '/requisitions', P04: '/quotations', P06: '/purchase-orders', P08: '/goods-received', P10: '/part-requests',
   ST01: '/stock-spare-parts', ST05: '/transfers', S02: '/scrap-inventory',
   F01: '/finance-dashboard', F02: '/billing-queue', F03: '/invoices', F04: '/receivables', F05: '/payables',
   F06: '/cash-bank', F07: '/ledger', F08: '/fixed-assets', F09: '/tax-oman-vat', F10: '/invoice-amendment',

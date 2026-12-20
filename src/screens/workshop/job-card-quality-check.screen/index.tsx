@@ -86,7 +86,7 @@ export default function W14JobCard(props: Props) {
               </div>
             </Card>
 
-            {ownWorkshop && (mj.tasks.some(t => t.extra?.status === 'waiting') || mj.parts.some(p => p.status === 'withWm')) && (
+            {ownWorkshop && mj.tasks.some(t => t.extra?.status === 'waiting') && (
               <Card className="border-workshop-line">
                 <CardHeader title="Waiting for you" sub="Requests from Anil on this job" />
                 <div className="divide-y divide-line">
@@ -95,12 +95,6 @@ export default function W14JobCard(props: Props) {
                       <span className="flex-1"><b>Extra work:</b> {t.name} · est. {omr(t.extra.est)}</span>
                       <Button size="sm" onClick={() => ask({ title: 'Reject this extra work?', text: 'It is removed from the job card and the mechanic is told it was rejected.', confirmLabel: 'Reject', tone: 'danger', onConfirm: () => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.filter((_, k) => k !== i) })); ctx.toast('Extra work rejected — Anil is told why.', 'info') } })}>Reject</Button>
                       <Button size="sm" variant="primary" onClick={() => ask({ title: 'Approve this extra work?', text: 'It is added to the job card and the estimate is added to the job cost.', confirmLabel: 'Approve', onConfirm: () => { updateJob('JOB-0092', j => ({ ...j, tasks: j.tasks.map((y, k) => (k === i ? { ...y, extra: { ...y.extra!, status: 'approved' } } : y)) })); ctx.toast(`Extra work approved — added to JOB-0092 (${omr(t.extra!.est)}).`) } })}>Approve</Button>
-                    </div>
-                  ))}
-                  {mj.parts.filter(p => p.status === 'withWm').map(p => (
-                    <div key={p.id} className="flex flex-wrap items-center gap-3 py-3 text-[14px]">
-                      <span className="flex-1"><b>Part:</b> {p.part} × {p.qty} · {p.partNo}</span>
-                      <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.part}?`, text: 'The request goes to the store to issue the part.', confirmLabel: 'Approve', onConfirm: () => { updateJob('JOB-0092', j => ({ ...j, parts: j.parts.map(y => (y.id === p.id ? { ...y, status: 'toStore' } : y)) })); ctx.toast(`${p.id} approved — sent to the store.`) } })}>Approve → store</Button>
                     </div>
                   ))}
                 </div>

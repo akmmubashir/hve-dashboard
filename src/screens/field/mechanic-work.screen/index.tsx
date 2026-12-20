@@ -13,6 +13,8 @@ import { InspectionModal } from '../../../shared/affa/jobFlow'
 import { Select } from '../../../components/ui/select'
 import { vehicleStore } from '../../../shared/affa/registry'
 import { FlowSteps } from '../../../shared/affa/fieldKit'
+import { PART_LABEL, PART_TONE, stageOf, newPartRequest, requestMessage, receivePart } from '../../../shared/affa/partFlow'
+import { useParts } from '../../../shared/affa/parts'
 
 type Props = Partial<typeof args>
 const PAUSE = ['Waiting for parts', 'Waiting for approval', 'Need another mechanic', 'Moved to an urgent job', 'End of shift', 'Unsafe to continue']
@@ -116,14 +118,14 @@ export default function MC02MechanicWork(props: Props) {
             </Card>
 
             <Card>
-              <CardHeader title="Parts" sub={st.partsApproval === 'wm' ? 'Requests go to Rajesh first, then the store' : 'Requests go straight to the store'} action={canWork && <Button size="sm" icon={<PackagePlus className="h-3.5 w-3.5" />} onClick={() => setModal('part')}>Request part</Button>} />
+              <CardHeader title="Parts" sub="In stock: the store dispatches it and an operator brings it. Not in stock: Purchase buys it first" action={canWork && <Button size="sm" icon={<PackagePlus className="h-3.5 w-3.5" />} onClick={() => setModal('part')}>Request part</Button>} />
               {j.parts.length === 0 ? <p className="text-[13px] text-muted">No parts requested.</p> : (
                 <ul className="divide-y divide-line">
                   {j.parts.map(p => (
                     <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
                       <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{p.part} × {p.qty}</p><p className="text-[12px] text-muted">{p.id} · {p.partNo} · {p.model}{p.serial !== '—' ? ` · SN ${p.serial}` : ''} · {p.need === 'today' ? 'needed today' : 'needed in 2 days'}</p></div>
-                      <Pill tone={p.status === 'issued' ? 'green' : p.status === 'ordered' ? 'amber' : 'blue'}>{{ issued: 'Issued to you', toStore: 'With store', withWm: 'Waiting for Rajesh', ordered: 'Out of stock · on order' }[p.status]}</Pill>
-                      {(p.status === 'ordered' || p.status === 'toStore') && <Button size="sm" onClick={() => { up(x => ({ ...x, parts: x.parts.map(y => (y.id === p.id ? { ...y, status: 'issued' } : y)) })); ctx.toast(`${p.part} received from the store.`) }}>Mark received</Button>}
+                      <Pill tone={PART_TONE[stageOf(p)]}>{PART_LABEL[stageOf(p)]}{p.po ? ` · ${p.po}` : ''}{p.collector && stageOf(p) !== 'issued' ? ` · ${p.collector}` : ''}</Pill>
+                      {stageOf(p) === 'collected' && <Button size="sm" variant="primary" onClick={() => ctx.toast(receivePart(j.id, p.id))}>I received it</Button>}
                     </li>
                   ))}
                 </ul>
@@ -169,7 +171,7 @@ export default function MC02MechanicWork(props: Props) {
       {modal === 'inspect' && <InspectionModal j={j} onClose={() => setModal(null)} onDone={(stage, r) => { setModal(null); ctx.toast(stage === 'transport' ? `Result sent. ${j.asset} moves to the workshop. Rajesh Kumar assigns an operator to take it in.` : `Result sent. Repair ${j.asset} on site.`); if (r.replacement) ctx.toast('Rental is asked for a replacement machine.', 'info') }} />}
       {modal === 'decline' && <DeclineModal onClose={() => setModal(null)} onDone={r => { up(x => ({ ...x, stage: 'declined' })); setModal(null); ctx.toast(`${j.id} returned to Rajesh: ${r}. He’ll reassign it.`, 'info'); ctx.navigate('MC01') }} />}
       {modal === 'pause' && <PauseModal onClose={() => setModal(null)} onDone={r => { up(x => ({ ...x, stage: 'paused', pauseReason: r })); setModal(null); ctx.toast(`Paused: ${r}. Timer stopped; Rajesh can see why.`, 'info') }} />}
-      {modal === 'part' && <PartModal job={j} wmApproves={st.partsApproval === 'wm'} onClose={() => setModal(null)} onDone={(p, msg) => { up(x => ({ ...x, parts: [...x.parts, p], ...(p.status === 'ordered' && p.need === 'today' ? { stage: 'paused', pauseReason: 'Waiting for parts' } : {}) })); setModal(null); ctx.toast(msg) }} />}
+      {modal === 'part' && <PartModal job={j} onClose={() => setModal(null)} onDone={(p, msg) => { up(x => ({ ...x, parts: [...x.parts, p], ...(p.status === 'purReq' && p.need === 'today' ? { stage: 'paused', pauseReason: 'Waiting for parts' } : {}) })); setModal(null); ctx.toast(msg) }} />}
       {modal === 'removed' && <RemovedModal job={j} onClose={() => setModal(null)} onDone={r => { up(x => ({ ...x, removed: [...x.removed, r] })); setModal(null); ctx.toast(`${r.part} registered as ${r.id} — custody: Yard B Sohar. Store classifies it.`) }} />}
       {modal === 'extra' && <ExtraModal limit={st.extraWorkLimit} onClose={() => setModal(null)} onDone={(name, est) => { const wait = est > st.extraWorkLimit; up(x => ({ ...x, tasks: [...x.tasks, { name, done: false, extra: { est, status: wait ? 'waiting' : 'approved' } }] })); setModal(null); ctx.toast(wait ? `Extra work (est. OMR ${est.toFixed(3)}) sent to Rajesh — above the OMR ${st.extraWorkLimit.toFixed(3)} limit in settings.` : 'Extra task added — within your limit, go ahead.') }} />}
       {modal === 'complete' && (
@@ -208,31 +210,23 @@ function PauseModal({ onClose, onDone }: { onClose: () => void; onDone: (r: stri
   )
 }
 
-const CATALOGUE: Record<string, { name: string; stock: number; bin: string }> = {
-  'HOSE-1/2-R2': { name: 'Boom hose assembly', stock: 3, bin: 'Sohar A-12' },
-  'FLT-HYD-10': { name: 'Hydraulic return filter', stock: 0, bin: '—' },
-  'CHN-8FD50': { name: 'Mast chain (pair)', stock: 1, bin: 'Sohar C-04' },
-}
 
-function PartModal({ job, wmApproves, onClose, onDone }: { job: MJob; wmApproves: boolean; onClose: () => void; onDone: (p: PartReq, msg: string) => void }) {
-  const [no, setNo] = useState(job.asset === 'FL-008' ? 'CHN-8FD50' : 'FLT-HYD-10')
+function PartModal({ job, onClose, onDone }: { job: MJob; onClose: () => void; onDone: (p: PartReq, msg: string) => void }) {
+  const catalogue = useParts()
+  const [no, setNo] = useState(catalogue[0].no)
   const [serial, setSerial] = useState('')
   const [qty, setQty] = useState(1)
   const [need, setNeed] = useState<'today' | 'later'>('today')
   const [photo, setPhoto] = useState(false)
-  const c = CATALOGUE[no]
-  const id = `RQ-01${43 + job.parts.length}`
-  const status: PartReq['status'] = wmApproves ? 'withWm' : c && c.stock >= qty ? 'toStore' : 'ordered'
-  const submit = () => onDone(
-    { id, part: c?.name ?? no, partNo: no, model: job.model.split(' · ')[0], serial: serial.trim() || '—', qty, need, status },
-    wmApproves ? `${id} sent to Rajesh for approval, then the store.` : c && c.stock >= qty ? `${id} sent to the store — ${c.name} is in stock at ${c.bin}.` : `${id}: ${c?.name ?? no} is out of stock — Purchase sees it flagged “${need === 'today' ? 'Blocks a job today' : 'Needed in 2 days'}”.${need === 'today' ? ' Job paused: waiting for parts.' : ''}`,
-  )
+  const c = catalogue.find(x => x.no === no)
+  const free = c ? Math.max(0, c.qty - c.res) : 0
+  const submit = () => { const p = newPartRequest(job, no, qty, serial, need); onDone(p, requestMessage(p)) }
   return (
     <Modal open onClose={onClose} title="Request a part" sub={`${job.id} · ${job.asset} · ${job.model}`} width={560}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" onClick={submit}>Send request</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-[1fr_100px]">
-          <Field label="Part number" required><Select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{Object.entries(CATALOGUE).map(([k, v]) => <option key={k} value={k}>{k} · {v.name}</option>)}</Select></Field>
+          <Field label="Part number" required><Select value={no} onChange={e => setNo(e.target.value)} className={inputCls}>{catalogue.map(v => <option key={v.no} value={v.no}>{v.no} · {v.name}</option>)}</Select></Field>
           <Field label="Qty"><input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, Number(e.target.value) || 1))} className={inputCls} /></Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -241,7 +235,7 @@ function PartModal({ job, wmApproves, onClose, onDone }: { job: MJob; wmApproves
         </div>
         <div><p className="mb-1.5 text-[12px] font-medium text-muted">Needed</p><Segmented size="sm" value={need} onChange={setNeed} options={[{ value: 'today', label: 'Today — job stops without it' }, { value: 'later', label: 'In 2 days' }]} /></div>
         <button onClick={() => setPhoto(true)} className={`flex w-full items-center gap-2 rounded-[10px] border border-dashed px-3 py-2.5 text-[13px] ${photo ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted hover:bg-page'}`}>{photo ? <><CircleCheck className="h-4 w-4" />Photo of old part added</> : <><Camera className="h-4 w-4" />Photo of old part (optional)</>}</button>
-        <p className={`rounded-[12px] px-3 py-2.5 text-[13px] ${c && c.stock >= qty ? 'bg-finance-tint text-finance-ink' : 'bg-workshop-tint text-workshop-ink'}`}>Stock check: {c && c.stock >= qty ? `${c.stock} in stock · ${c.bin}` : 'Out of stock at Sohar — goes to Purchase'}{wmApproves ? ' · Rajesh approves first (Policy settings)' : ''}</p>
+        <p className={`rounded-[12px] px-3 py-2.5 text-[13px] ${free >= qty ? 'bg-finance-tint text-finance-ink' : 'bg-workshop-tint text-workshop-ink'}`}>Stock check: {free >= qty ? `${free} in stock · ${c?.bin}. The store dispatches it and an operator brings it to you.` : 'Not enough in stock. This becomes a purchase request to the Purchase / Store Manager.'}</p>
       </div>
     </Modal>
   )

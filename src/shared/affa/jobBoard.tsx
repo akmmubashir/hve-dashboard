@@ -33,7 +33,7 @@ export const releasedStore = createStore<string[]>([], 'released')
 const AGE: Record<string, number> = { 'JOB-0092': 8, 'JOB-0088': 1 }
 /** A job in the mechanic's hands shows where the mechanic's own screens say it is. */
 function fromMechanic(j: MJob): BoardJob {
-  const waitingPart = j.parts.some(p => p.status === 'ordered' || p.status === 'withWm')
+  const waitingPart = j.parts.some(p => p.status !== 'issued')
   const col: ColKey = j.stage === 'declined' ? 'insp' : j.stage === 'assigned' || j.stage === 'accepted' ? 'asg' : j.stage === 'inspecting' || j.stage === 'qcFailed' ? 'chk' : j.stage === 'transport' ? 'move'
     : j.stage === 'complete' ? 'qc' : j.stage === 'closed' ? 'ready' : waitingPart ? 'parts' : 'rep'
   const waiting = signWaiting(j)

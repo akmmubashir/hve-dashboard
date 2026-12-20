@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { requestMessage } from '../../../shared/affa/partFlow'
 import { useSearchParams } from 'react-router-dom'
 import { Search, ClipboardCheck, Warehouse, Play, Pause, CheckCheck, CircleCheck, Circle, Camera, PackagePlus, Info, Timer, MapPin, ChevronRight, Recycle, TriangleAlert, Check, X } from 'lucide-react'
 import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
@@ -113,7 +114,7 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
       {sheet === 'inspect' && <InspectSheet j={j} onClose={() => setSheet(null)} onDone={(stage, r) => { tell('inspect', `${r.where}: ${r.findings}`); setSheet(null); m.toast(stage === 'transport' ? 'Sent. Rajesh assigns an operator to take it to the workshop.' : 'Sent. Repair it on site.') }} />}
       {sheet === 'pause' && <Sheet title="Why pause?" onClose={() => setSheet(null)}><div className="space-y-2">{PAUSE.map(r => <BigButton key={r} tone="white" onClick={() => { up(x => ({ ...x, stage: 'paused', pauseReason: r })); tell('pause', r); setSheet(null) }}>{r}</BigButton>)}</div></Sheet>}
       {sheet === 'decline' && <Sheet title="Why not?" onClose={() => setSheet(null)}><div className="space-y-2">{DECLINE.map(r => <BigButton key={r} tone="white" onClick={() => { up(x => ({ ...x, stage: 'declined', note: r })); m.toast('Returned to Rajesh.'); onBack() }}>{r}</BigButton>)}</div></Sheet>}
-      {sheet === 'part' && <PartSheet j={j} onClose={() => setSheet(null)} onSend={p => { up(x => ({ ...x, parts: [...x.parts, p] })); tell('part', `${p.partNo} × ${p.qty}`); setSheet(null); m.toast(p.status === 'withWm' ? `${p.id} sent to Rajesh.` : p.status === 'toStore' ? `${p.id} sent. The store has it.` : `${p.id} sent. Not in stock, so Purchase orders it.`) }} />}
+      {sheet === 'part' && <PartSheet j={j} onClose={() => setSheet(null)} onSend={p => { up(x => ({ ...x, parts: [...x.parts, p] })); tell('part', `${p.partNo} × ${p.qty}`); setSheet(null); m.toast(requestMessage(p)) }} />}
       {sheet === 'removed' && <RemovedSheet j={j} onClose={() => setSheet(null)} onSave={r => { up(x => ({ ...x, removed: [...x.removed, r] })); tell('removed', `${r.part} · ${r.cond}`); setSheet(null); m.toast(`${r.id} saved. Hand it to the yard.`) }} />}
     </MobileShell>
   )

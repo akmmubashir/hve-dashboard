@@ -14,6 +14,7 @@ import { checkStore, TODAY } from './dailyCheck'
 import { useSettings } from './settings'
 import { tsStore } from './rentalStores'
 import { TS } from './timesheetData'
+import { allPartRequests, stageOf } from './partFlow'
 import { TASKS, NEW_DH_TASK, formalTask } from './rentalTasks'
 
 export type FocusKind = 'emergency' | 'approval' | 'action' | 'daily'
@@ -90,7 +91,6 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
     board.filter(j => j.col === 'insp' && j.prio !== 'P1').forEach(j => add({ id: `asg-${j.id}`, kind: 'action', title: `Give ${j.id} to a mechanic: ${j.asset} · ${j.name}`, sub: j.from ? `Reported by ${j.from}` : undefined, chip: j.prio, tone: 'amber', to: 'W03', opts: { focus: j.id } }))
     board.filter(j => j.col === 'move' && !mjobs.some(m => m.id === j.id)).forEach(j => add({ id: `mv-${j.id}`, kind: 'action', title: `Move ${j.asset} to the workshop`, sub: `${j.id} · ${j.name}`, tone: 'amber', to: 'W03', opts: { focus: j.id } }))
     mjobs.filter(j => j.stage === 'complete' && !j.sign?.wm).forEach(j => add({ id: `sign-${j.id}`, kind: 'approval', title: `Sign off the test: ${j.asset} · ${j.work}`, sub: j.sign?.operator ? `${j.sign.operator} has signed` : `Waiting for ${j.operator} too`, tone: 'indigo', to: 'W03', opts: { focus: j.id } }))
-    mjobs.flatMap(j => j.parts.filter(p => p.status === 'withWm').map(p => ({ j, p }))).forEach(({ j, p }) => add({ id: `part-${p.id}`, kind: 'approval', title: `Approve part: ${p.part} × ${p.qty} for ${j.asset}`, sub: `${p.id} · ${j.id}`, tone: 'indigo', to: 'W03', opts: { focus: j.id } }))
     board.filter(j => j.col === 'parts').forEach(j => add({ id: `pw-${j.id}`, kind: 'action', title: `Waiting for parts: ${j.asset} · ${j.name}`, sub: j.blocker ?? j.id, tone: 'amber', to: 'W03', opts: { focus: j.id } }))
     const active = board.filter(j => j.col !== 'ready')
     add({ id: 'wm-board', kind: 'daily', title: `Job board: ${n(active.length, 'job')} open, ${active.filter(j => j.blocker).length} blocked`, sub: 'Blocked cards sit at the top of each stage', to: 'W03' })
@@ -113,7 +113,15 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
 
   // Purchase & stores
   if (role === 'ps') {
-    mjobs.flatMap(j => j.parts.filter(p => p.status === 'toStore' || p.status === 'ordered').map(p => ({ j, p }))).forEach(({ j, p }) => add({ id: `ps-${p.id}`, kind: 'action', title: `${p.status === 'ordered' ? 'On order' : 'Issue'}: ${p.part} × ${p.qty} for ${j.asset}`, sub: `${p.id} · ${j.id} · needed ${p.need === 'today' ? 'today' : 'later'}`, chip: p.need === 'today' ? 'Today' : undefined, tone: p.need === 'today' ? 'amber' : undefined, to: 'ST01' }))
+    allPartRequests(mjobs).filter(p => p.stage !== 'issued').forEach(p => {
+      const what = `${p.part} × ${p.qty} for ${p.asset}`, sub = `${p.id} · ${p.job} · needed ${p.need === 'today' ? 'today' : 'later'}`
+      const urgent = p.need === 'today' ? { chip: 'Today', tone: 'amber' as const } : {}
+      if (p.stage === 'purReq') add({ id: `ps-${p.id}`, kind: 'approval', title: `Approve purchase: ${what}`, sub: `${sub} · not in stock`, ...urgent, to: 'P10', opts: { focus: p.id } })
+      else if (p.stage === 'purApproved') add({ id: `ps-${p.id}`, kind: 'action', title: `Create the purchase order: ${what}`, sub, ...urgent, to: 'P10', opts: { focus: p.id } })
+      else if (p.stage === 'po') add({ id: `ps-${p.id}`, kind: 'action', title: `Receive in the store when it arrives: ${what}`, sub: `${sub} · ${p.po ?? 'on order'}`, ...urgent, to: 'P10', opts: { focus: p.id } })
+      else if (p.stage === 'toStore') add({ id: `ps-${p.id}`, kind: 'action', title: `Dispatch: ${what}`, sub: `${sub} · assign an operator to collect it`, ...urgent, to: 'P10', opts: { focus: p.id } })
+      else add({ id: `ps-${p.id}`, kind: 'daily', title: `${p.stage === 'dispatched' ? 'Waiting for' : 'Collected by'} ${p.collector}: ${what}`, sub, to: 'P10', opts: { focus: p.id } })
+    })
   }
 
   // Finance and Admin: items that live outside the shared stores.
@@ -128,7 +136,7 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
 
   // Operator
   if (role === 'op') {
-    pendingFor(opAlerts, me).forEach(a => add({ id: `opa-${a.id}`, kind: 'emergency', title: a.kind === 'move' ? `Take ${a.asset} to the workshop` : `${a.asset} is going for service`, sub: `${a.site} · from ${a.by}. Read and confirm.`, chip: 'Alert', tone: 'red', to: 'OP01' }))
+    pendingFor(opAlerts, me).forEach(a => add({ id: `opa-${a.id}`, kind: 'emergency', title: a.kind === 'part' ? `Collect ${a.partName} from the store for ${a.asset}` : a.kind === 'move' ? `Take ${a.asset} to the workshop` : `${a.asset} is going for service`, sub: a.kind === 'part' ? `${a.site} · from ${a.by}. Collect it and bring it to the mechanic.` : `${a.site} · from ${a.by}. Read and confirm.`, chip: 'Alert', tone: 'red', to: 'OP01' }))
     mjobs.filter(j => j.stage === 'complete' && !j.sign?.operator && j.operator === me).forEach(j => add({ id: `t-${j.id}`, kind: 'action', title: `Test ${j.asset} after the repair`, sub: `${j.work} · the machine stays blocked until you and the Workshop Manager sign`, chip: 'On the phone', tone: 'amber', to: 'OP01' }))
     if (!(check.day === TODAY && check.sent)) add({ id: 'daily-check', kind: 'daily', title: 'Walk-round check before you start', sub: 'Seven quick marks, on the phone or here', to: 'OP01' })
     add({ id: 'op-ts', kind: 'daily', title: "Today's timesheet", sub: 'Sign it before the customer does', to: 'OP02' })
@@ -147,6 +155,7 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
       else if (j.stage === 'complete') add({ id: `m-${j.id}`, kind: 'daily', title: `Being tested: ${j.asset}`, sub: 'Waiting for the operator and the Workshop Manager', to: 'MC02', opts: o })
       else add({ id: `m-${j.id}`, kind: 'daily', title: `${j.stage === 'paused' ? 'Paused' : 'Working on'}: ${j.asset} · ${j.work}`, sub: j.stage === 'paused' ? j.pauseReason : undefined, chip: j.p, to: 'MC02', opts: o })
     })
+    mjobs.flatMap(j => j.parts.map(p => ({ j, p }))).filter(({ p }) => stageOf(p) === 'collected').forEach(({ j, p }) => add({ id: `mp-${p.id}`, kind: 'action', title: `Receive ${p.part} × ${p.qty} from ${p.collector}`, sub: `${p.id} · ${j.id} · ${j.asset}`, tone: 'amber', to: 'MC03', opts: { focus: j.id } }))
     add({ id: 'mech-parts', kind: 'daily', title: 'My part requests', sub: 'What the store has issued or ordered', to: 'MC03' })
     add({ id: 'mech-hours', kind: 'daily', title: 'My hours this week', to: 'MC04' })
   }

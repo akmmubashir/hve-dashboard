@@ -133,7 +133,7 @@ export function BottomNav() {
       const mine = m.me!.key === 'anil' ? jobs : []
       const removedWaiting = mine.filter(j => j.id === 'JOB-0092' && !j.removed.length && !['closed', 'complete'].includes(j.stage)).length
       if (t === 'M03') return mine.filter(j => j.stage === 'assigned' || (j.stage === 'inspecting' && !!j.qcNote)).length
-      if (t === 'M05') return mine.filter(j => !['closed', 'declined'].includes(j.stage)).flatMap(j => j.parts).filter(p => p.status === 'toStore').length
+      if (t === 'M05') return mine.filter(j => !['closed', 'declined'].includes(j.stage)).flatMap(j => j.parts).filter(p => p.status === 'collected').length
       if (t === 'M07') return removedWaiting
       if (t === 'HRS') return removedWaiting + unread
       return 0

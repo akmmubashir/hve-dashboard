@@ -62,8 +62,6 @@ export type Settings = {
   // Workshop and stock
   /** Own workshop with mechanics (mechanic role, job timers, parts requests) — or outside repair only, where the Workshop Manager just logs the vendor's status. */
   ownWorkshop: boolean
-  /** Mechanic part requests go straight to the store, or the Workshop Manager approves first. */
-  partsApproval: 'store' | 'wm'
   /** A reported fault is given to a mechanic by the Workshop Manager, or automatically to the mechanic with the least open work (the Workshop Manager then only confirms). */
   jobAssign: 'manual' | 'auto'
   /** Extra work found during a repair needs Workshop Manager approval above this OMR amount. */
@@ -119,7 +117,7 @@ export const DEFAULT_SETTINGS: Settings = {
   multiCurrency: false, vat: true, vatRate: 5, writeOff: true, writeOffLimit: 500, creditBreach: 'block', payroll: 'accounting', expenseLimit: 50,
   discountLimit: 250, rateLimit: 10, poLimit: 1000, hireInLimit: 1000, gmLimit: 50000,
   creditNoteLimit: 150, creditRaiseLimit: 2000, stockAdjLimit: 100, penaltyWaiverLimit: 300, depositWaiverPct: 50, salvageLimit: 500,
-  ownWorkshop: true, partsApproval: 'store', jobAssign: 'manual', extraWorkLimit: 50, opQc: true, serviceNearHours: 50, serviceNearDays: 14, serviceNearAction: 'warn', lowStock: 5, emergencyLimit: 200,
+  ownWorkshop: true, jobAssign: 'manual', extraWorkLimit: 50, opQc: true, serviceNearHours: 50, serviceNearDays: 14, serviceNearAction: 'warn', lowStock: 5, emergencyLimit: 200,
   reviewRepairs: 8, reviewDownDays: 30, reviewLoss: true,
   userCreators: 'managers', secondAdmin: false, fieldSignIn: 'pin', auditorRole: true,
   assistant: 'actions', assistantVoice: false,
