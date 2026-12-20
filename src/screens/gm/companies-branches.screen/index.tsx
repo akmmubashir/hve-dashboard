@@ -134,7 +134,7 @@ export default function G02Companies(props: Props) {
             </table>
           </div>
         </Card>)}
-        <p className="mt-3 text-[12px] text-muted">Inter-company rentals between the two companies are eliminated from group totals. Costs before 01 Jul 2026 are imported from Focus.</p>
+        <p className="mt-3 text-[12px] text-muted">Inter-company rentals between the two companies are eliminated from group totals.</p>
       </StateGate>
     </Shell>
   )

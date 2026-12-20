@@ -125,7 +125,7 @@ export default function G06GMDashboard(props: Props) {
               <Card className="xl:col-span-2">
                 <CardHeader
                   title="Revenue vs cost"
-                  sub="Feb 2026 – Jan 2027 · OMR thousands · Recognized · Before Jul 2026 imported from Focus"
+                  sub="Feb 2026 – Jan 2027 · OMR thousands · Recognized"
                   action={<div className="flex items-center gap-3 text-[12px] text-muted"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-rental" />Revenue</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-workshop" />Cost</span></div>}
                 />
                 <AreaChart

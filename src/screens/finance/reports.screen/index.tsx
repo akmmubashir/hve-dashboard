@@ -103,7 +103,7 @@ export default function F12Reports(props: Props) {
           )}
         </Card>
       </div>
-      <p className="mt-4 flex flex-wrap items-center gap-2 text-[12px] text-muted"><Pill tone="slate">Imported from Focus</Pill>Periods before Jan 2027 come from the migrated ledger and show “No data” where not imported, never zero.</p>
+      <p className="mt-4 flex flex-wrap items-center gap-2 text-[12px] text-muted">Periods before Jan 2027 come from the migrated ledger and show “No data” where not imported, never zero.</p>
     </FinFrame>
   )
 }

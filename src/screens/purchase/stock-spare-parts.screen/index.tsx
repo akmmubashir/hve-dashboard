@@ -34,7 +34,7 @@ export default function ST01Stock(props: Props) {
     <Shell role={wm ? 'wm' : 'ps'} active={wm ? 'parts' : 'stock'} context="AFFA Heavy Equipment LLC · Sohar">
       <PageHeader crumbs={<Breadcrumbs items={[{ label: wm ? 'Workshop' : 'Purchase & store', onClick: () => ctx.navigate(wm ? 'W01' : 'P01') }, { label: wm ? 'Spare parts' : 'Stock' }]} />} title={wm ? 'Spare parts' : 'Stock'} sub={`Alert at ${THRESHOLD} remaining unless a part has its own level · reserved parts are held for a job card`}
         actions={!wm && <><Button onClick={() => ctx.navigate('ST06')}>Stock count</Button><Button variant="primary" onClick={() => setForm({})}>New part</Button></>} />
-      <StateGate state={state} emptyTitle="No stock items" emptyText="Parts appear once received through a GRN or imported from Focus.">
+      <StateGate state={state} emptyTitle="No stock items" emptyText="Parts appear once received through a GRN.">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <KpiCard tint="workshop" icon={<Boxes className="h-5 w-5" />} label="Stock items" value={n('all')} basis={`${omr(value)} on hand · Estimated`} onClick={() => setFilter('all')} />
           <KpiCard tint="alert" icon={<PackageMinus className="h-5 w-5" />} label={`Low stock (≤ ${THRESHOLD})`} value={n('low')} basis={`Threshold ${THRESHOLD} per part`} onClick={() => setFilter('low')} />

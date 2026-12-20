@@ -60,7 +60,7 @@ export default function W08History(props: Props) {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-line px-5 py-3 text-[12px] text-muted">History before 01 Jan 2027 is imported from Focus and shown on each Vehicle 360.</p>
+          <p className="border-t border-line px-5 py-3 text-[12px] text-muted">History before 01 Jan 2027 is shown on each Vehicle 360.</p>
         </Card>
       </StateGate>
     </Shell>

@@ -327,7 +327,7 @@ export function StateGate({ state, children, emptyTitle = 'Nothing here yet', em
   if (state === 'ready') return <>{children}</>
   const cfg = {
     empty: { Icon: Inbox, title: emptyTitle, text: emptyText, tone: 'bg-page text-muted', action: null },
-    nodata: { Icon: Database, title: 'No data for this period', text: 'Records before 01 Jan 2027 were not imported from Focus. This is not zero — the value is unknown.', tone: 'bg-slate-tint text-slate', action: null },
+    nodata: { Icon: Database, title: 'No data for this period', text: 'Records before 01 Jan 2027 are not in the system. This is not zero — the value is unknown.', tone: 'bg-slate-tint text-slate', action: null },
     error: { Icon: RefreshCw, title: 'We couldn’t load this', text: 'The server did not respond (timeout after 30 s). Your filters are kept.', tone: 'bg-alert-tint text-alert', action: 'Retry' },
     denied: { Icon: ShieldOff, title: 'You don’t have access to this', text: 'Your role does not include this company or record. Ask an administrator to extend your scope — switching role or company does not bypass approval limits.', tone: 'bg-workshop-tint text-workshop', action: 'Request access' },
   }[state as 'empty' | 'nodata' | 'error' | 'denied'] ?? null
@@ -353,7 +353,7 @@ export function Masked({ label = 'Restricted' }: { label?: string }) {
 }
 
 export function Imported() {
-  return <Pill tone="slate" icon={<Database className="h-3 w-3" />}>Imported from Focus</Pill>
+  return null
 }
 
 /* ---------- Modal ---------- */

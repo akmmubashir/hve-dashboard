@@ -17,7 +17,7 @@ export default function AD07Migration(props: Props) {
 
   return (
     <Shell role="admin" active="migration" context="Group administration">
-      <PageHeader title="Migration status" sub={<>Data from Focus up to 31 Dec 2026. Imported records carry <Imported /> everywhere they appear.</>}
+      <PageHeader title="Migration status" sub="Data moved over up to 31 Dec 2026"
         actions={<Button icon={<RefreshCw className="h-4 w-4" />} onClick={() => { setLast(`20 Jan ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`); setOnlyEx(true); ctx.toast(`Checked again: ${ENTITIES.filter(e => e.ex > 0).map(e => `${e.ex} ${e.name.toLowerCase()}`).join(', ')} still differ from Focus. Nothing was changed.`, 'warn') }}>Re-check exceptions</Button>} />
       <StateGate state={state} emptyTitle="No migration runs" emptyText="Start the first Focus import to see progress here.">
         <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">

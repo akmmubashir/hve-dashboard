@@ -79,7 +79,7 @@ export default function V01Vehicle(props: Props) {
                     <tr className="h-12 font-semibold"><td className="px-6">Total</td><td className="tabular px-6 text-end">{v.rev.toLocaleString()}</td><td className="tabular px-6 text-end">{v.cost.toLocaleString()}</td><td className="tabular px-6 text-end">{(v.rev - v.cost).toLocaleString()}</td></tr>
                   </tbody>
                 </table>
-                {id === 'CR-012' && <div className="flex flex-wrap items-center gap-2 px-6 py-3 text-[12px] text-muted"><Imported />2016 – Jun 2026 figures migrated; repair costs before 2019 unknown, not zero.</div>}
+                {id === 'CR-012' && <div className="flex flex-wrap items-center gap-2 px-6 py-3 text-[12px] text-muted">2016 – Jun 2026 figures migrated; repair costs before 2019 unknown, not zero.</div>}
               </Card>
 
               <Card>
@@ -141,7 +141,7 @@ export default function V01Vehicle(props: Props) {
             </Card>
           )}
           {['Rental history', 'Parts & scrap', 'Documents', 'Timeline'].includes(tab) && (
-            <Card><CardHeader title={tab} sub="Who entered each record is in its audit trail · imported records are labelled" />
+            <Card><CardHeader title={tab} sub="Who entered each record is in its audit trail · who entered each one" />
               <ul className="divide-y divide-line text-[14px]">
                 {(HISTORY[id as 'EX-024']?.[tab] ?? history(unit, tab)).map(r => <li key={r[0] + r[1]} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3"><span className="w-28 shrink-0 text-muted">{r[0]}</span><span className="min-w-0 flex-1">{r[1]}</span>{r[2] && <Imported />}</li>)}
               </ul>

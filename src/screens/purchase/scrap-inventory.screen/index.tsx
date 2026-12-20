@@ -9,6 +9,12 @@ import { useSaved } from '../../../shared/affa/store'
 import { omr, IMG } from '../../../shared/affa/data'
 import { useMJobs, updateJob } from '../../../shared/affa/mechanicJob'
 import { useRepairs } from '../../../shared/affa/outsideRepair'
+import { raise, useApprovals, linked } from '../../../shared/affa/approvals'
+import { asker } from '../../../shared/affa/context'
+import { Modal, Field, inputCls } from '../../../shared/affa/ui'
+import { logAct } from '../../../shared/affa/activity'
+
+const RATE = 0.9 // OMR per kg of scrap metal, the yard's working estimate
 
 type Props = Partial<typeof args>
 type F = 'all' | 'inspect' | 'sale' | 'sold' | 'reuse'
@@ -36,6 +42,9 @@ export default function S02Scrap(props: Props) {
   const [decided, setDecided] = useSaved<Record<string, Cls>>('scrapDecided', {})
   const [owner, setOwner] = useState<'none' | 'asked' | 'return' | 'replace'>('none')
   const mjobs = useMJobs()
+  const reqs = useApprovals()
+  const [sold, setSold] = useSaved<Record<string, { buyer: string; amt: number }>>('scrapSold', {})
+  const [sale, setSale] = useState<Item | null>(null)
   const repairs = useRepairs()
 
   // What mechanics registered on their jobs joins the yard list. Their condition is a suggestion until the store decides.
@@ -48,7 +57,12 @@ export default function S02Scrap(props: Props) {
     const base = { ...i, trail: [...i.trail, ...extra] }
     if (i.hired && (owner === 'return' || owner === 'replace')) return { ...base, st: 'reuse' as const, cls: owner === 'return' ? 'Returned to owner' : 'Owner replacing' }
     if (!c) return base
-    return { ...base, st: c === 'Scrap' ? 'sale' as const : 'reuse' as const, cls: c }
+    if (c !== 'Scrap') return { ...base, st: 'reuse' as const, cls: c }
+    const ap = linked(reqs, `scrap:${i.id}`), sd = sold[i.id], est = Math.round(kgOf(i.q) * RATE * 1000) / 1000
+    if (sd) return { ...base, st: 'sold' as const, cls: c, est, sold: sd.amt, cust: `Buyer · ${sd.buyer}`, trail: [...base.trail, `GM disposal OK · ${ap?.trail.at(-1)?.split(' ')[0] ?? 'GM'}`, `Sold to ${sd.buyer} · ${omr(sd.amt)}`] }
+    if (ap?.status === 'rejected') return { ...base, st: 'inspect' as const, cls: '', est, trail: [...base.trail, 'GM did not approve disposal. Decide again.'] }
+    if (ap?.status === 'approved') return { ...base, st: 'sale' as const, cls: c, est, ready: true, trail: [...base.trail, 'GM disposal OK. Ready to sell.'] }
+    return { ...base, st: 'sale' as const, cls: c, est, trail: [...base.trail, ap ? 'Waiting for GM disposal OK' : 'Queued for GM disposal OK'] }
   })
   const shown = rows.filter(i => (filter === 'all' || i.st === filter) && (!q || (i.id + i.c + i.asset + i.job).toLowerCase().includes(q.toLowerCase())))
   const inStage = (f: F) => rows.filter(i => f === 'all' || i.st === f)
@@ -57,7 +71,11 @@ export default function S02Scrap(props: Props) {
   const decide = (i: Item, c: Cls) => {
     setDecided(x => ({ ...x, [i.id]: c }))
     if (i.live) updateJob(i.job, j => ({ ...j, removed: j.removed.map(r => (r.id === i.id ? { ...r, cond: c } : r)) }))
-    ctx.toast(c === 'Scrap' ? `${i.id} classified Scrap. Queued for GM disposal approval.` : c === 'Reusable' ? `${i.id} ${i.c.toLowerCase()} is back in stock as Used.` : `${i.id} is Repairable. Send it from Part requests: we have no lathe, so it goes to an outside shop.`)
+    if (c === 'Scrap' && !linked(reqs, `scrap:${i.id}`)) {
+      const est = Math.round(kgOf(i.q) * RATE * 1000) / 1000
+      raise({ ...asker(ctx.role), type: 'Scrap disposal', title: `${i.id} · ${i.c} · ${i.q}`, approver: 'gm', amount: est, amountLabel: omr(est), route: 'Every scrap disposal needs the GM.', reason: `${i.c} from ${i.asset} (${i.job}), classified Scrap.`, evidence: i.job, to: 'S02', focus: i.id, link: `scrap:${i.id}`, approved: `${i.id} approved for sale. The store can record the sale.`, rejected: `${i.id} not approved for disposal. It goes back to inspection.` })
+    }
+    ctx.toast(c === 'Scrap' ? `${i.id} classified Scrap. Sent to the GM for disposal approval.` : c === 'Reusable' ? `${i.id} ${i.c.toLowerCase()} is back in stock as Used.` : `${i.id} is Repairable. Send it from Part requests: we have no lathe, so it goes to an outside shop.`)
   }
 
   return (
@@ -143,11 +161,27 @@ export default function S02Scrap(props: Props) {
                 <Button variant="primary" onClick={() => { setOwner('replace'); ctx.toast('Gulf Plant Rentals sends a replacement CAT 320 on 23 Jan. Same PO, same rate; the contracts using EX-031 get the new unit.') }}>Send replacement</Button>
               </div>
             </>}
-            {d.st === 'sale' && <Button className="mt-4 w-full" onClick={() => ctx.navigate('G06')}>See GM disposal approval</Button>}
+            {d.st === 'sale' && !d.ready && <p className="mt-4 rounded-[12px] bg-page p-3 text-[13px] text-muted">Waiting for the GM to approve the disposal. It shows in his Focus Point.</p>}
+            {d.st === 'sale' && d.ready && <Button variant="primary" className="mt-4 w-full" icon={<HandCoins className="h-4 w-4" />} onClick={() => setSale(d)}>Record the sale</Button>}
           </div>
         )}
       </Drawer>
+      {sale && <SaleModal i={sale} onClose={() => setSale(null)} onDone={(buyer, amt) => { setSold(x => ({ ...x, [sale.id]: { buyer, amt } })); logAct({ kind: 'job', tone: 'green', asset: sale.asset, ref: sale.job, text: `${sale.c} from ${sale.asset} sold as scrap to ${buyer} for ${omr(amt)} (${sale.id}).`, people: ['Rajesh Kumar', 'Maryam Al Zadjali'], actor: 'Maryam Al Zadjali' }); setSale(null); setSel(null); ctx.toast(`${sale.id} sold to ${buyer} for ${omr(amt)}. The recovery is posted to the books.`) }} />}
     </Shell>
+  )
+}
+
+function SaleModal({ i, onClose, onDone }: { i: Item; onClose: () => void; onDone: (buyer: string, amt: number) => void }) {
+  const [buyer, setBuyer] = useState('Sohar Metals')
+  const [amt, setAmt] = useState(String(i.est))
+  return (
+    <Modal open onClose={onClose} title="Record the sale" sub={`${i.id} · ${i.c} · ${i.q}`} width={440}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!buyer.trim() || !(Number(amt) >= 0)} onClick={() => onDone(buyer.trim(), Number(amt))}>Confirm sale</Button></>}>
+      <div className="space-y-4">
+        <Field label="Buyer" required><input value={buyer} onChange={e => setBuyer(e.target.value)} className={inputCls} /></Field>
+        <Field label="Amount received (OMR)" hint={`Estimate was ${omr(i.est)}`}><input type="number" min={0} value={amt} onChange={e => setAmt(e.target.value)} className={inputCls} /></Field>
+      </div>
+    </Modal>
   )
 }
 
@@ -161,7 +195,7 @@ export const argTypes = {
   filter: { control: 'select', options: ['all', 'inspect', 'sale', 'sold', 'reuse'] },
 }
 
-type Item = { live?: boolean; suggest?: string; hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
+type Item = { ready?: boolean; live?: boolean; suggest?: string; hired?: boolean; id: string; c: string; img: string; asset: string; job: string; q: string; cls: string; cust: string; est: number; sold: number | null; st: 'inspect' | 'sale' | 'sold' | 'reuse'; trail: string[] }
 
 const ITEMS: Item[] = [
   { id: 'SCP-00084', c: 'Hydraulic pump', img: IMG.pump, asset: 'EX-024', job: 'JOB-0092', q: '1 item · 38 kg', cls: 'Scrap', cust: 'Buyer · Sohar Metals', est: 35, sold: 30, st: 'sold', trail: ['Removed by Anil · 19 Jan', 'Weighed 38 kg · Yard B', 'Classified Scrap · Rajesh Kumar', 'GM disposal OK · Nasser Al Said', 'Sold OMR 30.000 · receipt RC-0411'] },
