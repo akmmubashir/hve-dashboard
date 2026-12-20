@@ -40,7 +40,7 @@ export default function R04MyWork(props: Props) {
       />
 
       <StateGate state={state} emptyTitle="Nothing on your plate" emptyText="No follow-ups, dispatches, timesheets, returns or readings are due for your customers today.">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <Card pad={false} className="min-w-0">
             <div className="flex flex-wrap items-center gap-3 px-6 pb-2 pt-6">
               <div className="me-auto">

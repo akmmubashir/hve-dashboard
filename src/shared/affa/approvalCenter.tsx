@@ -11,6 +11,8 @@ import { roleLimit } from './rules'
 import { useSettings } from './settings'
 import { omr } from './data'
 import { FORMAL, quoteTotals } from './formalKit'
+import { tsStore } from './rentalStores'
+import { TS, type Ts } from './timesheetData'
 
 export type Decision = { id: string; verb: Verb }
 
@@ -25,7 +27,11 @@ export function useApprovalCenter(role: Role) {
   const d = ctx.flags.formalDiscount
   const { rateLimit } = useSettings()
   const formalRm = role === 'rm' && ctx.flags.formalStage === 'withRm' ? [{ ...formalItem(d), route: `Formal quotes need the Rental Manager. ${d}% is ${d > rateLimit ? `above your ${rateLimit}% limit, so after you it goes to the GM` : `within your ${rateLimit}% limit`}.` }] : []
-  const items: Item[] = gm ? [...(ctx.flags.formalStage === 'withGm' ? [formalItem(d)] : []), ...mine, ...ITEMS] : [...formalRm, ...mine]
+  const tsDone = useStore(tsStore)
+  const tsApprover = useSettings().timesheetApprover
+  const tsItems: Item[] = role === 'rm' || (role === 're' && tsApprover === 're')
+    ? TS.filter(t => t.status === 'pending' && (!tsDone[t.id] || tsDone[t.id] === 'checked') && !(t.id === 'TS-0084' && ctx.flags.timesheetApproved)).map(timesheetItem) : []
+  const items: Item[] = gm ? [...(ctx.flags.formalStage === 'withGm' ? [formalItem(d)] : []), ...mine, ...ITEMS] : [...formalRm, ...tsItems, ...mine]
   const waiting = items.filter(i => !(gm && done[i.id] && ITEMS.some(x => x.id === i.id)))
   // Decided by this person, plus what they asked for themselves.
   const decidedReqs = reqs.filter(r => r.trail.slice(1).some(t => t.startsWith(me.person)) && !(r.status === 'waiting' && r.approver === role)).map(r => ({ ...toItem(r), verb: (r.status === 'approved' ? 'approve' : r.status === 'correction' ? 'correct' : r.status === 'rejected' ? 'reject' : 'forward') as Verb }))
@@ -38,6 +44,11 @@ export function useApprovalCenter(role: Role) {
     if (d.verb === 'correct' && !note.trim()) return false
     let msg = ''
     if (it.req) { msg = decideReq(d.id, d.verb, me.person, note.trim()); if (approvalStore.get().find(r => r.id === d.id)?.status === 'approved') applyApproval(it.req) }
+    else if (d.id.startsWith('TS-')) {
+      tsStore.set(x => ({ ...x, [d.id]: d.verb === 'approve' ? 'approved' : d.verb === 'correct' ? 'correction' : 'rejected' }))
+      if (d.id === 'TS-0084' && d.verb === 'approve') ctx.setFlag('timesheetApproved', true)
+      msg = d.verb === 'approve' ? it.effects.approve : d.verb === 'correct' ? `${it.ref} went back to ${it.requester} with your note. They see it in Pending submissions.` : it.effects.reject
+    }
     else if (d.id === FORMAL.quote) {
       const next = d.verb !== 'approve' ? 'rejected' : !gm && ctx.flags.formalDiscount > rateLimit ? 'withGm' : 'approved'
       ctx.setFlag('formalStage', next)
@@ -73,9 +84,11 @@ export function ApprovalDetail({ item, role, onDecide, onOpen }: { item: Item; r
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {item.facts ? item.facts.map(([k, v]) => <div key={k} className="rounded-[12px] bg-page p-3"><p className="text-[12px] text-muted">{k}</p><p className="tabular text-[15px] font-semibold">{v}</p></div>) : <>
         <div className="rounded-[12px] bg-page p-3"><p className="text-[12px] text-muted">Amount</p><p className="tabular text-[16px] font-semibold">{item.amountLabel}</p></div>
         <div className="rounded-[12px] bg-page p-3"><p className="text-[12px] text-muted">{item.reqRole} limit</p><p className="tabular text-[16px] font-semibold">{item.reqLimit}</p></div>
         <div className={`rounded-[12px] p-3 ${above ? 'bg-alert-tint' : 'bg-page'}`}><p className="text-[12px] text-muted">Your limit</p><p className={`tabular text-[16px] font-semibold ${above ? 'text-alert' : ''}`}>{gm ? omr(GM_LIMIT) : roleLimit(role)}</p></div>
+        </>}
       </div>
       {gm && item.amount > 0 && (
         <div className="mt-3">
@@ -232,6 +245,23 @@ export type Item = {
   id: string; ref: string; type: string; title: string; who: string; requester: string; reqRole: string; reqLimit: string
   company: string; branch: string; age: string; amount: number; amountLabel: string; route: string; reason: string; evidence: string; to: ScreenKey
   effects: { approve: string; approveShort: string; reject: string; rejectShort: string; forward?: string; forwardShort?: string }
+  /** When set, the detail shows these facts instead of the amount and limit boxes (timesheets have no money limit). */
+  facts?: [string, string][]
+}
+
+export function timesheetItem(t: Ts): Item {
+  const first = t.op.split(' ')[0]
+  return {
+    id: t.id, ref: t.id, type: 'Timesheet', title: `Approve ${t.id}: ${t.op} · ${t.asset} · ${t.hours} h`, who: t.who, requester: t.op, reqRole: 'Operator', reqLimit: '—',
+    company: HE, branch: 'Sohar', age: t.date, amount: 0, amountLabel: `${t.hours} h · ${t.date}`,
+    facts: [['Hours', `${t.hours} h`], ['Meter', t.meter], ['Evidence', t.evidence]],
+    route: `Operator timesheets are approved by the Rental Manager. ${t.customer} · ${t.order}.`,
+    reason: `${t.op} worked ${t.asset} for ${t.customer} on ${t.date} and signed the sheet.`, evidence: 'Open the timesheet', to: 'R12',
+    effects: {
+      approve: `${t.id} approved and locked. ${t.hours} h go to the Finance billing queue.`, approveShort: `locks it, ${t.hours} h to billing`,
+      reject: `${t.id} returned to ${first} with your reason.`, rejectShort: `back to ${first}`,
+    },
+  }
 }
 
 const HE = 'AFFA Heavy Equipment LLC'
@@ -273,7 +303,7 @@ export function formalItem(discount: number): Item {
     route: `Formal quotes need the Rental Manager. ${discount}% is above the RM’s 10% limit, so after Salim Al Harthy approved it, it comes to you.`,
     reason: 'New customer for a 3-month backhoe + roller job on the Saham bypass; competitor quoted about 10% lower.', evidence: 'Quote Q-0181', to: 'R13',
     effects: {
-      approve: `Approved. ${FORMAL.quote} can be sent to ${FORMAL.customer} at ${omr(t.total)} incl. VAT. Ahmed sees “Send quote” on My work. Nothing is reserved until the contract exists.`, approveShort: `quote can be sent at ${omr(t.total)}`,
+      approve: `Approved. ${FORMAL.quote} can be sent to ${FORMAL.customer} at ${omr(t.total)} incl. VAT. ${discount > 10 ? 'Above the Rental Manager’s 10% limit, so the GM approves next; Ahmed sees “Send quote” on My work once that is in.' : 'Ahmed sees “Send quote” on My work.'} Nothing is reserved until the contract exists.`, approveShort: `quote can be sent at ${omr(t.total)}`,
       reject: `Returned. ${FORMAL.quote} goes back to Ahmed to change the discount and send again.`, rejectShort: 'back to Ahmed to revise',
     },
   }

@@ -41,7 +41,7 @@ export function HeroCard({ title, sub, value, note, labels, data, format = (v: n
         <div className="min-w-0">
           <p className="text-[18px] font-semibold leading-6">{title}</p>
           {sub && <p className="mt-0.5 text-[13px] text-white/80">{sub}</p>}
-          <p className="tabular mt-3 whitespace-nowrap text-[26px] font-bold leading-10 tracking-tight sm:text-[34px]">{value}</p>
+          <p className="tabular mt-3 whitespace-nowrap text-[26px] font-bold leading-10 tracking-tight sm:text-[28px] xl:text-[34px]">{value}</p>
           {note && <p className="mt-0.5 text-[13px] text-white/85">{note}</p>}
         </div>
         {onOpen && <button onClick={onOpen} aria-label={`Open ${title}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 transition-colors hover:bg-white/25"><ChevronRight className="h-5 w-5 rtl:rotate-180" /></button>}

@@ -56,7 +56,7 @@ export default function MechanicHome(props: Props) {
             <StatTile tone="primary" icon={<Hourglass className="h-5 w-5" />} label="Hours this week" value="41 h" sub="from job timers" onClick={() => ctx.navigate('MC04')} />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div className="min-w-0 space-y-6">
               {/* Current job */}
               <Card pad={false} className="@container overflow-hidden">
@@ -86,11 +86,11 @@ export default function MechanicHome(props: Props) {
               {/* My jobs */}
               <Card id="jobs" className="scroll-mt-6">
                 <CardHeader title="My jobs" sub="Assigned to you · labour cost hidden for your role" />
-                <div className="mb-4 grid grid-cols-5 gap-2">
+                <div className="mb-4 grid grid-cols-5 gap-1 sm:gap-2">
                   {PIPE.map(p => (
-                    <div key={p.label} className="rounded-[12px] bg-page px-2 py-2.5 text-center">
+                    <div key={p.label} className="rounded-[12px] bg-page px-1 py-2.5 text-center sm:px-2">
                       <p className={`tabular text-[20px] font-semibold leading-6 ${p.tone}`}>{mine.filter(j => p.stages.includes(j.stage)).length}</p>
-                      <p className="text-[11px] leading-4 text-muted">{p.label}</p>
+                      <p className="text-[10px] leading-4 text-muted sm:text-[11px]">{p.label}</p>
                     </div>
                   ))}
                 </div>

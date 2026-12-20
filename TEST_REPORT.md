@@ -162,3 +162,45 @@ The 52 buttons that only showed a message now do real work, lead to the right pa
 
 ## Allocation range, My work confirm, CRUD
 - Allocation calendar: 1/2/4/8 weeks, step, go to date; uses Policy days off. My work tick-off confirms. Rental Manager CRUD executives (Team), Rental Executive CRUD operators, suppliers CRUD for rm/re/wm/ps (edit/delete tied to Role permissions). Tests Z17, Z18.
+
+## Responsive pass (phone, tablet, laptop)
+
+Tested in the browser pane at 320, 375, 768, 1024 and 1280 px wide, plus Arabic (right-to-left) at 375 px.
+
+| Test | Result |
+|---|---|
+| Every page, for each role that can open it, at 375 px: page, main area and top bar do not scroll sideways, and no text spills out of its box | Pass |
+| The same at 320 px (GM) and 768 px (GM) | Pass |
+| The same at 1024 and 1280 px (GM, Rental Exec, Mechanic, Operator) | Pass |
+| Arabic at 375 px, GM, all pages | Pass |
+| Wide tables at 375 px | 43 tables turn into stacked cards, one per row |
+| Pop-ups and forms (new enquiry, customer, job card, requisition, approvals and more, about 40 buttons) at 320 and 375 px | Fit the screen, no sideways scroll |
+
+Flows run by hand at 375 px: GM approves an invoice discount from Focus Point; Rental Exec books a direct hire; Operator checks, starts and finishes the day and the timesheet reaches Rental; Rental Manager approves that timesheet; Workshop Manager opens a job card; Purchase raises a restock requisition.
+
+Fixed: tables, long buttons and status pills now wrap; the pop-up no longer starts half a width to the left while it opens; the top bar fits at 1024 px; large figures shrink to fit their tiles; side panels stack until 1280 px; Focus Point tiles sit two to a row on a phone; the Focus button no longer covers the end of a page.
+
+## Flow pass (phone 375 px, real UI clicks)
+
+| Flow | Result |
+|---|---|
+| Formal contract: quote 12% → RM → GM → send/accept → contract CT-2027-0151 → near-service check → allocate → dispatch | Pass |
+| Direct hire (happy path; 45 days blocked by the 30-day policy) | Pass |
+| Operator: start day, report Unsafe issue → JOB-0093 → WM + mechanic notified | Pass |
+| Workshop: assign mechanic → inspect → assign transport operator → accept → arrived at bay | Pass |
+| Issue part: mechanic request → PS "On order" → quote award → PO-0220 → GRN (delivery note required) → stock | Pass |
+| Mechanic: start, tasks, register old parts, after photos, complete | Pass |
+| Test sign-off: operator on phone, then WM on job card (both required) | Pass |
+| Part reuse / scrap: Reusable → stock, Classify scrap → GM disposal approval | Pass |
+| Preventive service: RM approves (on-rent warning shown) → WM creates JOB-0102 | Pass |
+| Finance: build invoices → post INV-2027-0303 → record receipt → expense claim → payment run to GM | Pass |
+| Admin pages, Auditor read-only (no mutation buttons), RE and Auditor pages at 375 px (no overflow) | Pass |
+
+Open findings
+1. A phone part request creates no ERP requisition; Purchase only sees a Focus "On order" item.
+2. No store-side "issue part" step; the mechanic confirms receipt.
+3. Part-request id `RQ-01<n>` and operator timesheet id `TS-0084` can collide with seed ids.
+4. A phone issue report reuses seeded JOB-0093 rather than creating a new job card.
+5. Receipt entry matched a typed customer name to a different customer's invoice (loose match).
+6. Contract creation, PO award, scrap classification and expense claims are not written to the Audit activity log.
+Fixed: the RM approval preview for a >10% quote said the quote could be sent; it now says the GM approves next.

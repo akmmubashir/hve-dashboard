@@ -55,7 +55,7 @@ export default function OperatorHome(props: Props) {
           <StatTile tone={issueSent ? 'red' : 'primary'} icon={<TriangleAlert className="h-5 w-5" />} label="Open issues" value={issueSent ? 1 : 0} sub={issueSent ? 'JOB-0093 in inspection' : 'Nothing reported today'} onClick={() => ctx.navigate('OP03')} />
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
             {/* A repaired machine waits for this operator's test: the one thing that blocks other people */}
             {tests.map(t => (

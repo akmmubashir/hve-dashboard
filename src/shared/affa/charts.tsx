@@ -72,7 +72,7 @@ export function AreaChart({ labels, series, height = 240, format = (v: number) =
       {hover !== null && (
         <div
           className="pointer-events-none absolute -translate-x-1/2 rounded-[10px] bg-solid px-3 py-2 text-[12px] text-white shadow-lg"
-          style={{ left: `${(x(hover) / W) * 100}%`, top: 0 }}
+          style={{ left: `${Math.min(78, Math.max(22, (x(hover) / W) * 100))}%`, top: 0 }}
         >
           <p className="mb-1 font-semibold">{labels[hover]}</p>
           {series.map(s => (

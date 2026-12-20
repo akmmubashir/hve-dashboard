@@ -88,7 +88,7 @@ export default function MC02MechanicWork(props: Props) {
           <p className="mb-6 flex gap-2 rounded-[14px] border border-finance-line bg-finance-tint px-4 py-3 text-[14px] text-finance-ink"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0" /><span>Fixed and being tested. Still waiting for {signWaiting(j).join(' and ')}. {j.asset} stays blocked until both sign. You can start your next job.</span></p>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
             <Card>
               <CardHeader title="What’s wrong" sub="Report and inspection" />

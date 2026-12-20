@@ -44,12 +44,12 @@ export default function FocusPoint() {
         actions={<Button icon={dock.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />} onClick={() => { focusDock.set(d => ({ ...d, pinned: !d.pinned, open: false })); ctx.toast(dock.pinned ? 'Focus Point is no longer docked.' : 'Focus Point is docked beside every screen on wide displays. A button on smaller screens opens it. Unpin from its header.', 'info') }}>{dock.pinned ? 'Unpin from the side' : 'Dock on every screen'}</Button>}
       />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {tiles.map(({ k, n }) => {
           const m = KINDS[k], on = view === k
           return (
-            <button key={k} onClick={() => setView(on ? 'all' : k)} aria-pressed={on} className={`flex items-center gap-3 rounded-[16px] border p-4 text-start transition-colors ${on ? 'border-primary bg-primary-tint/50' : 'border-line bg-card hover:bg-page'}`}>
-              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${m.chip}`}><m.Icon className="h-5 w-5" /></span>
+            <button key={k} onClick={() => setView(on ? 'all' : k)} aria-pressed={on} className={`flex items-center gap-2.5 rounded-[16px] border p-3 text-start transition-colors sm:gap-3 sm:p-4 ${on ? 'border-primary bg-primary-tint/50' : 'border-line bg-card hover:bg-page'}`}>
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full sm:h-11 sm:w-11 ${m.chip}`}><m.Icon className="h-4 w-4 sm:h-5 sm:w-5" /></span>
               <span className="min-w-0"><span className="tabular block text-[26px] font-semibold leading-7">{n}</span><span className="block text-[13px] font-medium">{m.label}</span></span>
             </button>
           )

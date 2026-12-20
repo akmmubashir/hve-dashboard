@@ -174,7 +174,7 @@ export default function W14JobCard(props: Props) {
                 <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-dashed border-border p-3 text-[13px] text-muted"><Camera className="h-4 w-4" />Old boom hose — Repairable? photo pending (Anil)</div>
                 <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line p-3 text-[13px]">
                   <BadgeCheck className="h-4 w-4 text-finance" />
-                  <span className="min-w-0 flex-1"><b>Battery 12V 180Ah</b> failed during this job · bought 14 Sep 2026 · in warranty to 14 Sep 2027</span>
+                  <span className="min-w-0 flex-1 break-words"><b>Battery 12V 180Ah</b> failed during this job · bought 14 Sep 2026 · in warranty to 14 Sep 2027</span>
                   {claim === 'sent' ? <Pill tone="amber">WC-0019 · with supplier</Pill> : <Button size="sm" onClick={() => setClaim('open')}>Claim warranty</Button>}
                 </div>
               </Card>

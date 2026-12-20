@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../../lib/utils'
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition-[background-color,color,transform,box-shadow] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-xl text-center leading-tight max-sm:whitespace-normal sm:whitespace-nowrap font-medium transition-[background-color,color,transform,box-shadow] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -14,7 +14,7 @@ export const buttonVariants = cva(
         danger: 'border border-alert-line bg-card text-alert hover:bg-alert-tint',
         success: 'bg-finance text-white hover:bg-finance-ink',
       },
-      size: { sm: 'h-8 px-3 text-[12px]', md: 'h-10 px-4 text-[14px]', lg: 'h-12 px-5 text-[15px]' },
+      size: { sm: 'h-8 px-3 text-[12px] max-sm:h-auto max-sm:min-h-8 max-sm:py-1', md: 'h-10 px-4 text-[14px] max-sm:h-auto max-sm:min-h-10 max-sm:py-1.5', lg: 'h-12 px-5 text-[15px] max-sm:h-auto max-sm:min-h-12 max-sm:py-2' },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },
   },

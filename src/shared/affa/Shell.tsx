@@ -294,7 +294,7 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
         {role === 'aud' && <p className="flex shrink-0 items-center gap-2 border-b border-line bg-fleet-tint px-4 py-2 text-[13px] text-fleet sm:px-6 lg:px-8"><Eye className="h-4 w-4" />Read-only access for audit. You can open, trace and export; nothing can be changed.</p>}
         <div className="flex min-h-0 flex-1">
         <main className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" onClickCapture={readOnly}>
-          <div className="mx-auto w-full max-w-[1560px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+          <div className="mx-auto w-full max-w-[1560px] px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-6">{children}</div>
         </main>
         <FocusRail role={role} hide={here === 'FP01' || role === 'aud'} />
         </div>
@@ -338,7 +338,7 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
       <button onClick={onCollapse} aria-label="Collapse sidebar" className="hidden rounded-lg p-2 text-muted hover:bg-page lg:block"><PanelLeftClose className="h-5 w-5 rtl:rotate-180" /></button>
 
       {!field && <button onClick={() => { setMSearch(true); setTimeout(() => sref.current?.focus(), 30) }} aria-label="Search" className="grid h-10 w-10 place-items-center rounded-[12px] text-muted hover:bg-page md:hidden"><Search className="h-5 w-5" /></button>}
-      <div className={`min-w-0 flex-1 md:max-w-[440px] ${mSearch ? 'absolute inset-x-3 top-3 z-20 flex items-center gap-2 rounded-[14px] bg-card md:static' : 'hidden md:block'} ${field ? 'invisible' : ''} relative`}>
+      <div className={`min-w-0 flex-1 md:max-w-[440px] md:shrink lg:max-w-[240px] 2xl:max-w-[440px] ${mSearch ? 'absolute inset-x-3 top-3 z-20 flex items-center gap-2 rounded-[14px] bg-card md:static' : 'hidden md:block'} ${field ? 'invisible' : ''} relative`}>
         <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
         <input
           ref={sref}
@@ -367,11 +367,11 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
         </Dropdown>
       </div>
 
-      <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
+      <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
         <div className="relative hidden md:block">
           <button onClick={() => setOpen(open === 'ctx' ? null : 'ctx')} className="flex h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-page">
             <Building2 className="h-4 w-4 text-primary" />
-            <span className="max-w-[220px] truncate">{context}</span>
+            <span className="max-w-[120px] truncate lg:max-w-[150px] xl:max-w-[220px]">{context}</span>
             <ChevronDown className="h-4 w-4 text-muted" />
           </button>
           <Dropdown open={open === 'ctx'} className="end-0 w-80 p-2">

@@ -67,7 +67,7 @@ const TONES = {
 export type Tone = keyof typeof TONES
 
 export function Pill({ tone = 'grey', icon, children, className = '' }: { tone?: Tone; icon?: React.ReactNode; children: React.ReactNode; className?: string }) {
-  return <Badge tone={tone} className={cn('shrink-0 whitespace-nowrap leading-none', className)}>{icon}{children}</Badge>
+  return <Badge tone={tone} className={cn('max-w-full shrink-0 whitespace-normal text-start leading-tight', className)}>{icon}{children}</Badge>
 }
 
 const STATUS: Record<string, { tone: Tone; label: string; Icon: React.ComponentType<{ className?: string }> }> = {

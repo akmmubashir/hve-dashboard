@@ -59,9 +59,9 @@ export default function R10AllocationCalendar(props: Props) {
         <Card pad={false}>
           <div className="flex flex-col gap-3 p-4 sm:p-6 sm:pb-4 lg:flex-row lg:items-center">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1">
+              <div className="flex max-w-full items-center gap-1">
                 <Button size="sm" variant="ghost" aria-label="Previous period" onClick={() => setStart(x => x - span)}><ChevronLeft className="h-4 w-4 rtl:rotate-180" /></Button>
-                <span className="tabular whitespace-nowrap text-[15px] font-semibold">{dayLabel(start, true)} – {dayLabel(end, true)}</span>
+                <span className="tabular min-w-0 text-center text-[14px] font-semibold sm:whitespace-nowrap sm:text-[15px]">{dayLabel(start, true)} – {dayLabel(end, true)}</span>
                 <Button size="sm" variant="ghost" aria-label="Next period" onClick={() => setStart(x => x + span)}><ChevronRight className="h-4 w-4 rtl:rotate-180" /></Button>
               </div>
               <Segmented size="sm" value={String(span)} onChange={v => setSpan(Number(v))} options={[{ value: '7', label: '1 week' }, { value: '14', label: '2 weeks' }, { value: '28', label: '4 weeks' }, { value: '56', label: '8 weeks' }]} />

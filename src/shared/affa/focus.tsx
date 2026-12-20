@@ -11,6 +11,9 @@ import { useMJobs } from './mechanicJob'
 import { useSvcReqs } from './serviceFlow'
 import { useVehicles } from './registry'
 import { checkStore, TODAY } from './dailyCheck'
+import { useSettings } from './settings'
+import { tsStore } from './rentalStores'
+import { TS } from './timesheetData'
 import { TASKS, NEW_DH_TASK, formalTask } from './rentalTasks'
 
 export type FocusKind = 'emergency' | 'approval' | 'action' | 'daily'
@@ -46,6 +49,8 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
   const fleet = useVehicles()
   const check = useStore(checkStore)
   const opAlerts = useOpAlerts()
+  const tsDone = useStore(tsStore)
+  const tsApprover = useSettings().timesheetApprover
   const me = ROLE_LABEL[role].person
   const items: FocusItem[] = []
   const add = (i: FocusItem) => items.push(i)
@@ -98,6 +103,12 @@ export function useFocus(role: Role): { items: FocusItem[]; counts: Record<Focus
     const all = [...(formalTask(stage) ? [formalTask(stage)!] : []), ...(role === 're' && ctx.flags.directHireConfirmed ? [NEW_DH_TASK] : []), ...TASKS]
     const shown = role === 're' ? all : all.filter(t => t.overdue)
     shown.forEach(t => add({ id: t.id, kind: t.overdue ? 'action' : 'daily', title: t.title, sub: t.meta, chip: t.flag ?? (t.overdue ? 'Overdue' : t.time), tone: t.overdue ? 'red' : undefined, to: t.to, opts: t.opts }))
+  }
+
+  // Rental Executive checks timesheets and forwards them to the approver (unless Policy settings lets them approve).
+  if (role === 're' && tsApprover !== 're') {
+    const toCheck = TS.filter(t => t.status === 'pending' && !tsDone[t.id] && !(t.id === 'TS-0084' && ctx.flags.timesheetApproved))
+    if (toCheck.length) add({ id: 'ts-check', kind: 'action', weight: toCheck.length, title: `${n(toCheck.length, 'timesheet')} to check and forward`, sub: 'Then the Rental Manager approves', tone: 'amber', to: 'R12', opts: { focus: 'pending' } })
   }
 
   // Purchase & stores

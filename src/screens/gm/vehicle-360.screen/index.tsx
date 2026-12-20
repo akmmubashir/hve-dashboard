@@ -34,12 +34,12 @@ export default function V01Vehicle(props: Props) {
       <PageHeader crumbs={<Breadcrumbs items={id === 'CR-012' ? [{ label: 'Overview', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G06') }, { label: 'Attention centre · loss alert' }, { label: id }] : [{ label: 'Fleet', onClick: () => ctx.canGoBack ? ctx.back() : ctx.navigate('G03') }, { label: id }]} />} title="" />
       <Card className="-mt-6 mb-6">
         <div className="flex flex-wrap gap-5">
-          <img src={v.img} alt={v.name} className="h-32 w-44 rounded-[14px] object-cover" />
+          <img src={v.img} alt={v.name} className="h-32 w-full max-w-44 rounded-[14px] object-cover" />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><h1 className="text-[24px] font-semibold">{id} · {v.name}</h1>{v.status}</div>
+            <div className="flex flex-wrap items-center gap-2"><h1 className="min-w-0 break-words text-[20px] font-semibold sm:text-[24px]">{id} · {v.name}</h1>{v.status}</div>
             <p className="mt-1 text-[14px] text-muted">{v.meta}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {v.chips.map(c => <span key={c} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1 text-[12px]">{c}</span>)}
+              {v.chips.map(c => <span key={c} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1 text-[12px] [overflow-wrap:anywhere]">{c}</span>)}
             </div>
           </div>
           <div className="flex flex-col gap-2">

@@ -36,7 +36,7 @@ export function Fig({ label, v, period, basis, tone = 'ink', big, onClick, extra
   const body = (
     <>
       <p className="text-[12px] font-medium text-muted">{label}</p>
-      <p className={`tabular mt-1 font-semibold ${big ? 'text-[30px] leading-9' : 'text-[20px] leading-7'} ${color}`}>{typeof v === 'number' ? omr(v) : v}</p>
+      <p className={`tabular mt-1 font-semibold ${big ? 'text-[22px] leading-8 2xl:text-[30px] 2xl:leading-9' : 'text-[20px] leading-7'} ${color}`}>{typeof v === 'number' ? omr(v) : v}</p>
       <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">{period}<Basis b={basis} />{extra}</p>
     </>
   )

@@ -55,7 +55,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 :root[data-theme='dark'] img { opacity: .92; }
 
 /* Dialog motion (shadcn Dialog). */
-@keyframes dlg-in { from { opacity: 0; transform: translate(-50%, -48%) scale(.97) } to { opacity: 1; transform: translate(-50%, -50%) scale(1) } }
+/* Tailwind 4 centres the dialog with the separate `translate` property, so the animation only scales (a second translate here pushed it half a width to the left while it opened). */
+@keyframes dlg-in { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: scale(1) } }
 @keyframes dlg-fade { from { opacity: 0 } to { opacity: 1 } }
 .dlg-content[data-state='open'] { animation: dlg-in .2s cubic-bezier(.23, 1, .32, 1); }
 .dlg-overlay[data-state='open'] { animation: dlg-fade .2s ease; }
@@ -76,16 +77,31 @@ button, [role='button'], a, label { touch-action: manipulation; }
     display: block; height: auto !important; margin: 10px 0; padding: 12px 14px;
     border: 1px solid var(--color-line) !important; border-radius: 16px; background: var(--color-card);
   }
+  /* A cell is a grid: its label on the left, and everything the cell holds (one value, or a name over a subtitle) stacked on the right. */
   table.stk td {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto !important;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: center; justify-items: end; height: auto !important;
     padding: 6px 0 !important; border: 0 !important; text-align: end; min-width: 0;
   }
-  table.stk td::before { content: attr(data-label); flex: 0 0 auto; max-width: 42%; color: var(--color-muted); font-size: 12px; font-weight: 500; text-align: start; }
+  table.stk td::before { content: attr(data-label); grid-row: 1 / span 6; grid-column: 1; align-self: center; max-width: 42vw; color: var(--color-muted); font-size: 12px; font-weight: 500; text-align: start; justify-self: start; }
+  table.stk td > * { grid-column: 2; min-width: 0; max-width: 100%; }
   table.stk td[data-label='']::before { display: none; }
-  table.stk td:first-child { justify-content: flex-start; padding-bottom: 8px !important; margin-bottom: 4px; border-bottom: 1px solid var(--color-line) !important; text-align: start; }
+  table.stk td:first-child { display: block; padding-bottom: 8px !important; margin-bottom: 4px; border-bottom: 1px solid var(--color-line) !important; text-align: start; }
   table.stk td:first-child::before { display: none; }
   table.stk td:empty { display: none; }
-  table.stk td > * { min-width: 0; }
+}
+
+/* Phones: a plain grid has one column as wide as its widest content. Let it shrink to the screen; any grid-cols utility still wins. */
+@layer base {
+  main .grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  /* A row of [text · amount · status · arrow] has no room for all of them: the text keeps a readable width and the rest drop to a second line. */
+  main .flex:not(.flex-col):not(.flex-nowrap):not(.flex-wrap):has(> .min-w-0.flex-1:not(:only-child)) { flex-wrap: wrap; row-gap: 4px; }
+  main .flex:not(.flex-col):not(.flex-nowrap):has(> .min-w-0.flex-1:not(:only-child)) > .min-w-0.flex-1 { flex-basis: 11rem; }
+  /* Last line of defence: nothing makes the page scroll sideways. Wide content scrolls inside its own box. */
+  main { overflow-x: hidden; }
+  table.stk td[data-label=''][colspan] { display: block; text-align: start; }
+  table.stk td[data-label=''][colspan]::before { display: none; }
 }
 
 /* Tailwind 4 resets buttons to the default arrow; anything you can press should show a hand. */
