@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Check, X, PenLine, ShieldCheck, RotateCcw, Phone, ShieldAlert } from 'lucide-react'
 import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
-import { useMJobs, updateJob, failTest } from '../../../shared/affa/mechanicJob'
+import { useMJobs, signTest, failTest } from '../../../shared/affa/mechanicJob'
 import { vehicleStore } from '../../../shared/affa/registry'
 import { sendFieldEvent } from '../../../shared/affa/fieldBridge'
 
@@ -18,25 +18,27 @@ export default function OperatorQC(props: Props) {
   const m = useMobile()
   const me = m.me?.name ?? 'Mohammed Al Rashdi'
   // Fixed when the screen opens, so it still shows this job after the result is sent.
-  const [j] = useState(useMJobs().find(x => x.stage === 'complete' && (x.operator === me || !m.me)))
+  const [j] = useState(useMJobs().find(x => x.stage === 'complete' && !x.sign?.operator && (x.operator === me || !m.me)))
   const CHECKS = CHECKS_OF[j?.asset.split('-')[0] ?? ''] ?? OTHER
   const asset = j?.asset ?? '', name = vehicleStore.get().find(v => v.id === asset)
   const [checks, setChecks] = useState<(boolean | null)[]>(CHECKS.map(() => null))
   const [signed, setSigned] = useState(false)
   const [result, setResult] = useState<'none' | 'approved' | 'rejected'>(resultArg as 'none' | 'approved' | 'rejected')
+  // True when the Workshop Manager had already signed, so this signature approved the job.
+  const [both, setBoth] = useState(false)
   const done = checks.every(c => c !== null)
   const fail = checks.some(c => c === false)
 
-  if (!j) return <MobileShell back title="Test after repair" sub={me}><MCard className="py-10 text-center"><p className="text-[18px] font-bold">Nothing to test</p><p className="mt-1 text-[15px] text-muted">Rajesh asks you when a repair is done.</p></MCard></MobileShell>
+  if (!j) return <MobileShell back title="Test after repair" sub={me}><MCard className="py-10 text-center"><p className="text-[18px] font-bold">Nothing to test</p><p className="mt-1 text-[15px] text-muted">Rajesh asks you when a repair is done. You and he both sign.</p></MCard></MobileShell>
 
   if (result !== 'none') {
     const ok = result === 'approved'
     return (
-      <MobileShell back title={ok ? `${asset} approved` : `${asset} rejected`} sub={`${j.id} · quality check`}>
+      <MobileShell back title={ok ? (both ? `${asset} approved` : 'You signed') : `${asset} rejected`} sub={`${j.id} · quality check`}>
         <MCard className="text-center">
           {ok ? <ShieldCheck className="mx-auto h-14 w-14 text-finance" /> : <RotateCcw className="mx-auto h-14 w-14 text-alert" />}
-          <p className="mt-3 text-[22px] font-bold">{ok ? 'Ready for rental' : 'Sent back to workshop'}</p>
-          <p className="mt-1 text-[16px] text-muted">{ok ? 'Rajesh Kumar and Salim Al Harthy are notified. You can start work when the Rental team confirms.' : 'The job is reopened for the mechanic. Do not operate this machine.'}</p>
+          <p className="mt-3 text-[22px] font-bold">{ok ? (both ? 'Ready for rental' : 'Waiting for Rajesh Kumar') : 'Sent back to inspection'}</p>
+          <p className="mt-1 text-[16px] text-muted">{ok ? (both ? 'Both signatures are in. Rental is told, and you can start work when the Rental team confirms.' : 'The Workshop Manager signs too. The machine stays blocked until that is done.') : 'The mechanic inspects it again. Do not operate this machine.'}</p>
         </MCard>
         <BigButton className="mt-4" onClick={() => m.go('M01')}>Back to my work</BigButton>
       </MobileShell>
@@ -48,7 +50,7 @@ export default function OperatorQC(props: Props) {
       footer={
         <div className="grid grid-cols-2 gap-3">
           <BigButton tone="danger" disabled={!done || !fail} icon={<X className="h-5 w-5" />} onClick={() => { m.mark('qc'); failTest(j.id, `${me}: ${CHECKS.filter((_, i) => checks[i] === false).join(', ')} failed`); sendFieldEvent({ kind: 'qc', id: j.id, asset, result: 'fail', operator: me }); setResult('rejected') }}>{m.lang === 'ar' ? 'رفض' : 'Reject'}</BigButton>
-          <BigButton tone="success" disabled={!done || fail || !signed} icon={<Check className="h-5 w-5" />} onClick={() => { m.mark('qc'); updateJob(j.id, x => ({ ...x, stage: 'closed', qcNote: undefined })); sendFieldEvent({ kind: 'qc', id: j.id, asset, result: 'pass', operator: me }); setResult('approved') }}>{m.lang === 'ar' ? 'موافقة' : 'Approve'}</BigButton>
+          <BigButton tone="success" disabled={!done || fail || !signed} icon={<Check className="h-5 w-5" />} onClick={() => { m.mark('qc'); setBoth(signTest(j.id, 'operator', me)); sendFieldEvent({ kind: 'qc', id: j.id, asset, result: 'pass', operator: me }); setResult('approved') }}>{m.lang === 'ar' ? 'موافقة' : 'Approve'}</BigButton>
         </div>
       }>
       <MCard className="flex items-center gap-3">

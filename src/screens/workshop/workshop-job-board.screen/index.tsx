@@ -24,7 +24,7 @@ export default function W01Workshop(props: Props) {
   const { cols, all, blocked } = useBoard()
   const prio = (p: string) => all.filter(j => j.prio === p).length
   const inCol = (k: string) => cols.find(c => c.key === k)!.jobs
-  const why = [[inCol('parts').length, 'waiting for parts'], [inCol('qc').length, 'waiting for an operator test'], [inCol('insp').filter(j => j.blocker).length, 'not inspected']].filter(x => x[0]).map(x => x.join(' ')).join(' · ')
+  const why = [[inCol('parts').length, 'waiting for parts'], [inCol('qc').length, 'waiting for test sign-off'], [inCol('move').length, 'waiting for transport'], [inCol('insp').filter(j => j.blocker).length, 'not given to a mechanic']].filter(x => x[0]).map(x => x.join(' ')).join(' · ')
 
   // Outside repair only: every job sits with an outside workshop and the manager records its status.
   const placed = ownWorkshop ? cols : cols.map(c => ({ ...c, title: c.key === 'asg' ? 'Sent out' : c.title, jobs: c.jobs.map((j, i) => ({ ...j, who: undefined, ext: j.ext ?? VENDORS[(i + c.key.length) % VENDORS.length] })) }))

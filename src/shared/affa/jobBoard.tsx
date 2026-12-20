@@ -3,17 +3,17 @@ import { Ban, MapPin, Warehouse, UserRoundCog } from 'lucide-react'
 import { Pill, Avatar } from './ui'
 import { PEOPLE } from './data'
 import { createStore, useStore, nextNo } from './store'
-import { useMJobs, mjobStore, type MJob } from './mechanicJob'
+import { useMJobs, mjobStore, signWaiting, type MJob } from './mechanicJob'
 import { vehicleStore } from './registry'
 import { peopleStore } from './people'
 import { settingsStore } from './settings'
 
 /** Every open job card, in one saved list. The dashboard (W01), the job board (W03), the mechanic's screens and the field app all read it. */
 export type Job = { id: string; asset: string; name: string; who?: string; ext?: string; age: number; prio: 'P1' | 'P2' | 'P3'; site: boolean; blocker?: string; isNew?: boolean; auto?: boolean }
-export type ColKey = 'insp' | 'asg' | 'rep' | 'parts' | 'qc' | 'ready'
+export type ColKey = 'insp' | 'asg' | 'chk' | 'move' | 'rep' | 'parts' | 'qc' | 'ready'
 export type BoardJob = Job & { col: ColKey; note?: string; from?: string; /** Given to a mechanic by the system; the Workshop Manager has not confirmed yet. */ auto?: boolean }
 export type Column = { key: ColKey; title: string; jobs: BoardJob[] }
-export const COLS: [ColKey, string][] = [['insp', 'Inspection'], ['asg', 'Assigned'], ['rep', 'In repair'], ['parts', 'Waiting parts'], ['qc', 'Quality check (operator)'], ['ready', 'Ready to release']]
+export const COLS: [ColKey, string][] = [['insp', 'Reported · to assign'], ['asg', 'Assigned'], ['chk', 'Inspection'], ['move', 'Transport to workshop'], ['rep', 'In repair'], ['parts', 'Waiting parts'], ['qc', 'Testing · operator + WM'], ['ready', 'Approved · release']]
 
 const SEED: BoardJob[] = [
   { id: 'JOB-0093', asset: 'JCB-031', name: 'Hydraulic hose, reported from mobile', age: 0, prio: 'P1', site: true, isNew: true, blocker: 'Unsafe — not inspected', col: 'insp', from: 'Sunil Thomas', note: 'Hose burst near the boom. Marked unsafe, 2 photos.' },
@@ -34,9 +34,16 @@ const AGE: Record<string, number> = { 'JOB-0092': 8, 'JOB-0088': 1 }
 /** A job in the mechanic's hands shows where the mechanic's own screens say it is. */
 function fromMechanic(j: MJob): BoardJob {
   const waitingPart = j.parts.some(p => p.status === 'ordered' || p.status === 'withWm')
-  const col: ColKey = j.stage === 'declined' ? 'insp' : j.stage === 'assigned' || j.stage === 'accepted' ? 'asg' : j.stage === 'complete' ? 'qc' : j.stage === 'closed' ? 'ready' : waitingPart ? 'parts' : 'rep'
-  const blocker = j.stage === 'declined' ? 'Returned by mechanic' : j.stage === 'qcFailed' ? 'Failed operator test' : col === 'parts' ? (j.id === 'JOB-0092' ? 'PO-0217 ETA 2 days' : 'Waiting for parts') : col === 'qc' ? 'Waiting operator test' : j.stage === 'paused' ? j.pauseReason : undefined
-  return { id: j.id, asset: j.asset, name: j.stage === 'closed' ? `Tested and passed · ${j.operator}` : j.work, who: j.stage === 'declined' ? undefined : 'anil', age: AGE[j.id] ?? 0, prio: j.p, site: j.site.startsWith('On-site'), blocker, col, note: j.inspection, from: j.reportedBy.split(' · ')[0] }
+  const col: ColKey = j.stage === 'declined' ? 'insp' : j.stage === 'assigned' || j.stage === 'accepted' ? 'asg' : j.stage === 'inspecting' || j.stage === 'qcFailed' ? 'chk' : j.stage === 'transport' ? 'move'
+    : j.stage === 'complete' ? 'qc' : j.stage === 'closed' ? 'ready' : waitingPart ? 'parts' : 'rep'
+  const waiting = signWaiting(j)
+  const blocker = j.stage === 'declined' ? 'Returned by mechanic'
+    : j.stage === 'inspecting' && j.qcNote ? 'Test rejected · inspect again'
+    : j.stage === 'transport' ? (j.transport === 'requested' ? 'Needs transport' : 'On the truck')
+    : col === 'parts' ? (j.id === 'JOB-0092' ? 'PO-0217 ETA 2 days' : 'Waiting for parts')
+    : col === 'qc' ? `Waiting for ${waiting.join(' and ')}`
+    : j.stage === 'paused' ? j.pauseReason : undefined
+  return { id: j.id, asset: j.asset, name: j.stage === 'closed' ? `Approved · ${j.operator} and Workshop Manager signed` : j.work, who: j.stage === 'declined' ? undefined : 'anil', age: AGE[j.id] ?? 0, prio: j.p, site: j.result ? j.result.where === 'onsite' : j.site.startsWith('On-site'), blocker, col, note: j.inspection, from: j.reportedBy.split(' · ')[0] }
 }
 export function useBoard(): { cols: Column[]; all: BoardJob[]; blocked: number } {
   const board = useStore(boardStore), mj = useMJobs(), released = useStore(releasedStore), auto = useStore(autoStore)
@@ -60,7 +67,7 @@ export function assignJob(j: BoardJob, who: string) {
   const old = mjobStore.get().find(m => m.id === j.id)
   const rec: MJob = old ? { ...old, stage: 'assigned' } : {
     operator: j.from && ['Sunil Thomas', 'Mohammed Al Rashdi'].includes(j.from) ? j.from : 'Mohammed Al Rashdi', id: j.id, asset: j.asset, model: v ? `${v.name} · SN ${v.serial}` : j.asset, work: j.name, site: j.site ? 'On-site' : 'Sohar workshop', p: j.prio,
-    reportedBy: `${j.from ?? 'Rajesh Kumar'} · “${j.note || j.name}”`, inspection: `Rajesh Kumar: ${j.note || j.name}`, stage: 'assigned', minutes: 0, tasks: [{ name: 'Find the cause', done: false }, { name: j.name, done: false }, { name: 'Test before handover', done: false }], parts: [], removed: [], afterPhotos: false, note: '',
+    source: j.from === 'Service plan' ? 'preventive' : 'breakdown', reportedBy: `${j.from ?? 'Rajesh Kumar'} · “${j.note || j.name}”`, inspection: `Reported: ${(j.note || j.name).replace(/\.$/, '')}. Not inspected yet.`, stage: 'assigned', minutes: 0, tasks: [{ name: 'Find the cause', done: false }, { name: j.name, done: false }, { name: 'Test before handover', done: false }], parts: [], removed: [], afterPhotos: false, note: '',
   }
   mjobStore.set(x => [...x.filter(m => m.id !== j.id), rec])
 }

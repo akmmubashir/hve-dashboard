@@ -2,6 +2,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 const CALScreen = lazy(() => import('../screens/shared/calendar.screen'))
+const FP01Focus = lazy(() => import('../screens/shared/focus-point.screen'))
+const NT01Notifications = lazy(() => import('../screens/shared/notifications.screen'))
 const G06GMDashboard = lazy(() => import('../screens/gm/gm-dashboard.screen'))
 const R01RentalDashboard = lazy(() => import('../screens/rental/rental-dashboard.screen'))
 const R04MyWork = lazy(() => import('../screens/rental/my-work.screen'))
@@ -52,7 +54,6 @@ const F12Reports = lazy(() => import('../screens/finance/reports.screen'))
 const F13Close = lazy(() => import('../screens/finance/period-close.screen'))
 const G02Companies = lazy(() => import('../screens/gm/companies-branches.screen'))
 const G03Fleet = lazy(() => import('../screens/gm/fleet.screen'))
-const G04Approvals = lazy(() => import('../screens/gm/approvals.screen'))
 const G05Risks = lazy(() => import('../screens/gm/risks.screen'))
 const AD02Users = lazy(() => import('../screens/admin/users-roles.screen'))
 const AD03Rules = lazy(() => import('../screens/admin/approval-rules.screen'))
@@ -77,6 +78,7 @@ const Login = lazy(() => import('../screens/auth/login.screen'))
 const Profile = lazy(() => import('../screens/auth/profile.screen'))
 
 import { readFieldEvents, onFieldEvent, type FieldEvent } from '../shared/affa/fieldBridge'
+import { syncReminders } from '../shared/affa/serviceFlow'
 import {
   Provider, canOpen, defaultFlags, ROLE_HOME, SCREEN_ROUTES, ROUTE_SCREENS,
   type AffaCtx, type Flags, type Lang, type NavOpts, type Role, type ScreenKey,
@@ -96,6 +98,8 @@ const ALL_SCREENS = [
   () => import('../screens/rental/contract-360.screen'),
   () => import('../screens/rental/dual-closure.screen'),
   () => import('../screens/rental/rental-team.screen'),
+  () => import('../screens/shared/focus-point.screen'),
+  () => import('../screens/shared/notifications.screen'),
   () => import('../screens/rental/enquiries-quotes.screen'),
   () => import('../screens/rental/orders-contracts.screen'),
   () => import('../screens/rental/allocation-calendar.screen'),
@@ -139,7 +143,6 @@ const ALL_SCREENS = [
   () => import('../screens/finance/period-close.screen'),
   () => import('../screens/gm/companies-branches.screen'),
   () => import('../screens/gm/fleet.screen'),
-  () => import('../screens/gm/approvals.screen'),
   () => import('../screens/gm/risks.screen'),
   () => import('../screens/admin/users-roles.screen'),
   () => import('../screens/admin/approval-rules.screen'),
@@ -173,7 +176,7 @@ export const viewport = 'web'
 
 /** Which role "owns" a screen: picked automatically when its URL is opened directly, with no one signed in yet. */
 const OWNER: Record<ScreenKey, Role> = {
-  CAL: 'gm', G06: 'gm', R01: 'rm', R16: 're', R19: 'rm', R24: 'rm', R02: 'rm', R05: 'rm', R08: 'rm', R10: 'rm', R11: 'rm', R12: 'rm', R20: 'rm', R22: 'rm', R03: 're', R14: 're', R15: 're', R13: 're', R18: 're', W01: 'wm', W03: 'wm', R04: 're', W14: 'wm', P01: 'ps', F01: 'fm', F10: 'fm', V01: 'gm', AD05: 'admin',
+  CAL: 'gm', FP01: 'gm', NT01: 'gm', G06: 'gm', R01: 'rm', R16: 're', R19: 'rm', R24: 'rm', R02: 'rm', R05: 'rm', R08: 'rm', R10: 'rm', R11: 'rm', R12: 'rm', R20: 'rm', R22: 'rm', R03: 're', R14: 're', R15: 're', R13: 're', R18: 're', W01: 'wm', W03: 'wm', R04: 're', W14: 'wm', P01: 'ps', F01: 'fm', F10: 'fm', V01: 'gm', AD05: 'admin',
   W05: 'wm', W08: 'wm', W10: 'wm', P02: 'ps', P04: 'ps', P06: 'ps', P08: 'ps', ST01: 'ps', ST05: 'ps', S02: 'ps',
   F02: 'fm', F03: 'fm', F04: 'fm', F05: 'fm', F06: 'fm', F07: 'fm', F08: 'fm', F09: 'fm', F11: 'fm', F12: 'fm', F13: 'fm',
   G02: 'gm', G03: 'gm', G04: 'gm', G05: 'gm', AD02: 'admin', AD03: 'admin', AD04: 'admin', AD06: 'admin', AD07: 'admin',
@@ -191,6 +194,9 @@ function PageLoading() {
 
 export default function AffaErp() {
   useEffect(() => { prefetchScreens() }, [])
+  // Service reminders are automatic: they follow the fleet and the "near service" rule in Policy settings.
+  const near = useSettings()
+  useEffect(() => { syncReminders() }, [near.serviceNearHours, near.serviceNearDays, near.ownWorkshop])
   const location = useLocation()
   const goTo = useNavigate()
 
@@ -224,7 +230,9 @@ export default function AffaErp() {
   }, [])
 
   const toast = useCallback((msg: string, tone: 'success' | 'info' | 'warn' = 'success') => setToast({ msg, tone, id: Date.now() }), [])
-  const navigate = useCallback((key: ScreenKey, opts?: NavOpts) => {
+  const navigate = useCallback((key0: ScreenKey, opts?: NavOpts) => {
+    // Approvals are decided inside Focus Point; the old approvals page no longer has a route of its own.
+    const key: ScreenKey = key0 === 'G04' ? 'FP01' : key0
     // roleRef, not role: a click may switch role and open a page in one go.
     if (roleRef.current && !canOpen(roleRef.current, key)) { toast('Your role can’t open that page. An administrator can change this in Users & roles.', 'warn'); return }
     // Only JOB-0092 has the full job card; every other job opens from the board.
@@ -275,7 +283,7 @@ export default function AffaErp() {
   }), [role, lang, flags, navState, steps, navigate, back, setFlag, toast, toastMsg, scope, setScope, signIn, signOut])
 
   const screens: Record<ScreenKey, React.ReactNode> = {
-    CAL: <CALScreen />,
+    CAL: <CALScreen />, FP01: <FP01Focus />, NT01: <NT01Notifications />,
     G06: <G06GMDashboard />,
     R01: <R01RentalDashboard />,
     R16: <R16DirectHire chooser={navState?.focus === 'chooser'} depositMode={settings.deposit} />,
@@ -314,7 +322,7 @@ export default function AffaErp() {
     F11: <F11Budgets />,
     F12: <F12Reports />,
     F13: <F13Close />,
-    G02: <G02Companies />, G03: <G03Fleet />, G04: <G04Approvals />, G05: <G05Risks />,
+    G02: <G02Companies />, G03: <G03Fleet />, G04: <FP01Focus />, G05: <G05Risks />,
     AD02: <AD02Users />, AD03: <AD03Rules />, AD04: <AD04Master />, AD06: <AD06Audit />, AD07: <AD07Migration />,
     OP01: <OP01OperatorHome />, OP02: <OP02OperatorTimesheets />, OP03: <OP03OperatorIssues />, MC01: <MC01MechanicHome />, MC02: <MC02MechanicWork />, MC03: <MC03MechanicParts />, MC04: <MC04MechanicHours />,
     CU01: <CU01Profile360 />, G07: <G07Profitability />, W09: <W09FleetHealth />, P09: <P09Suppliers />, ST06: <ST06StockCount />, F14: <F14Payroll />, F15: <F15Expenses />,

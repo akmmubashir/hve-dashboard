@@ -7,7 +7,7 @@ import {
   Boxes, ArrowLeftRight, Banknote, BookOpen, Landmark, Percent, PiggyBank, LockKeyhole, Settings2,
   Database, ScrollText, Search, Bell, ChevronDown, Menu, PanelLeftClose, Languages, Check, ArrowLeft,
   CalendarDays, CircleCheck, Info, TriangleAlert, LogOut, X, Repeat2,
-  Activity, TrendingUp, HandCoins, ClipboardCheck, Contact, RotateCcw, Eye, Lock,
+  Activity, TrendingUp, HandCoins, ClipboardCheck, Contact, RotateCcw, Eye, Lock, Crosshair,
 } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { usePerms } from './permissions'
@@ -15,6 +15,9 @@ import { watchTables } from './stackTables'
 import { useAffa, canOpen, ROLE_HOME, ROLE_LABEL, ROUTE_SCREENS, type Role, type ScreenKey } from './context'
 import { Avatar } from './ui'
 import { useBoard } from './jobBoard'
+import { useSvcReqs } from './serviceFlow'
+import { FocusDock, FocusRail, useFocusTotal, useFocus } from './focus'
+import { useNotifications, markRead } from './notifications'
 import { useSettings } from './settings'
 import { resetDemo, useStore } from './store'
 import { useApprovals, inboxCount, gmDoneStore } from './approvals'
@@ -39,14 +42,12 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'contracts', en: 'Contracts', ar: 'العقود', Icon: FileText, to: 'R08' },
     { key: 'profit', en: 'Profitability', ar: 'الربحية', Icon: TrendingUp, to: 'G07' },
     { key: 'finance', en: 'Finance', ar: 'المالية', Icon: Wallet, to: 'F01' },
-    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'risks', en: 'Risks', ar: 'المخاطر', Icon: ShieldAlert, to: 'G05' },
     { key: 'reports', en: 'Reports', ar: 'التقارير', Icon: BarChart3, to: 'F12' },
     { key: 'policy', en: 'Policy settings', ar: 'إعدادات السياسات', Icon: Settings2, to: 'AD05' },
   ],
   rm: [
     { key: 'dashboard', en: 'Rental dashboard', ar: 'لوحة التأجير', Icon: LayoutDashboard, to: 'R01' },
-    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'team', en: 'Team', ar: 'الفريق', Icon: Users, to: 'R02' },
     { key: 'enquiries', en: 'Enquiries', ar: 'الاستفسارات', Icon: Inbox, to: 'R05' },
     { key: 'contracts', en: 'Formal contracts', ar: 'العقود الرسمية', Icon: FileText, to: 'R08', focus: 'formal' },
@@ -69,12 +70,10 @@ const NAV: Record<Role, NavItem[]> = {
     { key: 'timesheets', en: 'Timesheets', ar: 'سجلات الدوام', Icon: Clock3, to: 'R12' },
     { key: 'meter', en: 'Meter readings', ar: 'قراءات العداد', Icon: Gauge, to: 'R15' },
     { key: 'returns', en: 'Returns', ar: 'المرتجعات', Icon: Undo2, to: 'R20' },
-    { key: 'approvals', en: 'My requests', ar: 'طلباتي', Icon: CheckSquare, to: 'G04' },
     { key: 'expenses', en: 'Expense claims', ar: 'مطالبات المصروفات', Icon: HandCoins, to: 'F15' },
   ],
   wm: [
     { key: 'dashboard', en: 'Workshop dashboard', ar: 'لوحة الورشة', Icon: LayoutDashboard, to: 'W01' },
-    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'board', en: 'Job board', ar: 'لوحة المهام', Icon: KanbanSquare, to: 'W03' },
     { key: 'mechanics', en: 'Mechanics', ar: 'الميكانيكيون', Icon: Users, to: 'W05' },
     { key: 'history', en: 'Vehicle history', ar: 'سجل المركبات', Icon: History, to: 'W08' },
@@ -86,7 +85,6 @@ const NAV: Record<Role, NavItem[]> = {
   ],
   ps: [
     { key: 'dashboard', en: 'Purchase & store', ar: 'المشتريات والمخزن', Icon: LayoutDashboard, to: 'P01' },
-    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'requisitions', en: 'Requisitions', ar: 'طلبات الشراء', Icon: FileSearch, to: 'P02' },
     { key: 'quotations', en: 'Quotations', ar: 'عروض الأسعار', Icon: ScrollText, to: 'P04' },
     { key: 'po', en: 'Purchase orders', ar: 'أوامر الشراء', Icon: ShoppingCart, to: 'P06' },
@@ -99,7 +97,6 @@ const NAV: Record<Role, NavItem[]> = {
   ],
   fm: [
     { key: 'dashboard', en: 'Finance dashboard', ar: 'اللوحة المالية', Icon: LayoutDashboard, to: 'F01' },
-    { key: 'approvals', en: 'Approvals', ar: 'الموافقات', Icon: CheckSquare, to: 'G04' },
     { key: 'billing', en: 'Billing queue', ar: 'قائمة الفوترة', Icon: Receipt, to: 'F02' },
     { key: 'invoices', en: 'Invoices', ar: 'الفواتير', Icon: FileText, to: 'F03' },
     { key: 'ar', en: 'Receivables', ar: 'الذمم المدينة', Icon: Banknote, to: 'F04' },
@@ -154,6 +151,7 @@ const NAV: Record<Role, NavItem[]> = {
 }
 
 for (const r of Object.keys(NAV) as Role[]) NAV[r].splice(1, 0, { key: 'mycal', en: 'Calendar', ar: 'التقويم', Icon: CalendarDays, to: 'CAL' })
+for (const r of Object.keys(NAV) as Role[]) NAV[r].splice(1, 0, { key: 'focus', en: 'Focus Point', ar: 'نقطة التركيز', Icon: Crosshair, to: 'FP01' })
 
 const addAfter = (r: Role, key: string, item: NavItem) => { const i = NAV[r].findIndex(x => x.key === key); NAV[r].splice(i < 0 ? NAV[r].length : i + 1, 0, item) }
 const SUPPLIERS: NavItem = { key: 'suppliers', en: 'Suppliers', ar: 'الموردون', Icon: Contact, to: 'P09' }
@@ -217,8 +215,9 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
   const gmDone = useStore(gmDoneStore)
   const waiting = inboxCount(role, reqs, gmDone, ctx.flags)
   const jobs = useBoard().all.length
+  const focusTotal = useFocusTotal(role)
   usePerms()
-  const items = NAV[role].filter(i => (st.ownWorkshop || i.key !== 'mechanics') && (!i.to || canOpen(role, i.to))).map(i => (i.key === 'approvals' ? { ...i, badge: waiting || undefined } : i.key === 'board' ? { ...i, badge: jobs || undefined } : i.key === 'timesheets' && role === 'rm' ? { ...i, badge: ctx.flags.timesheetApproved ? 27 : 28 } : i))
+  const items = NAV[role].filter(i => (st.ownWorkshop || i.key !== 'mechanics') && (!i.to || canOpen(role, i.to))).map(i => (i.key === 'focus' ? { ...i, badge: focusTotal || undefined } : i.key === 'approvals' ? { ...i, badge: waiting || undefined } : i.key === 'board' ? { ...i, badge: jobs || undefined } : i.key === 'timesheets' && role === 'rm' ? { ...i, badge: ctx.flags.timesheetApproved ? 27 : 28 } : i))
   // Auditors read everything in their scope and change nothing: stop any button that would save.
   const readOnly = role === 'aud' ? (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button')
@@ -291,10 +290,14 @@ export function Shell({ role: roleProp, active, context, children, title }: { ro
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar role={role} context={ctx.scope ? scopeLabel(ctx.scope) : context ?? me.company} onMenu={() => setMobileNav(true)} onCollapse={() => setCollapsed(c => !c)} />
         {role === 'aud' && <p className="flex shrink-0 items-center gap-2 border-b border-line bg-fleet-tint px-4 py-2 text-[13px] text-fleet sm:px-6 lg:px-8"><Eye className="h-4 w-4" />Read-only access for audit. You can open, trace and export; nothing can be changed.</p>}
-        <main className="relative min-h-0 flex-1 overflow-y-auto" onClickCapture={readOnly}>
+        <div className="flex min-h-0 flex-1">
+        <main className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" onClickCapture={readOnly}>
           <div className="mx-auto w-full max-w-[1560px] px-4 py-6 sm:px-6 lg:px-8">{children}</div>
         </main>
+        <FocusRail role={role} hide={here === 'FP01' || role === 'aud'} />
+        </div>
       </div>
+      <FocusDock role={role} hide={here === 'FP01' || role === 'aud'} />
       <Toast />
       <ContactHost />
     </div>
@@ -322,17 +325,10 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
   const me = ROLE_LABEL[role].person
   const field = role === 'op' || role === 'mech'
   const approves = !field && role !== 'admin' && role !== 'aud'
-  const notes: { t: string; to: ScreenKey; focus?: string; tab?: string }[] = [
-    ...(approves && waiting ? [{ t: `${waiting} request${waiting === 1 ? '' : 's'} waiting for your decision`, to: 'G04' as ScreenKey }] : []),
-    ...reqs.filter(r => r.by === me && r.status !== 'waiting').slice(0, 3).map(r => ({ t: `${r.title}: ${r.status === 'approved' ? 'approved' : r.status === 'rejected' ? 'rejected' : 'correction asked'}`, to: 'G04' as ScreenKey, tab: 'asked' })),
-    ...([
-      ['TS-0091 disputed: operator 10 h vs customer 8 h', 'R12', ['rm', 're'], 'disputed'],
-      ['JOB-0092 waiting on PO-0217 (ETA 2 days)', 'W14', ['wm', 'ps', 'rm']],
-      ['INV-2027-0298 amendment awaiting GM', 'F10', ['fm', 'gm']],
-      ['EX-024 insurance expires 14 Feb', 'V01', ['wm', 'admin', 'gm'], 'EX-024'],
-      ['Draft January payroll is ready to check', 'F14', ['fm']],
-    ] as [string, ScreenKey, Role[], string?][]).filter(n => n[2].includes(role)).map(n => ({ t: n[0], to: n[1], focus: n[3] })),
-  ]
+  const { total: focusTotal, counts: focusCounts } = useFocus(role)
+  const focusEmergency = focusCounts.emergency > 0
+  const { notes, unread, read } = useNotifications(role)
+  const latest = [...notes.filter(n => !read.includes(n.id)), ...notes.filter(n => read.includes(n.id))].slice(0, 6)
 
   return (
     <header ref={ref} className="relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-line bg-card/90 px-4 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
@@ -383,19 +379,34 @@ function TopBar({ role, context, onMenu, onCollapse }: { role: Role; context: st
         <button className="hidden h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-page xl:flex">
           <CalendarDays className="h-4 w-4 text-muted" />1–31 Jan 2027
         </button>
+        <button onClick={() => ctx.navigate('FP01')} aria-label="Focus Point" title="Focus Point" className="relative hidden h-10 items-center gap-1.5 rounded-[12px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-page md:flex">
+          <Crosshair className="h-4 w-4 text-primary" /><span className="hidden lg:inline">Focus</span>{focusTotal > 0 && <span className={`rounded-full px-1.5 text-[11px] font-semibold text-white ${focusEmergency ? 'bg-alert' : 'bg-primary'}`}>{focusTotal > 99 ? '99+' : focusTotal}</span>}
+        </button>
         <div className="relative">
           <button onClick={() => setOpen(open === 'bell' ? null : 'bell')} aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-[12px] text-muted hover:bg-page">
             <Bell className="h-5 w-5" />
-            {notes.length > 0 && <span className="absolute end-2.5 top-2.5 h-2 w-2 rounded-full bg-alert ring-2 ring-card" />}
+            {unread > 0 && <span className="absolute end-1 top-1 grid min-w-[18px] place-items-center rounded-full bg-alert px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-card">{unread > 99 ? '99+' : unread}</span>}
           </button>
-          <Dropdown open={open === 'bell'} className="end-0 w-80 p-2">
-            {notes.length === 0 && <p className="px-2.5 py-3 text-[13px] text-muted">Nothing new.</p>}
-            {notes.map(n => <button key={n.t} onClick={() => { setOpen(null); ctx.navigate(n.to, { focus: n.focus, tab: n.tab }) }} className="w-full rounded-lg px-2.5 py-2 text-start text-[13px] hover:bg-page">{n.t}</button>)}
+          <Dropdown open={open === 'bell'} className="end-0 w-[min(380px,calc(100vw-1.5rem))] p-0">
+            <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+              <p className="me-auto text-[14px] font-semibold">Notifications {unread > 0 && <span className="ms-1 rounded-full bg-alert-tint px-2 py-0.5 text-[11px] font-semibold text-alert-ink">{unread} new</span>}</p>
+              {unread > 0 && <button onClick={() => markRead(notes.map(n => n.id))} className="text-[12px] font-medium text-primary hover:underline">Mark all read</button>}
+            </div>
+            <div className="max-h-[min(420px,60vh)] overflow-y-auto p-1.5">
+              {latest.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-muted">Nothing new.</p>}
+              {latest.map(n => {
+                const isRead = read.includes(n.id)
+                return (
+                  <button key={n.id} onClick={() => { markRead([n.id]); setOpen(null); ctx.navigate(n.to, n.opts) }} className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-page">
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${isRead ? 'bg-transparent' : 'bg-primary'}`} />
+                    <span className="min-w-0 flex-1"><span className={`block text-[13px] leading-5 ${isRead ? 'text-muted' : 'font-medium'}`}>{n.title}</span><span className="block text-[11px] text-faint">{n.when}</span></span>
+                  </button>
+                )
+              })}
+            </div>
+            <button onClick={() => { setOpen(null); ctx.navigate('NT01') }} className="flex w-full items-center justify-center gap-1.5 border-t border-line px-4 py-3 text-[13px] font-semibold text-primary hover:bg-page">View all notifications ({notes.length})</button>
           </Dropdown>
         </div>
-        {approves && <button onClick={() => ctx.navigate('G04')} aria-label="Approvals inbox" className="relative hidden h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[13px] font-medium text-muted hover:bg-page sm:flex">
-          <Inbox className="h-5 w-5" /><span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white">{waiting}</span>
-        </button>}
         {!field && role !== 'aud' && <AssistantButton role={role} />}
         <ThemeToggle label={false} />
         <button onClick={() => ctx.setLang(ar ? 'en' : 'ar')} className="flex h-10 items-center gap-1 rounded-[12px] border border-border px-2.5 text-[12px] font-semibold" aria-label="Switch language">

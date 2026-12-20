@@ -1,7 +1,18 @@
 // Mechanic job progress, shared between the mechanic's screens and the Workshop Manager's job card.
 import { createStore, useStore } from './store'
+import { raiseReplacement } from './serviceFlow'
 
-export type Stage = 'assigned' | 'accepted' | 'working' | 'paused' | 'complete' | 'qcFailed' | 'closed' | 'declined'
+/**
+ * One job card from assignment to approval:
+ * assigned → accepted → inspecting → (on site, or transport to the workshop) → working ⇄ paused → complete (fixed, being tested) → closed (approved).
+ * A rejected test goes back to inspecting. `qcFailed` is the old name for that and is no longer set.
+ */
+export type Stage = 'assigned' | 'accepted' | 'inspecting' | 'transport' | 'working' | 'paused' | 'complete' | 'qcFailed' | 'closed' | 'declined'
+/** What the mechanic found when inspecting, and where the repair will happen. */
+export type InspectionResult = { where: 'onsite' | 'workshop'; findings: string; estH: number; replacement: boolean }
+export type Transport = 'requested' | 'transit' | 'arrived'
+/** The test after the repair needs two names: the operator who runs it and the Workshop Manager. */
+export type Signoff = { operator?: string; wm?: string }
 export type Task = { name: string; done: boolean; extra?: { est: number; status: 'approved' | 'waiting' } }
 export type PartReq = { id: string; part: string; partNo: string; model: string; serial: string; qty: number; need: 'today' | 'later'; status: 'issued' | 'toStore' | 'withWm' | 'ordered' }
 export type Removed = { part: string; kg: number; cond: 'Scrap' | 'Reusable' | 'Repairable'; id: string }
@@ -11,11 +22,16 @@ export type MJob = {
   id: string; asset: string; model: string; work: string; site: string; p: 'P1' | 'P2' | 'P3'; reportedBy: string; inspection: string
   stage: Stage; pauseReason?: string; minutes: number; tasks: Task[]; parts: PartReq[]; removed: Removed[]; afterPhotos: boolean; note: string
   qcNote?: string
+  /** A breakdown reported by an operator, or a service due on the plan. */
+  source?: 'breakdown' | 'preventive'
+  result?: InspectionResult
+  transport?: Transport
+  sign?: Signoff
 }
 
 const INITIAL: MJob[] = [
   {
-    operator: 'Mohammed Al Rashdi', id: 'JOB-0092', asset: 'EX-024', model: 'Excavator CAT 320 · SN CAT0320GKTX01842', work: 'Hydraulic pump & seals', site: 'On-site · Duqm SEZ Phase 3', p: 'P1',
+    source: 'breakdown', operator: 'Mohammed Al Rashdi', id: 'JOB-0092', asset: 'EX-024', model: 'Excavator CAT 320 · SN CAT0320GKTX01842', work: 'Hydraulic pump & seals', site: 'On-site · Duqm SEZ Phase 3', p: 'P1',
     reportedBy: 'Mohammed Al Rashdi · “Oil spraying from boom hose, pressure drops when lifting.”',
     inspection: 'Rajesh Kumar: main pump internal leakage; boom hose cracked. Replace pump + seal kit. Estimate 14 h.',
     stage: 'working', minutes: 17.5 * 60, afterPhotos: false, note: '',
@@ -27,7 +43,7 @@ const INITIAL: MJob[] = [
     removed: [],
   },
   {
-    operator: 'Sunil Thomas', id: 'JOB-0088', asset: 'FL-008', model: 'Forklift 5T · Toyota 8FD50', work: 'Mast chain replacement', site: 'Sohar workshop · Bay 3', p: 'P3',
+    source: 'preventive', operator: 'Sunil Thomas', id: 'JOB-0088', asset: 'FL-008', model: 'Forklift 5T · Toyota 8FD50', work: 'Mast chain replacement', site: 'Sohar workshop · Bay 3', p: 'P3',
     reportedBy: 'Service due · 2,000 h check', inspection: 'Rajesh Kumar: mast chain stretched 3%. Replace both chains, adjust and lubricate. Estimate 4 h.',
     stage: 'assigned', minutes: 0, afterPhotos: false, note: '',
     tasks: [{ name: 'Lower and secure mast', done: false }, { name: 'Replace both mast chains', done: false }, { name: 'Adjust tension and lubricate', done: false }, { name: 'Load test 5T', done: false }],
@@ -39,14 +55,64 @@ export const mjobStore = createStore<MJob[]>(INITIAL, 'mjobs')
 export const useMJobs = () => useStore(mjobStore)
 export const updateJob = (id: string, f: (j: MJob) => MJob) => mjobStore.set(js => js.map(j => (j.id === id ? f(j) : j)))
 
-/** The operator's test failed: the job goes back to the mechanic with its last task open again. */
-export const failTest = (id: string, note: string) => updateJob(id, j => ({ ...j, stage: 'qcFailed', qcNote: note, tasks: j.tasks.map((t, i) => (i === j.tasks.length - 1 ? { ...t, done: false } : t)) }))
+/** The test after the repair failed (by the operator or the Workshop Manager): the job goes back to inspection, with its last task open again. */
+export const failTest = (id: string, note: string) => updateJob(id, j => ({ ...j, stage: 'inspecting', qcNote: note, sign: undefined, transport: undefined, tasks: j.tasks.map((t, i) => (i === j.tasks.length - 1 ? { ...t, done: false } : t)) }))
+
+/** The mechanic starts looking at the machine. */
+export const startInspection = (id: string) => updateJob(id, j => ({ ...j, stage: 'inspecting' }))
+/**
+ * The mechanic records the result. On site the work can start; for the workshop the machine has to be moved first.
+ * Returns the stage the job is now in.
+ */
+export function submitInspection(id: string, r: InspectionResult): Stage {
+  const stage: Stage = r.where === 'workshop' ? 'transport' : 'accepted'
+  updateJob(id, j => ({
+    ...j, stage, result: r, transport: r.where === 'workshop' ? 'requested' : undefined, qcNote: undefined,
+    inspection: `${j.result ? 'Re-inspection' : 'Inspection'}: ${r.findings.trim().replace(/[.\s]+$/, '')}. ${r.where === 'workshop' ? 'Move to the workshop.' : 'Repair on site.'} Estimate ${r.estH} h.${r.replacement ? ' Needs a replacement machine for the hire.' : ''}`,
+    site: r.where === 'workshop' ? 'Moving to Sohar workshop' : j.site.startsWith('On-site') ? j.site : 'On-site',
+  }))
+  if (r.replacement) { const j = mjobStore.get().find(x => x.id === id); if (j) raiseReplacement(j) }
+  return stage
+}
+/** The Workshop Manager arranged the truck, then the machine reached the workshop. */
+export const setTransport = (id: string, t: Transport) => updateJob(id, j => (t === 'arrived' ? { ...j, transport: t, stage: 'accepted', site: 'Sohar workshop · Bay 2' } : { ...j, transport: t }))
+/** Who runs the test: the Workshop Manager can pick someone else when the usual operator isn't available. */
+export const setTestOperator = (id: string, name: string) => updateJob(id, j => ({ ...j, operator: name, sign: { ...j.sign, operator: undefined } }))
+/** One of the two sign-offs. The job is approved (closed) when both are in. Returns true when it closed. */
+export function signTest(id: string, who: 'operator' | 'wm', name: string): boolean {
+  let closed = false
+  updateJob(id, j => {
+    const sign = { ...j.sign, [who]: name }
+    closed = !!sign.operator && !!sign.wm
+    return { ...j, sign, stage: closed ? 'closed' : j.stage, qcNote: undefined }
+  })
+  return closed
+}
+/** Which of the two sign-offs are still missing. */
+export const signWaiting = (j: MJob): string[] => [!j.sign?.operator && `operator ${j.operator}`, !j.sign?.wm && 'Workshop Manager'].filter(Boolean) as string[]
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  assigned: 'New · accept it', accepted: 'Accepted · not started', working: 'Working · timer running', paused: 'Paused', complete: 'Done · waiting operator QC',
-  qcFailed: 'QC failed · rework', closed: 'Closed', declined: 'Returned to manager',
+  assigned: 'New · accept it', accepted: 'Accepted · not started', inspecting: 'Inspecting', transport: 'Moving to workshop', working: 'Working · timer running', paused: 'Paused',
+  complete: 'Fixed · being tested', qcFailed: 'Test rejected · inspect again', closed: 'Approved', declined: 'Returned to manager',
 }
 export const STAGE_TONE: Record<Stage, 'blue' | 'amber' | 'green' | 'red' | 'grey' | 'indigo'> = {
-  assigned: 'indigo', accepted: 'grey', working: 'blue', paused: 'amber', complete: 'green', qcFailed: 'red', closed: 'grey', declined: 'grey',
+  assigned: 'indigo', accepted: 'grey', inspecting: 'amber', transport: 'amber', working: 'blue', paused: 'amber', complete: 'green', qcFailed: 'red', closed: 'grey', declined: 'grey',
 }
 export const fmtH = (m: number) => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} m`
+
+/** The steps of one job card, for the progress strip on every screen (the first step not done is the current one). */
+export function jobSteps(j: Pick<MJob, 'stage' | 'result' | 'source'>): { label: string; done: boolean }[] {
+  const order = ['assigned', 'accepted', 'inspecting', 'transport', 'working', 'paused', 'complete', 'closed']
+  const at = j.stage === 'qcFailed' ? 2 : order.indexOf(j.stage)
+  const inspected = !!j.result || at >= 4
+  const placed = j.result?.where === 'workshop' ? at >= 4 || (at === 1 && !!j.result) : !!j.result || at >= 4
+  return [
+    { label: j.source === 'preventive' ? 'Service due' : 'Reported', done: true },
+    { label: 'Assigned', done: at >= 0 },
+    { label: 'Inspected', done: inspected },
+    { label: j.result?.where === 'workshop' ? 'At workshop' : j.result?.where === 'onsite' ? 'On site' : 'Site or workshop', done: inspected && placed },
+    { label: 'Repaired', done: at >= 6 },
+    { label: 'Tested', done: at >= 7 },
+    { label: 'Approved', done: at >= 7 },
+  ]
+}

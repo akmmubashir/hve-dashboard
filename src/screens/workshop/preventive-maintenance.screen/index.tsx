@@ -5,6 +5,8 @@ import { Card, KpiCard, Pill, StateGate, Button, Segmented, Breadcrumbs, Bar, Th
 import { FilterNote, THead } from '../../../shared/affa/lists'
 import { useAffa } from '../../../shared/affa/context'
 import { ASSETS, type AssetId } from '../../../shared/affa/data'
+import { useSvcReqs, requestService, type SvcReq } from '../../../shared/affa/serviceFlow'
+import { CreateJobCardModal } from '../../../shared/affa/jobFlow'
 
 type Props = Partial<typeof args>
 type F = 'all' | 'overdue' | 'soon' | 'scheduled' | 'site'
@@ -13,8 +15,9 @@ export default function W10PM(props: Props) {
   const { state, filter: filterArg } = { ...args, ...props }
   const ctx = useAffa()
   const [filter, setFilter] = useState<F>((ctx.tab as F) || (filterArg as F))
-  const [booked, setBooked] = useState<string[]>([])
-  const rows = PM.map(p => (booked.includes(p.asset + p.svc) ? { ...p, st: 'scheduled' as const, job: 'JOB-0094' } : p))
+  const [make, setMake] = useState<SvcReq | null>(null)
+  const reqs = useSvcReqs()
+  const rows = PM.map(p => { const req = reqs.find(r => r.kind === 'preventive' && r.asset === p.asset && ['waiting', 'approved', 'job'].includes(r.status)); return req ? { ...p, st: 'scheduled' as const, job: req.jobId, req } : p })
   const m = (p: Row, f: F) => f === 'all' || (f === 'site' ? p.onRent : p.st === f)
   const shown = rows.filter(p => m(p, filter))
   const n = (f: F) => rows.filter(p => m(p, f)).length
@@ -47,10 +50,12 @@ export default function W10PM(props: Props) {
                       <td className="tabular px-5 text-muted">{p.last.toLocaleString()} h</td>
                       <td className="px-5"><span className="tabular">{p.meter.toLocaleString()} h</span><span className="mt-1 block w-24"><Bar value={pct} max={100} color={pct > 100 ? '#DC2626' : pct > 90 ? '#D97706' : '#16A34A'} /></span></td>
                       <td className="px-5 text-[13px]">{p.due}</td>
-                      <td className="px-5"><span className="flex flex-wrap gap-1">{p.st === 'overdue' ? <Pill tone="red">Overdue</Pill> : p.st === 'soon' ? <Pill tone="amber">Due soon</Pill> : <Pill tone="green">Scheduled</Pill>}{p.onRent && <Pill tone="blue" icon={<MapPin className="h-3 w-3" />}>On rent</Pill>}</span></td>
+                      <td className="px-5"><span className="flex flex-wrap gap-1">{p.st === 'overdue' ? <Pill tone="red">Overdue</Pill> : p.st === 'soon' ? <Pill tone="amber">Due soon</Pill> : <Pill tone="green">{p.req?.status === 'waiting' ? 'Requested' : 'Scheduled'}</Pill>}{p.onRent && <Pill tone="blue" icon={<MapPin className="h-3 w-3" />}>On rent</Pill>}</span></td>
                       <td className="px-5 text-end">
                         {p.job ? <button onClick={() => ctx.navigate('W14', { focus: p.job })} className="text-[13px] font-medium text-primary hover:underline">{p.job}</button>
-                          : <Button size="sm" variant={p.st === 'overdue' ? 'primary' : 'secondary'} onClick={() => { setBooked(b => [...b, p.asset + p.svc]); ctx.toast(`JOB-0094 created: ${p.svc} for ${p.asset}${p.onRent ? ' — site visit to be agreed with the customer' : ''}.`) }}>Create job card</Button>}
+                          : p.req?.status === 'waiting' ? <Pill tone="amber">Waiting for Rental · {p.req.id}</Pill>
+                          : p.req?.status === 'approved' ? <Button size="sm" variant="primary" onClick={() => setMake(p.req!)}>Create job card</Button>
+                          : <Button size="sm" variant={p.st === 'overdue' ? 'primary' : 'secondary'} onClick={() => { const r = requestService(p.asset); ctx.toast(`${r?.id ?? 'Request'} sent to the Rental Manager and Rental Executive for ${p.asset}${p.onRent ? ' — it is on rent, so they agree the site visit' : ''}. You open the job card once they approve.`) }}>Request service</Button>}
                       </td>
                     </tr>
                   )
@@ -60,6 +65,7 @@ export default function W10PM(props: Props) {
           </div>
         </Card>
       </StateGate>
+      {make && <CreateJobCardModal r={make} onClose={() => setMake(null)} />}
     </Shell>
   )
 }
@@ -74,7 +80,7 @@ export const argTypes = {
   filter: { control: 'select', options: ['all', 'overdue', 'soon', 'scheduled', 'site'] },
 }
 
-type Row = { asset: AssetId; svc: string; every: number; last: number; meter: number; due: string; st: 'overdue' | 'soon' | 'scheduled'; onRent: boolean; job?: string }
+type Row = { asset: AssetId; svc: string; every: number; last: number; meter: number; due: string; st: 'overdue' | 'soon' | 'scheduled'; onRent: boolean; job?: string; req?: SvcReq }
 
 const PM: Row[] = [
   { asset: 'CR-012', svc: 'PM 500 h · slew & boom', every: 500, last: 11200, meter: 11840, due: '140 h over', st: 'overdue', onRent: false },

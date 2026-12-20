@@ -1,13 +1,14 @@
 import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Play, Pause, CheckCheck, CircleCheck, Circle, Camera, PackagePlus, Info, Timer, MapPin, ChevronRight, Recycle, TriangleAlert, Check, X } from 'lucide-react'
+import { Search, ClipboardCheck, Warehouse, Play, Pause, CheckCheck, CircleCheck, Circle, Camera, PackagePlus, Info, Timer, MapPin, ChevronRight, Recycle, TriangleAlert, Check, X } from 'lucide-react'
 import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
-import { useMJobs, updateJob, STAGE_LABEL, fmtH, type MJob } from '../../../shared/affa/mechanicJob'
+import { useMJobs, updateJob, startInspection, setTransport, jobSteps, signWaiting, STAGE_LABEL, fmtH, type MJob } from '../../../shared/affa/mechanicJob'
 import { vehicleStore } from '../../../shared/affa/registry'
 import { IMG } from '../../../shared/affa/data'
 import { sendFieldEvent } from '../../../shared/affa/fieldBridge'
 import { useSettings } from '../../../shared/affa/settings'
-import { Sheet, PartSheet, RemovedSheet } from '../../../shared/affa/partSheets'
+import { Sheet, PartSheet, RemovedSheet, InspectSheet } from '../../../shared/affa/partSheets'
+import { FlowSteps } from '../../../shared/affa/fieldKit'
 
 type Props = Partial<typeof args>
 const PAUSE = ['Waiting for parts', 'Waiting for approval', 'Need another mechanic', 'Moved to an urgent job', 'End of shift', 'Unsafe to continue']
@@ -38,7 +39,7 @@ export default function M03Mechanic(props: Props) {
       {big ? <>
         <div className="relative"><img src={imgOf(x.asset)} alt="" className="h-36 w-full object-cover" /><span className={`absolute start-3 top-3 rounded-full px-3 py-1 text-[13px] font-bold text-white ${x.p === 'P1' ? 'bg-[#B91C1C]' : 'bg-black/55'}`}>{x.p === 'P1' ? 'P1 · urgent' : x.p}</span></div>
         <span className="block p-4"><span className="block text-[13px] font-semibold text-workshop-ink">{ar ? 'المهمة الحالية' : 'Current job'} · {x.id}</span><b className="mt-0.5 block text-[20px] leading-6">{x.asset} · {x.work}</b><span className="mt-1 block text-[14px] text-muted">{x.site}</span>
-          <span className="mt-3 flex items-center justify-between gap-2"><span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${x.stage === 'working' ? 'bg-primary text-white' : x.stage === 'qcFailed' ? 'bg-alert-tint text-alert-ink' : 'bg-page'}`}>{STAGE_LABEL[x.stage]}</span><span className="tabular text-[14px] font-semibold">{fmtH(x.minutes)} · {x.tasks.filter(t => t.done).length}/{x.tasks.length}</span></span></span>
+          <span className="mt-3 flex items-center justify-between gap-2"><span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${x.stage === 'working' ? 'bg-primary text-white' : x.qcNote && x.stage === 'inspecting' ? 'bg-alert-tint text-alert-ink' : 'bg-page'}`}>{STAGE_LABEL[x.stage]}</span><span className="tabular text-[14px] font-semibold">{fmtH(x.minutes)} · {x.tasks.filter(t => t.done).length}/{x.tasks.length}</span></span></span>
       </> : <>
         <img src={imgOf(x.asset)} alt="" className="h-16 w-20 shrink-0 rounded-[12px] object-cover" />
         <span className="min-w-0 flex-1"><b className="block text-[17px]">{x.asset} · {x.p}</b><span className="block truncate text-[15px]">{x.work}</span><span className="block text-[14px] text-muted">{STAGE_LABEL[x.stage]}</span></span>
@@ -52,7 +53,7 @@ export default function M03Mechanic(props: Props) {
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2.5">
             {stat(jobs.filter(x => x.stage === 'assigned').length, ar ? 'جديدة' : 'New', 'text-primary')}
-            {stat(jobs.filter(x => ['accepted', 'working', 'paused', 'qcFailed'].includes(x.stage)).length, ar ? 'قيد العمل' : 'In progress', 'text-rental')}
+            {stat(jobs.filter(x => ['accepted', 'inspecting', 'transport', 'working', 'paused'].includes(x.stage)).length, ar ? 'قيد العمل' : 'In progress', 'text-rental')}
             {stat(jobs.filter(x => x.stage === 'complete').length, ar ? 'بانتظار الاختبار' : 'To test', 'text-finance')}
           </div>
           {cur && card(cur, true)}
@@ -70,10 +71,10 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
   const m = useMobile()
   const st = useSettings()
   const ar = m.lang === 'ar'
-  const [sheet, setSheet] = useState<null | 'pause' | 'part' | 'removed' | 'decline'>(null)
+  const [sheet, setSheet] = useState<null | 'pause' | 'part' | 'removed' | 'decline' | 'inspect'>(null)
   const up = (f: (x: MJob) => MJob) => updateJob(j.id, f)
-  const tell = (action: 'start' | 'pause' | 'resume' | 'complete' | 'part' | 'removed', detail?: string) => sendFieldEvent({ kind: 'mechanic', id: j.id, action, detail })
-  const working = j.stage === 'working', canWork = ['working', 'paused', 'accepted', 'qcFailed'].includes(j.stage)
+  const tell = (action: 'start' | 'pause' | 'resume' | 'complete' | 'part' | 'removed' | 'inspect' | 'transport', detail?: string) => sendFieldEvent({ kind: 'mechanic', id: j.id, action, detail })
+  const working = j.stage === 'working', canWork = ['working', 'paused', 'accepted'].includes(j.stage)
   const blockers = [
     j.tasks.some(t => !t.done) && `${j.tasks.filter(t => !t.done).length} tasks to finish`, j.id === 'JOB-0092' && !j.removed.length && 'Register the old pump', !j.afterPhotos && 'Add photos after the repair', j.parts.some(p => p.status !== 'issued') && 'A requested part is not fitted',
   ].filter(Boolean) as string[]
@@ -81,11 +82,15 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
   return (
     <MobileShell onBack={onBack} title={`${j.id} · ${j.asset}`} sub={`${j.work} · ${j.site}`}
       footer={j.stage === 'assigned' ? <div className="grid grid-cols-2 gap-3"><BigButton tone="white" icon={<X className="h-5 w-5" />} onClick={() => setSheet('decline')}>Can’t take it</BigButton><BigButton icon={<Check className="h-5 w-5" />} onClick={() => { up(x => ({ ...x, stage: 'accepted' })); m.toast('Accepted. Rajesh sees it.') }}>Accept</BigButton></div>
-        : j.stage === 'complete' ? <p className="text-center text-[15px] font-medium text-muted">Waiting for {j.operator} to test it. The machine is not released yet.</p>
-        : j.stage === 'closed' ? <p className="text-center text-[15px] font-medium text-finance-ink">Closed. {j.asset} is ready for rental.</p>
+        : j.stage === 'accepted' && !j.result ? <BigButton icon={<Search className="h-6 w-6" />} onClick={() => { startInspection(j.id); tell('inspect', 'started'); m.toast('Inspection started.') }}>{ar ? 'بدء الفحص' : 'Start inspection'}</BigButton>
+        : j.stage === 'inspecting' ? <BigButton icon={<ClipboardCheck className="h-6 w-6" />} onClick={() => setSheet('inspect')}>{ar ? 'تسجيل نتيجة الفحص' : 'Record inspection result'}</BigButton>
+        : j.stage === 'transport' ? (j.transport === 'transit' ? <BigButton icon={<Warehouse className="h-6 w-6" />} onClick={() => { setTransport(j.id, 'arrived'); tell('transport', 'arrived'); m.toast('Machine at the workshop. Start work when ready.') }}>{ar ? 'وصلت الآلة للورشة' : 'Machine arrived at the workshop'}</BigButton> : <p className="text-center text-[15px] font-medium text-muted">Waiting for Rajesh to arrange transport.</p>)
+        : j.stage === 'complete' ? <p className="text-center text-[15px] font-medium text-muted">Fixed. Waiting for {signWaiting(j).join(' and ')} to sign the test. The machine is not released yet.</p>
+        : j.stage === 'closed' ? <p className="text-center text-[15px] font-medium text-finance-ink">Approved. {j.asset} is ready for rental.</p>
         : working ? <div className="grid grid-cols-2 gap-3"><BigButton tone="amber" icon={<Pause className="h-6 w-6" />} onClick={() => setSheet('pause')}>{ar ? 'إيقاف مؤقت' : 'Pause'}</BigButton><BigButton tone="success" disabled={blockers.length > 0} icon={<CheckCheck className="h-6 w-6" />} onClick={() => { up(x => ({ ...x, stage: st.opQc ? 'complete' : 'closed' })); tell('complete'); m.toast(st.opQc ? `Done. ${j.operator} tests it next.` : `Done. ${j.asset} is ready.`) }}>{ar ? 'إنهاء' : 'Complete'}</BigButton></div>
         : <BigButton icon={<Play className="h-6 w-6" />} onClick={() => { tell(j.stage === 'paused' ? 'resume' : 'start'); up(x => ({ ...x, stage: 'working', pauseReason: undefined })) }}>{j.stage === 'paused' ? (ar ? 'استئناف' : 'Resume') : (ar ? 'بدء العمل' : 'Start work')}</BigButton>}>
-      {j.stage === 'qcFailed' && <p className="mb-3 flex gap-2 rounded-[14px] bg-alert-tint p-3 text-[15px] font-medium text-alert-ink"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />Test failed. {j.qcNote}</p>}
+      {j.stage === 'inspecting' && j.qcNote && <p className="mb-3 flex gap-2 rounded-[14px] bg-alert-tint p-3 text-[15px] font-medium text-alert-ink"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />Test rejected: {j.qcNote}. Inspect it again.</p>}
+      <MCard className="mb-3"><FlowSteps steps={jobSteps(j)} /></MCard>
       <div className={`flex items-center gap-3 rounded-[14px] p-4 ${working ? 'bg-primary text-white' : j.stage === 'paused' ? 'bg-workshop-tint text-workshop-ink' : ['complete', 'closed'].includes(j.stage) ? 'bg-finance-tint text-finance-ink' : 'bg-card'}`}>
         <Timer className="h-7 w-7" /><div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">{j.stage === 'paused' ? `Paused · ${j.pauseReason ?? 'no reason given'}` : STAGE_LABEL[j.stage]}</p><p className="tabular text-[24px] font-bold">{fmtH(j.minutes)}</p></div>
       </div>
@@ -104,6 +109,7 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
       </div>}
       {working && blockers.length > 0 && <MCard className="mt-3"><p className="text-[14px] font-semibold text-muted">Before you complete</p><ul className="mt-1 list-disc ps-5 text-[15px]">{blockers.map(b => <li key={b}>{b}</li>)}</ul></MCard>}
 
+      {sheet === 'inspect' && <InspectSheet j={j} onClose={() => setSheet(null)} onDone={(stage, r) => { tell('inspect', `${r.where}: ${r.findings}`); setSheet(null); m.toast(stage === 'transport' ? 'Sent. Rajesh arranges transport to the workshop.' : 'Sent. Repair it on site.') }} />}
       {sheet === 'pause' && <Sheet title="Why pause?" onClose={() => setSheet(null)}><div className="space-y-2">{PAUSE.map(r => <BigButton key={r} tone="white" onClick={() => { up(x => ({ ...x, stage: 'paused', pauseReason: r })); tell('pause', r); setSheet(null) }}>{r}</BigButton>)}</div></Sheet>}
       {sheet === 'decline' && <Sheet title="Why not?" onClose={() => setSheet(null)}><div className="space-y-2">{DECLINE.map(r => <BigButton key={r} tone="white" onClick={() => { up(x => ({ ...x, stage: 'declined', note: r })); m.toast('Returned to Rajesh.'); onBack() }}>{r}</BigButton>)}</div></Sheet>}
       {sheet === 'part' && <PartSheet j={j} onClose={() => setSheet(null)} onSend={p => { up(x => ({ ...x, parts: [...x.parts, p] })); tell('part', `${p.partNo} × ${p.qty}`); setSheet(null); m.toast(p.status === 'withWm' ? `${p.id} sent to Rajesh.` : p.status === 'toStore' ? `${p.id} sent. The store has it.` : `${p.id} sent. Not in stock, so Purchase orders it.`) }} />}

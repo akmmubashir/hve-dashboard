@@ -6,7 +6,7 @@ import { Avatar } from './ui'
 import { IMG } from './data'
 import type { Person } from './people'
 import { useStore } from './store'
-import { useMJobs } from './mechanicJob'
+import { useMJobs, mjobStore, STAGE_LABEL, type MJob } from './mechanicJob'
 import { outbox } from './outbox'
 import { tsStore } from './rentalStores'
 
@@ -63,15 +63,16 @@ function sheetItem(id: string, title: string, when: string, sheets: Record<strin
   if (d === 'rejected' || d === 'correction') return { id, title, when: `${d === 'correction' ? 'Correction asked' : 'Rejected'} by Salim Al Harthy`, s: 'rejected', note: 'Rental sent this sheet back. Correct it and send it again.' }
   return { id, title, when, s: online ? 'awaiting' : 'unsynced' }
 }
-export function submissionItems(m: Pick<MobileCtx, 'me' | 'online' | 'submitted'>, sheets: Record<string, string> = {}): SubItem[] {
+export function submissionItems(m: Pick<MobileCtx, 'me' | 'online' | 'submitted'>, sheets: Record<string, string> = {}, jobs: MJob[] = mjobStore.get()): SubItem[] {
+  const stageOf = (id: string) => { const j = jobs.find(x => x.id === id); return j ? STAGE_LABEL[j.stage] : 'with the Workshop Manager' }
   const a = assignmentOf(m.me)
   if (!a) return []
   if (m.me && m.me.name !== 'Sunil Thomas') return [
-    ...(m.submitted.issue ? [{ id: a.job, title: `Issue report · ${a.asset}`, when: 'Today 10:48 · server confirmed', s: 'uploaded' as const }] : []),
+    ...(m.submitted.issue ? [{ id: a.job, title: `Issue report · ${a.asset}`, when: `Today 10:48 · ${stageOf(a.job)}`, s: 'uploaded' as const }] : []),
     ...(m.submitted.ts ? [sheetItem(a.ts, 'Timesheet 19 Jan', 'Today · server confirmed', sheets)] : []),
   ]
   return [
-    ...(m.submitted.issue ? [{ id: 'JOB-0093', title: 'Issue report · JCB-031 hydraulic hose', when: 'Today 10:48 · server confirmed', s: 'uploaded' as const }] : []),
+    ...(m.submitted.issue ? [{ id: 'JOB-0093', title: 'Issue report · JCB-031 hydraulic hose', when: `Today 10:48 · ${stageOf('JOB-0093')}`, s: 'uploaded' as const }] : []),
     sheetItem('TS-0084', 'Timesheet 19 Jan · 9.5 h', m.online ? '19 Jan 18:40 · server confirmed' : 'Saved offline 19 Jan 17:12 · local M-7731', sheets, m.online),
     { id: 'TS-0080', title: 'Timesheet 16 Jan · 10.0 h', when: 'Rejected by Salim Al Harthy · 17 Jan', s: 'rejected', note: 'Meter end photo is blurred — retake from the 16 Jan photo roll or add a note.' },
     { id: 'MR-0412', title: 'Meter reading 18 Jan · 2,309 h', when: 'Saved offline 18 Jan 06:58 · local M-7720', s: 'conflict', note: 'Office already has 2,310 h for 18 Jan from Ahmed Al Balushi.' },
@@ -113,13 +114,13 @@ export function BottomNav() {
   const badge = (t: MKey): number => {
     if (mech) {
       const mine = m.me!.key === 'anil' ? jobs : []
-      if (t === 'M03') return mine.filter(j => j.stage === 'assigned' || j.stage === 'qcFailed').length
+      if (t === 'M03') return mine.filter(j => j.stage === 'assigned' || (j.stage === 'inspecting' && !!j.qcNote)).length
       if (t === 'M05') return mine.filter(j => !['closed', 'declined'].includes(j.stage)).flatMap(j => j.parts).filter(p => p.status === 'toStore').length
       if (t === 'M07') return mine.filter(j => j.id === 'JOB-0092' && !j.removed.length && !['closed', 'complete'].includes(j.stage)).length
       return 0
     }
-    if (t === 'M01') return jobs.filter(j => j.stage === 'complete' && j.operator === m.me!.name).length
-    if (t === 'M06') return submissionItems(m, sheets).filter(needsAction).length + waiting.length
+    if (t === 'M01') return jobs.filter(j => j.stage === 'complete' && j.operator === m.me!.name && !j.sign?.operator).length
+    if (t === 'M06') return submissionItems(m, sheets, jobs).filter(needsAction).length + waiting.length
     return 0
   }
   return (

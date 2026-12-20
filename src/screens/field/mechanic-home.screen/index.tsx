@@ -14,9 +14,9 @@ const imgOf = (asset: string) => vehicleStore.get().find(v => v.id === asset)?.i
 /** The stages a job passes through, as a strip of counts above the job list. */
 const PIPE: { label: string; stages: Stage[]; tone: string }[] = [
   { label: 'New', stages: ['assigned'], tone: 'text-primary' },
-  { label: 'Working', stages: ['accepted', 'working', 'qcFailed'], tone: 'text-rental' },
+  { label: 'Working', stages: ['accepted', 'inspecting', 'transport', 'working'], tone: 'text-rental' },
   { label: 'Paused', stages: ['paused'], tone: 'text-workshop' },
-  { label: 'Operator test', stages: ['complete'], tone: 'text-finance' },
+  { label: 'Being tested', stages: ['complete'], tone: 'text-finance' },
   { label: 'Closed', stages: ['closed'], tone: 'text-muted' },
 ]
 
@@ -78,7 +78,7 @@ export default function MechanicHome(props: Props) {
                       <Button variant="primary" icon={<Wrench className="h-4 w-4" />} onClick={() => openJob()}>Open job</Button>
                       <Button icon={<Smartphone className="h-4 w-4" />} onClick={() => phone('M03 Mechanic job')}>Same job on phone</Button>
                     </div>
-                    <p className="mt-4 flex items-start gap-1.5 text-[12px] text-muted"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{opQc ? `Completing the job doesn’t release ${cur.asset}: ${cur.operator} tests it first.` : `Completing the job releases ${cur.asset}.`}</p>
+                    <p className="mt-4 flex items-start gap-1.5 text-[12px] text-muted"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{opQc ? `Completing the job doesn’t release ${cur.asset}: ${cur.operator} and the Workshop Manager test it first.` : `Completing the job releases ${cur.asset}.`}</p>
                   </div>
                 </div>
               </Card>

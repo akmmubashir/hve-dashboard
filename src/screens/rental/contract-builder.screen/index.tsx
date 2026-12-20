@@ -9,6 +9,8 @@ import { omr, IMG } from '../../../shared/affa/data'
 import { OP_COLOR } from '../../../shared/affa/rentalData'
 import { useVehicles } from '../../../shared/affa/registry'
 import { freeMachines } from '../../../shared/affa/assistant'
+import { serviceCheck, flagged, blocked, ServiceChip, ServicePanel } from '../../../shared/affa/servicePlan'
+import { requestService, useSvcReqs } from '../../../shared/affa/serviceFlow'
 import { useFormalNeed, lineClass, formalAllocStore, FORMAL, LINES, quoteTotals, STAGE_LABEL, FormalStepper, LineRow } from '../../../shared/affa/formalKit'
 
 type Props = Partial<typeof args>
@@ -26,7 +28,7 @@ export default function R18ContractBuilder(props: Props) {
   const deposit = depositMode === 'mandatory' || (depositMode === 'optional' && depositOn)
   const [signErr, setSignErr] = useState(false)
   const [signatory, setSignatory] = useState(FORMAL.contact)
-  const [unit, setUnit] = useState<Record<string, string>>({ L1: 'JCB-031', L2: 'RR-007' })
+  const [unit, setUnit] = useState<Record<string, string>>({ L1: 'JCB-031', L2: 'EXT-R' })
   const [op, setOp] = useState<Record<string, string>>({ L1: '', L2: 'ravi' })
   const needsOp = need.op === 'affa' || need.op === 'hired'
   // The two sample classes keep their worked examples; every other class is built from the fleet and its bookings.
@@ -34,6 +36,9 @@ export default function R18ContractBuilder(props: Props) {
   const unitsOf = (l: (typeof LINES)[number]): Unit[] => { const k = sample(l); return k ? UNITS[k] : fleetUnits(lineClass(l), fleet, l.from, l.to) }
   const opsOf = (l: (typeof LINES)[number]): Op[] => { const k = sample(l); return k ? OPS[k] : GENERIC_OPS }
   const [allocErr, setAllocErr] = useState<string[]>([])
+  const [ack, setAck] = useState<Record<string, boolean>>({})
+  const svcReqs = useSvcReqs()
+  const chkOf = (l: (typeof LINES)[number], id: string) => serviceCheck(id, Date.parse(l.from), Date.parse(l.to))
 
   const create = () => {
     if (!signatory.trim()) { setSignErr(true); ctx.toast('Add the customer’s authorised signatory — your other entries are kept.', 'warn'); return }
@@ -45,10 +50,12 @@ export default function R18ContractBuilder(props: Props) {
     LINES.forEach(l => {
       const u = unitsOf(l).find(x => x.id === unit[l.id])
       if (!u || !u.ok) e.push(`${l.id}-unit`)
+      else { const k = chkOf(l, u.id); if (blocked(k) || (flagged(k) && !ack[l.id])) e.push(`${l.id}-svc`) }
       if (needsOp) { const o = opsOf(l).find(x => x.who === op[l.id]); if (!o || !o.ok) e.push(`${l.id}-op`) }
     })
     setAllocErr(e)
     if (e.length) { ctx.toast('Some lines still need an available unit or operator — your picks are kept.', 'warn'); return }
+    LINES.forEach(l => { if (flagged(chkOf(l, unit[l.id]))) requestService(unit[l.id], `Allocated to ${FORMAL.contract} from ${l.from} while near service. The Workshop plans around the hire.`) })
     formalAllocStore.set({ unit: { ...unit }, op: { ...op }, opName: Object.fromEntries(LINES.map(l => [l.id, opsOf(l).find(o => o.who === op[l.id])?.name ?? '—'])) })
     ctx.setFlag('formalStage', 'allocated')
     ctx.toast(`${LINES.map(l => unit[l.id]).join(' and ')} reserved on ${FORMAL.contract} for ${FORMAL.from}. Dispatch scheduled.`)
@@ -127,12 +134,14 @@ export default function R18ContractBuilder(props: Props) {
                               <button key={u.id} disabled={stage === 'allocated'} onClick={() => { setUnit(x => ({ ...x, [l.id]: u.id })); setAllocErr(e => e.filter(y => y !== `${l.id}-unit`)) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start sm:flex-nowrap ${sel ? (u.ok ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'} disabled:cursor-default`}>
                                 <Thumb src={u.img} size={40} />
                                 <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{u.id} · {u.name}</span><span className="block text-[12px] text-muted">{u.meta}</span></span>
-                                {u.suggested && <Pill tone="indigo" icon={<BadgeCheck className="h-3 w-3" />}>Suggested</Pill>}
+                                {u.suggested && !flagged(chkOf(l, u.id)) && <Pill tone="indigo" icon={<BadgeCheck className="h-3 w-3" />}>Suggested</Pill>}
+                                <ServiceChip check={chkOf(l, u.id)} />
                                 {u.ok ? <Pill tone="green" icon={<CircleCheck className="h-3 w-3" />}>Available</Pill> : <Pill tone="red" icon={<Ban className="h-3 w-3" />}>{u.block}</Pill>}
                               </button>
                             )
                           })}
                         </div>
+                        {(() => { const sel = unitsOf(l).find(x => x.id === unit[l.id]); if (!sel || stage === 'allocated') return null; const k = chkOf(l, sel.id); return <><ServicePanel id={sel.id} check={k} ack={!!ack[l.id]} onAck={v => { setAck(x => ({ ...x, [l.id]: v })); setAllocErr(e => e.filter(y => y !== `${l.id}-svc`)) }} booked={svcReqs.find(x => x.kind === 'preventive' && x.asset === sel.id && ['waiting', 'approved', 'job'].includes(x.status))?.id} onBook={() => { const q = requestService(sel.id, 'Booked while allocating the machine to a contract'); ctx.toast(`${q?.id ?? 'Request'} sent to the Rental Manager and Rental Executive. The Workshop opens the job card once they approve.`) }} />{allocErr.includes(`${l.id}-svc`) && flagged(k) && <p className="mt-2 text-[12px] font-medium text-alert">{blocked(k) ? 'Pick another unit, or book the service first.' : 'Tick “Hire it anyway” to confirm, or pick another unit.'}</p>}</> })()}
                         <p className="mb-1.5 mt-3 text-[12px] font-medium text-muted">Operator <span className="text-faint">· filtered by skill; one machine per operator per day</span></p>
                         {allocErr.includes(`${l.id}-op`) && <p className="mb-2 text-[12px] font-medium text-alert">Pick an available, certified operator.</p>}
                         <div className="grid gap-2 sm:grid-cols-2">
@@ -211,6 +220,7 @@ const UNITS: Record<string, Unit[]> = {
   L2: [
     { id: 'RR-007', name: 'Road roller 10T · Owned', meta: 'Back from CT-2027-0128 on 24 Jan · return check passed', img: IMG.roller, ok: true, suggested: true },
     { id: 'RR-011', name: 'Road roller 10T · Owned', meta: 'Sohar · 2018', img: IMG.roller, ok: false, block: 'In workshop — JOB-0101' },
+    { id: 'EXT-R', name: 'External hire — Gulf Plant Rentals', meta: 'Hired-in · supplier cost agreed per job · margin, not ROI', img: IMG.roller, ok: true },
   ],
 }
 

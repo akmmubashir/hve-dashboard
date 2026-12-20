@@ -69,6 +69,12 @@ export type Settings = {
   /** Extra work found during a repair needs Workshop Manager approval above this OMR amount. */
   extraWorkLimit: number
   opQc: boolean
+  /** A machine counts as “near service” when its next service is this many engine hours away… */
+  serviceNearHours: number
+  /** …or this many days away. Reminders go out, and a hire that touches it is flagged. */
+  serviceNearDays: number
+  /** What assigning a near-service machine to a hire does: warn the user, or block it. An overdue machine is always blocked. */
+  serviceNearAction: 'warn' | 'block'
   lowStock: number
   emergencyLimit: number
   /** Replace-or-keep review: flagged when a machine passes one of these. */
@@ -113,7 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
   multiCurrency: false, vat: true, vatRate: 5, writeOff: true, writeOffLimit: 500, creditBreach: 'block', payroll: 'accounting', expenseLimit: 50,
   discountLimit: 250, rateLimit: 10, poLimit: 1000, hireInLimit: 1000, gmLimit: 50000,
   creditNoteLimit: 150, creditRaiseLimit: 2000, stockAdjLimit: 100, penaltyWaiverLimit: 300, depositWaiverPct: 50, salvageLimit: 500,
-  ownWorkshop: true, partsApproval: 'store', jobAssign: 'manual', extraWorkLimit: 50, opQc: true, lowStock: 5, emergencyLimit: 200,
+  ownWorkshop: true, partsApproval: 'store', jobAssign: 'manual', extraWorkLimit: 50, opQc: true, serviceNearHours: 50, serviceNearDays: 14, serviceNearAction: 'warn', lowStock: 5, emergencyLimit: 200,
   reviewRepairs: 8, reviewDownDays: 30, reviewLoss: true,
   userCreators: 'managers', secondAdmin: false, fieldSignIn: 'pin', auditorRole: true,
   assistant: 'actions', assistantVoice: false,

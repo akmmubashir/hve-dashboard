@@ -35,7 +35,7 @@ export function moduleOf(key: ScreenKey): ModuleId | null {
   if (key.startsWith('R') || key === 'CU01') return 'rental'
   if (key.startsWith('W') && key !== 'W09') return 'workshop'
   if (key.startsWith('P') || key.startsWith('ST') || key === 'S02') return 'purchase'
-  if (key.startsWith('F') || key === 'G07') return 'finance'
+  if ((key.startsWith('F') && key !== 'FP01') || key === 'G07') return 'finance'
   return null
 }
 

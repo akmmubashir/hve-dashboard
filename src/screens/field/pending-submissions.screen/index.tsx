@@ -1,3 +1,4 @@
+import { useMJobs } from '../../../shared/affa/mechanicJob'
 import React, { useState } from 'react'
 import { Pencil, Upload, Clock3, X, CloudOff, GitMerge, RefreshCw, CircleCheck, Wrench } from 'lucide-react'
 import { useStore } from '../../../shared/affa/store'
@@ -20,7 +21,7 @@ export default function M06Pending(props: Props) {
   const { empty } = { ...args, ...props }
   const m = useMobile()
   const [retrying, setRetrying] = useState(false)
-  const items: SubItem[] = submissionItems(m, useStore(tsStore))
+  const items: SubItem[] = submissionItems(m, useStore(tsStore), useMJobs())
 
   return (
     <MobileShell title="My submissions" sub="Nothing shows as sent until the server confirms">

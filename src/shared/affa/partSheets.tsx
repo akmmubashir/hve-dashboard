@@ -7,7 +7,8 @@ import { useSettings } from './settings'
 import { partsStore } from './parts'
 import { nextNo } from './store'
 import { Select } from '../../components/ui/select'
-import type { MJob, Removed, PartReq } from './mechanicJob'
+import { submitInspection, type MJob, type Removed, type PartReq, type InspectionResult } from './mechanicJob'
+import { vehicleStore } from './registry'
 
 /** Bottom sheets the mechanic uses on the phone: ask for a part, register an old one. Shared by the job card and the Parts screens. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -73,4 +74,23 @@ export function useJobSheet(kind: 'part' | 'removed') {
     }} />
   )
   return { open, node }
+}
+
+/** The inspection result on the phone: what was found, and repair on site or move to the workshop. */
+export function InspectSheet({ j, onClose, onDone }: { j: MJob; onClose: () => void; onDone: (stage: string, r: InspectionResult) => void }) {
+  const onRent = vehicleStore.get().find(v => v.id === j.asset)?.status === 'onrent'
+  const [where, setWhere] = useState<'onsite' | 'workshop'>('onsite')
+  const [findings, setFindings] = useState(''), [est, setEst] = useState('4'), [replacement, setReplacement] = useState(false)
+  const missing = [!findings.trim() && 'what you found', !(Number(est) > 0) && 'the hours'].filter(Boolean)
+  return (
+    <Sheet title="Inspection result" onClose={onClose}>
+      <div className="grid grid-cols-2 gap-2">{([['onsite', 'Work on site'], ['workshop', 'Move to workshop']] as const).map(([k, label]) => <button key={k} onClick={() => setWhere(k)} aria-pressed={where === k} className={`min-h-14 rounded-[12px] border-2 text-[15px] font-semibold ${where === k ? 'border-primary bg-primary-tint text-primary' : 'border-line'}`}>{label}</button>)}</div>
+      {where === 'workshop' && <p className="mt-2 text-[14px] text-muted">Rajesh arranges the truck. You start the repair when the machine arrives.</p>}
+      <label className="mt-3 block text-[15px] font-medium">What you found<textarea value={findings} onChange={e => setFindings(e.target.value)} className={`${field} mt-1 h-24 py-2`} /></label>
+      <label className="mt-3 block text-[15px] font-medium">Estimate, hours<input value={est} inputMode="decimal" onChange={e => setEst(e.target.value)} className={`${field} mt-1`} /></label>
+      {onRent && <label className="mt-3 flex items-start gap-3 rounded-[12px] bg-page p-3 text-[15px]"><input type="checkbox" checked={replacement} onChange={e => setReplacement(e.target.checked)} className="mt-1 h-5 w-5 accent-[#047857]" /><span><b>Customer needs a replacement machine.</b> Only Rental is told.</span></label>}
+      {missing.length > 0 && <p className="mt-3 text-[14px] text-muted">Still needed: {missing.join(', ')}.</p>}
+      <BigButton className="mt-3" disabled={missing.length > 0} onClick={() => { const r: InspectionResult = { where, findings: findings.trim(), estH: Number(est), replacement: onRent && replacement }; onDone(submitInspection(j.id, r), r) }}>Send result</BigButton>
+    </Sheet>
+  )
 }

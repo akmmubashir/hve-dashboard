@@ -12,7 +12,7 @@ export default function M01MyWork(_props: Props) {
   const a = assignmentOf(m.me)
   const me = m.me?.name ?? 'Sunil Thomas'
   // Machines repaired and waiting for this operator's test.
-  const tests = useMJobs().filter(j => j.stage === 'complete' && j.operator === me)
+  const tests = useMJobs().filter(j => j.stage === 'complete' && !j.sign?.operator && j.operator === me)
   const actions = [
     { key: 'hours', label: ar ? 'إرسال الساعات' : 'Submit hours', Icon: Clock3, to: 'M02' as const, cls: 'bg-primary text-white' },
     { key: 'issue', label: ar ? 'الإبلاغ عن مشكلة' : 'Report issue', Icon: TriangleAlert, to: 'M04' as const, cls: 'bg-[#B91C1C] text-white' },

@@ -23,7 +23,7 @@ export default function OperatorHome(props: Props) {
   const decided = useStore(tsStore)['TS-0084']
   const issueSent = ctx.flags.issueReported || events.some(e => e.kind === 'issue')
   const tests = useMJobs().filter(j => j.operator === 'Sunil Thomas' && ['complete', 'closed'].includes(j.stage))
-  const waitingTests = tests.filter(t => t.stage === 'complete')
+  const waitingTests = tests.filter(t => t.stage === 'complete' && !t.sign?.operator)
   const phone = (_: string) => window.open('field/', '_blank')
 
   const mine = check.day === TODAY && check.asset === 'JCB-031' ? check : null
@@ -55,11 +55,11 @@ export default function OperatorHome(props: Props) {
           <div className="min-w-0 space-y-6">
             {/* A repaired machine waits for this operator's test: the one thing that blocks other people */}
             {tests.map(t => (
-              <Card key={t.id} className={t.stage === 'closed' ? '' : 'border-primary-line bg-primary-tint'}>
+              <Card key={t.id} className={t.stage === 'closed' || t.sign?.operator ? '' : 'border-primary-line bg-primary-tint'}>
                 <div className="flex flex-wrap items-center gap-4">
                   <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${t.stage === 'closed' ? 'bg-finance-tint text-finance' : 'bg-card text-primary'}`}><ClipboardCheck className="h-5 w-5" /></span>
-                  <div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">Test {t.asset} after repair · {t.id}</p><p className="text-[13px] text-muted">{t.work}, done by Anil{t.stage === 'complete' ? ` · ${t.asset} stays blocked until you pass it` : ''}</p></div>
-                  {t.stage === 'closed' ? <Pill tone="green" icon={<ShieldCheck className="h-3.5 w-3.5" />}>Passed, released to rental</Pill> : <Button variant="primary" onClick={() => phone('Operator test')}>Start test on phone</Button>}
+                  <div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">Test {t.asset} after repair · {t.id}</p><p className="text-[13px] text-muted">{t.work}, done by Anil{t.stage === 'complete' ? ` · ${t.asset} stays blocked until you and Rajesh Kumar both sign` : ''}</p></div>
+                  {t.stage === 'closed' ? <Pill tone="green" icon={<ShieldCheck className="h-3.5 w-3.5" />}>Approved by you and the Workshop Manager</Pill> : t.sign?.operator ? <Pill tone="amber">You signed · waiting for Rajesh Kumar</Pill> : <Button variant="primary" onClick={() => phone('Operator test')}>Start test on phone</Button>}
                 </div>
               </Card>
             ))}

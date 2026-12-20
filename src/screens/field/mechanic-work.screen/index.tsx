@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Play, Pause, CircleCheck, Circle, PackagePlus, Recycle, Camera, ShieldAlert, MapPin, Plus, Check, X, Info, Phone, Lock, TriangleAlert, Timer } from 'lucide-react'
+import { Search, ClipboardCheck, Warehouse, Truck, Play, Pause, CircleCheck, Circle, PackagePlus, Recycle, Camera, ShieldAlert, MapPin, Plus, Check, X, Info, Phone, Lock, TriangleAlert, Timer } from 'lucide-react'
 import { Shell } from '../../../shared/affa/Shell'
 import { Card, CardHeader, Button, Pill, Modal, Field, inputCls, Segmented, StateGate, Breadcrumbs, Bar } from '../../../shared/affa/ui'
 import { useAffa } from '../../../shared/affa/context'
@@ -7,14 +7,13 @@ import { IMG } from '../../../shared/affa/data'
 import { askContact } from '../../../shared/affa/actions'
 import { peopleStore } from '../../../shared/affa/people'
 import { useSettings } from '../../../shared/affa/settings'
-import { useMJobs, updateJob, failTest, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
+import { useMJobs, updateJob, startInspection, setTransport, jobSteps, signWaiting, STAGE_LABEL, STAGE_TONE, fmtH, type MJob, type PartReq, type Removed } from '../../../shared/affa/mechanicJob'
+import { InspectionModal } from '../../../shared/affa/jobFlow'
 import { Select } from '../../../components/ui/select'
 import { vehicleStore } from '../../../shared/affa/registry'
 import { FlowSteps } from '../../../shared/affa/fieldKit'
 
 type Props = Partial<typeof args>
-const STEPS = ['Assigned', 'Accepted', 'Working', 'Done', 'Operator QC', 'Closed']
-const stepOf = (s: MJob['stage']) => ({ assigned: 0, declined: 0, accepted: 1, working: 2, paused: 2, qcFailed: 2, complete: 4, closed: 5 }[s])
 const PAUSE = ['Waiting for parts', 'Waiting for approval', 'Need another mechanic', 'Moved to an urgent job', 'End of shift', 'Unsafe to continue']
 
 /** MC02 · Mechanic job: everything a mechanic does on one job card. Works on a phone, tablet or desktop. */
@@ -24,7 +23,7 @@ export default function MC02MechanicWork(props: Props) {
   const st = useSettings()
   const jobs = useMJobs()
   const j = jobs.find(x => x.id === ctx.focus) ?? jobs[0]
-  const [modal, setModal] = useState<null | 'decline' | 'pause' | 'part' | 'removed' | 'extra' | 'complete'>(null)
+  const [modal, setModal] = useState<null | 'decline' | 'pause' | 'part' | 'removed' | 'extra' | 'complete' | 'inspect'>(null)
   const up = (f: (j: MJob) => MJob) => updateJob(j.id, f)
   const open = j.tasks.filter(t => !t.done).length
   const waitingExtra = j.tasks.some(t => t.extra?.status === 'waiting')
@@ -35,7 +34,7 @@ export default function MC02MechanicWork(props: Props) {
     j.parts.some(p => p.status !== 'issued') && 'A requested part hasn’t been fitted',
   ].filter(Boolean) as string[]
   const working = j.stage === 'working'
-  const canWork = ['working', 'paused', 'accepted', 'qcFailed'].includes(j.stage)
+  const canWork = ['working', 'paused', 'accepted'].includes(j.stage)
 
   if (!st.ownWorkshop) {
     return (
@@ -63,7 +62,10 @@ export default function MC02MechanicWork(props: Props) {
             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-white/80"><span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{j.site}</span><span>{j.model}</span></p>
             <div className="mt-4 flex flex-wrap items-center gap-2 [&_button]:border-white/25 [&_button]:bg-white/15 [&_button]:text-white [&_button:hover]:bg-white/25 [&_button[data-variant=primary]]:border-transparent [&_button[data-variant=primary]]:bg-white [&_button[data-variant=primary]]:text-[#065F46] [&_button[data-variant=primary]:hover]:bg-white/90">
               {j.stage === 'assigned' && <><Button variant="primary" icon={<Check className="h-4 w-4" />} onClick={() => { up(x => ({ ...x, stage: 'accepted' })); ctx.toast(`${j.id} accepted — Rajesh sees it in Assigned.`) }}>Accept job</Button><Button icon={<X className="h-4 w-4" />} onClick={() => setModal('decline')}>Can’t take it</Button></>}
-              {(j.stage === 'accepted' || j.stage === 'qcFailed') && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working' }))}>Start work</Button>}
+              {j.stage === 'accepted' && !j.result && <Button variant="primary" icon={<Search className="h-4 w-4" />} onClick={() => { startInspection(j.id); ctx.toast(`Inspection started on ${j.asset}.`, 'info') }}>Start inspection</Button>}
+              {j.stage === 'inspecting' && <Button variant="primary" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => setModal('inspect')}>Record inspection result</Button>}
+              {j.stage === 'transport' && j.transport === 'transit' && <Button variant="primary" icon={<Warehouse className="h-4 w-4" />} onClick={() => { setTransport(j.id, 'arrived'); ctx.toast(`${j.asset} is at the workshop. Start the repair when ready.`) }}>Machine arrived</Button>}
+              {j.stage === 'accepted' && !!j.result && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working' }))}>Start work</Button>}
               {j.stage === 'paused' && <Button variant="primary" icon={<Play className="h-4 w-4" />} onClick={() => up(x => ({ ...x, stage: 'working', pauseReason: undefined }))}>Resume</Button>}
               {working && <Button icon={<Pause className="h-4 w-4" />} onClick={() => setModal('pause')}>Pause</Button>}
               <Button icon={<Phone className="h-4 w-4" />} onClick={() => askContact({ id: j.id, name: 'Rajesh Kumar', phone: peopleStore.get().find(p => p.key === 'rajesh')?.phone, about: `${j.id} · Workshop Manager` })}>Call manager</Button>
@@ -71,16 +73,18 @@ export default function MC02MechanicWork(props: Props) {
           </div>
         </div>
         <div className="border-t border-white/15 bg-black/10 px-4 py-4 sm:px-6 [&_li>span:last-child]:text-white/80 [&_li_.font-semibold]:text-white">
-          <FlowSteps steps={STEPS.map((label, i) => ({ label, done: j.stage === 'closed' || i < stepOf(j.stage) }))} />
+          <FlowSteps steps={jobSteps(j)} />
         </div>
       </section>
 
       <StateGate state={state}>
-        {j.stage === 'qcFailed' && (
-          <p className="mb-6 flex gap-2 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[14px] text-alert-ink"><ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" /><span><b>Operator QC failed:</b> {j.qcNote}. The job is back with you — fix it and complete again.</span></p>
+        {j.stage === 'inspecting' && j.qcNote && (
+          <p className="mb-6 flex gap-2 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[14px] text-alert-ink"><ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" /><span><b>Test rejected:</b> {j.qcNote}. Inspect the machine again, record the result, then repair and complete.</span></p>
         )}
+        {j.stage === 'accepted' && !j.result && <p className="mb-6 flex gap-2 rounded-[14px] border border-primary-line bg-primary-tint px-4 py-3 text-[14px]"><Search className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><span><b>Next: inspect {j.asset}.</b> Record what you find and whether to repair on site or move it to the workshop.</span></p>}
+        {j.stage === 'transport' && <p className="mb-6 flex gap-2 rounded-[14px] border border-workshop-line bg-workshop-tint px-4 py-3 text-[14px] text-workshop-ink"><Truck className="mt-0.5 h-5 w-5 shrink-0" /><span><b>{j.transport === 'requested' ? 'Waiting for transport.' : 'On the way to the workshop.'}</b> {j.transport === 'requested' ? 'Rajesh Kumar arranges the truck.' : 'Tap Machine arrived when it is there.'} You start the repair after that.</span></p>}
         {j.stage === 'complete' && (
-          <p className="mb-6 flex gap-2 rounded-[14px] border border-finance-line bg-finance-tint px-4 py-3 text-[14px] text-finance-ink"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0" /><span>Sent for operator QC. Rajesh will call {j.operator} to test it — {j.asset} stays blocked until the test passes. You can start your next job.</span></p>
+          <p className="mb-6 flex gap-2 rounded-[14px] border border-finance-line bg-finance-tint px-4 py-3 text-[14px] text-finance-ink"><CircleCheck className="mt-0.5 h-5 w-5 shrink-0" /><span>Fixed and being tested. Still waiting for {signWaiting(j).join(' and ')}. {j.asset} stays blocked until both sign. You can start your next job.</span></p>
         )}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -88,7 +92,7 @@ export default function MC02MechanicWork(props: Props) {
             <Card>
               <CardHeader title="What’s wrong" sub="Report and inspection" />
               <div className="flex gap-3">
-                <img src={j.asset === 'EX-024' ? IMG.leak : IMG.forklift} alt="" className="h-20 w-24 shrink-0 rounded-[10px] object-cover" />
+                <img src={j.asset === 'EX-024' ? IMG.leak : (vehicleStore.get().find(v => v.id === j.asset)?.img ?? IMG.forklift)} alt="" className="h-20 w-24 shrink-0 rounded-[10px] object-cover" />
                 <div className="space-y-1.5 text-[14px]"><p>{j.reportedBy}</p><p className="text-muted">{j.inspection}</p></div>
               </div>
             </Card>
@@ -150,26 +154,26 @@ export default function MC02MechanicWork(props: Props) {
             </Card>
 
             <Card>
-              <CardHeader title="Complete job" sub={st.opQc ? 'Then the operator tests it' : 'Operator test is off in Policy settings'} />
+              <CardHeader title="Complete job" sub={st.opQc ? 'Then the operator and the Workshop Manager test it' : 'Operator test is off in Policy settings'} />
               {blockers.length > 0 && canWork ? (
                 <ul className="mb-3 space-y-1.5 text-[13px]">{blockers.map(b => <li key={b} className="flex gap-2 text-workshop-ink"><TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{b}</li>)}</ul>
               ) : canWork && <p className="mb-3 flex gap-2 text-[13px] text-finance-ink"><CircleCheck className="mt-0.5 h-4 w-4" />Ready to hand over</p>}
-              <Button variant="primary" className="w-full" disabled={!canWork || blockers.length > 0 || waitingExtra} onClick={() => setModal('complete')}>{st.opQc ? 'Complete and send for QC' : 'Complete job'}</Button>
-              {j.stage === 'complete' && <Button className="mt-2 w-full" onClick={() => { failTest(j.id, j.asset === 'EX-024' ? `${j.operator}: boom drifts down 5 cm in 10 min under load` : `${j.operator}: mast jerks when lifting 5T`); ctx.toast('Prototype: operator QC failed — job reopened for rework.', 'warn') }}>Prototype: operator fails QC</Button>}
+              <Button variant="primary" className="w-full" disabled={!canWork || blockers.length > 0 || waitingExtra} onClick={() => setModal('complete')}>{st.opQc ? 'Complete and send for test' : 'Complete job'}</Button>
             </Card>
             <p className="rounded-[14px] bg-page px-4 py-3 text-[12px] text-muted"><Info className="me-1 inline h-3.5 w-3.5" />You see only your own jobs. Costs, supplier prices and other mechanics’ records are hidden for your role.</p>
           </aside>
         </div>
       </StateGate>
 
+      {modal === 'inspect' && <InspectionModal j={j} onClose={() => setModal(null)} onDone={(stage, r) => { setModal(null); ctx.toast(stage === 'transport' ? `Result sent. ${j.asset} moves to the workshop. Rajesh Kumar arranges transport.` : `Result sent. Repair ${j.asset} on site.`); if (r.replacement) ctx.toast('Rental is asked for a replacement machine.', 'info') }} />}
       {modal === 'decline' && <DeclineModal onClose={() => setModal(null)} onDone={r => { up(x => ({ ...x, stage: 'declined' })); setModal(null); ctx.toast(`${j.id} returned to Rajesh: ${r}. He’ll reassign it.`, 'info'); ctx.navigate('MC01') }} />}
       {modal === 'pause' && <PauseModal onClose={() => setModal(null)} onDone={r => { up(x => ({ ...x, stage: 'paused', pauseReason: r })); setModal(null); ctx.toast(`Paused: ${r}. Timer stopped; Rajesh can see why.`, 'info') }} />}
       {modal === 'part' && <PartModal job={j} wmApproves={st.partsApproval === 'wm'} onClose={() => setModal(null)} onDone={(p, msg) => { up(x => ({ ...x, parts: [...x.parts, p], ...(p.status === 'ordered' && p.need === 'today' ? { stage: 'paused', pauseReason: 'Waiting for parts' } : {}) })); setModal(null); ctx.toast(msg) }} />}
       {modal === 'removed' && <RemovedModal job={j} onClose={() => setModal(null)} onDone={r => { up(x => ({ ...x, removed: [...x.removed, r] })); setModal(null); ctx.toast(`${r.part} registered as ${r.id} — custody: Yard B Sohar. Store classifies it.`) }} />}
       {modal === 'extra' && <ExtraModal limit={st.extraWorkLimit} onClose={() => setModal(null)} onDone={(name, est) => { const wait = est > st.extraWorkLimit; up(x => ({ ...x, tasks: [...x.tasks, { name, done: false, extra: { est, status: wait ? 'waiting' : 'approved' } }] })); setModal(null); ctx.toast(wait ? `Extra work (est. OMR ${est.toFixed(3)}) sent to Rajesh — above the OMR ${st.extraWorkLimit.toFixed(3)} limit in settings.` : 'Extra task added — within your limit, go ahead.') }} />}
       {modal === 'complete' && (
-        <Modal open onClose={() => setModal(null)} title={`Complete ${j.id}`} sub="Hand over for the operator quality check" width={520}
-          footer={<><Button onClick={() => setModal(null)}>Cancel</Button><Button variant="primary" onClick={() => { up(x => ({ ...x, stage: st.opQc ? 'complete' : 'closed' })); setModal(null); ctx.toast(st.opQc ? `${j.id} done in ${fmtH(j.minutes)}. Operator QC requested — Rajesh will call ${j.operator} to test ${j.asset}.` : `${j.id} done in ${fmtH(j.minutes)} and closed. ${j.asset} is ready for rental.`) }}>{st.opQc ? 'Send for QC' : 'Close job'}</Button></>}>
+        <Modal open onClose={() => setModal(null)} title={`Complete ${j.id}`} sub="Hand over for the test: the operator and the Workshop Manager both sign" width={520}
+          footer={<><Button onClick={() => setModal(null)}>Cancel</Button><Button variant="primary" onClick={() => { up(x => ({ ...x, stage: st.opQc ? 'complete' : 'closed' })); setModal(null); ctx.toast(st.opQc ? `${j.id} done in ${fmtH(j.minutes)}. Test requested: ${j.operator} and Rajesh Kumar both sign off ${j.asset}.` : `${j.id} done in ${fmtH(j.minutes)} and closed. ${j.asset} is ready for rental.`) }}>{st.opQc ? 'Send for QC' : 'Close job'}</Button></>}>
           <div className="space-y-2 text-[14px]">
             <p className="flex justify-between"><span className="text-muted">Labour</span><b className="tabular">{fmtH(j.minutes)}</b></p>
             <p className="flex justify-between"><span className="text-muted">Tasks</span><b>{j.tasks.length} done</b></p>

@@ -10,7 +10,9 @@ import { peopleStore } from '../../../shared/affa/people'
 import { WarrantyClaimModal, ExternalRepairModal } from '../../../shared/affa/workshopFlows'
 import { releasedStore } from '../../../shared/affa/jobBoard'
 import { useSettings } from '../../../shared/affa/settings'
-import { useMJobs, updateJob, failTest, STAGE_LABEL, STAGE_TONE, fmtH } from '../../../shared/affa/mechanicJob'
+import { useMJobs, updateJob, jobSteps, STAGE_LABEL, STAGE_TONE, fmtH } from '../../../shared/affa/mechanicJob'
+import { TestingPanel, TransportPanel } from '../../../shared/affa/jobFlow'
+import { FlowSteps } from '../../../shared/affa/fieldKit'
 
 type Props = Partial<typeof args>
 type TaskState = 'todo' | 'running' | 'paused' | 'done'
@@ -25,18 +27,13 @@ export default function W14JobCard(props: Props) {
   const mj = useMJobs().find(x => x.id === 'JOB-0092')!
   // One record: what the mechanic, the operator and this screen do all change the same job.
   const repairDone = mj.stage === 'complete' || mj.stage === 'closed'
-  const qc: 'waiting' | 'passed' | 'failed' = mj.stage === 'closed' ? 'passed' : mj.stage === 'qcFailed' ? 'failed' : 'waiting'
+  const qc: 'waiting' | 'passed' = mj.stage === 'closed' ? 'passed' : 'waiting'
   const [local, setLocal] = useState<TaskState[]>(['todo', 'todo', 'paused', 'todo'])
   const tasks: TaskState[] = TASKS.map((_, i) => (repairDone || mj.tasks[i]?.done ? 'done' : local[i] === 'done' ? 'todo' : local[i]))
   const [outOpen, setOutOpen] = useState(false)
   const [outStatus, setOutStatus] = useState('Repairing · Gulf Hydraulics overhauling the pump')
   const [claim, setClaim] = useState<'none' | 'open' | 'sent'>('none')
   const [req, setReq] = useState(ctx.flags.partRequested)
-  const [checks, setChecks] = useState<(boolean | null)[]>(stage === 'passed' ? [true, true, true, true, true] : stage === 'failed' ? [true, true, false, true, true] : [null, null, null, null, null])
-  const [signed, setSigned] = useState(stage === 'passed')
-
-  const allChecked = checks.every(c => c !== null)
-  const anyFail = checks.some(c => c === false)
 
   const setTask = (i: number, s: TaskState, why?: string) => {
     setLocal(t => t.map((x, j) => (j === i ? s : x)))
@@ -60,7 +57,7 @@ export default function W14JobCard(props: Props) {
 
       {qc !== 'passed' && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[14px] border border-alert-line bg-alert-tint px-4 py-3 text-[14px] text-alert-ink">
-          <ShieldAlert className="h-5 w-5" /><b>Unsafe — do not operate.</b><span>EX-024 cannot be assigned or released until the operator quality check passes.</span>
+          <ShieldAlert className="h-5 w-5" /><b>Unsafe — do not operate.</b><span>EX-024 cannot be assigned or released until the operator and the Workshop Manager both sign the test.</span>
         </div>
       )}
 
@@ -201,42 +198,11 @@ export default function W14JobCard(props: Props) {
             </Card>
           </div>
 
-          {/* W17 Quality check */}
-          <aside className="xl:sticky xl:top-0 xl:self-start">
-            <Card className={qc === 'passed' ? 'border-finance-line' : ''}>
-              <CardHeader title="Quality check · W17" sub="Job card cannot close without operator approval" />
-              <div className="flex items-center gap-3 rounded-[12px] bg-page p-3">
-                <Avatar who="rashdi" size={36} />
-                <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold">Mohammed Al Rashdi</p><p className="text-[12px] text-muted">Operator · EX-024 · tests on site</p></div>
-                <Button size="sm" icon={<Phone className="h-3.5 w-3.5" />} onClick={() => askContact({ id: 'JOB-0092', name: 'Mohammed Al Rashdi', phone: peopleStore.get().find(p => p.key === 'mohammed')?.phone, about: 'JOB-0092 · EX-024 · quality check' })}>Call</Button>
-              </div>
-              {!repairDone && qc === 'waiting' && <p className="mt-3 rounded-[10px] bg-workshop-tint px-3 py-2 text-[12px] text-workshop-ink">Finish all tasks first. Completion does not release the vehicle.</p>}
-              <div className="mt-4 space-y-2">
-                {QC.map((q, i) => (
-                  <div key={q} className="flex items-center gap-2 text-[13px]">
-                    <span className="min-w-0 flex-1">{q}</span>
-                    <button disabled={!repairDone || qc === 'passed'} onClick={() => setChecks(c => c.map((x, j) => (j === i ? true : x)))} className={`inline-flex h-8 items-center gap-1 rounded-[8px] border px-2 text-[12px] font-medium ${checks[i] === true ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border'} disabled:opacity-50`}><Check className="h-3.5 w-3.5" />Pass</button>
-                    <button disabled={!repairDone || qc === 'passed'} onClick={() => setChecks(c => c.map((x, j) => (j === i ? false : x)))} className={`inline-flex h-8 items-center gap-1 rounded-[8px] border px-2 text-[12px] font-medium ${checks[i] === false ? 'border-alert bg-alert-tint text-alert' : 'border-border'} disabled:opacity-50`}><X className="h-3.5 w-3.5" />Fail</button>
-                  </div>
-                ))}
-              </div>
-              <button disabled={!repairDone || qc === 'passed'} onClick={() => setSigned(true)} className={`mt-4 grid h-20 w-full place-items-center rounded-[12px] border-2 border-dashed text-[13px] ${signed ? 'border-finance bg-finance-tint text-finance-ink' : 'border-border text-muted'} disabled:opacity-60`}>
-                {signed ? <span className="font-[cursive] text-[22px]">M. Al Rashdi</span> : <span className="flex items-center gap-2"><PenLine className="h-4 w-4" />Operator signature</span>}
-              </button>
-              {qc === 'passed' ? (
-                <div className="mt-4 rounded-[12px] bg-finance-tint p-3 text-[13px] text-finance-ink"><p className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" />Passed · Ready for rental</p><p className="mt-1">Salim Al Harthy notified. EX-024 shows Available in Rental.</p>
-                  <Button size="sm" className="mt-2" onClick={() => { ctx.setRole('rm'); ctx.navigate('R01') }}>See in Rental dashboard</Button></div>
-              ) : qc === 'failed' ? (
-                <div className="mt-4 rounded-[12px] bg-alert-tint p-3 text-[13px] text-alert-ink"><p className="flex items-center gap-2 font-semibold"><RotateCcw className="h-4 w-4" />Failed — job reopened</p><p className="mt-1">{mj.qcNote ?? 'Sent back to Anil as rework'}. EX-024 stays Unsafe.</p>
-                  <p className="mt-1">The test opens again when the rework is finished.</p></div>
-              ) : (
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <Button variant="danger" disabled={!allChecked || !anyFail} onClick={() => { failTest('JOB-0092', `Mohammed Al Rashdi: ${QC.filter((_, i) => checks[i] === false).join(', ').toLowerCase()} failed`); setChecks([null, null, null, null, null]); setSigned(false); ctx.toast('QC failed. JOB-0092 reopened for rework.', 'warn') }}>Fail · reopen</Button>
-                  <Button variant="success" disabled={!allChecked || anyFail || !signed} onClick={() => { updateJob('JOB-0092', j => ({ ...j, stage: 'closed', qcNote: undefined })); ctx.toast('QC passed. EX-024 Ready for rental — Rental Manager notified.') }}>Pass · release</Button>
-                </div>
-              )}
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted"><UserRoundCog className="h-3.5 w-3.5" />Operator can also approve from the field app.</p>
-            </Card>
+          {/* Progress and the two-name test after the repair */}
+          <aside className="space-y-6 xl:sticky xl:top-0 xl:self-start">
+            <Card><CardHeader title="Where this job is" sub={mj.source === 'preventive' ? 'Service due → Rental approved → this job card' : 'Reported by the operator'} /><FlowSteps steps={jobSteps(mj)} /></Card>
+            <TransportPanel j={mj} />
+            <TestingPanel j={mj} />
           </aside>
         </div>
       </StateGate>

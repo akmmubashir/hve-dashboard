@@ -17,6 +17,8 @@ import { SitePicker } from '../../../shared/affa/sites'
 import { useVehicles } from '../../../shared/affa/registry'
 import { freeMachines } from '../../../shared/affa/assistant'
 import { NewCustomer, CLASS_NAMES } from '../../../shared/affa/equipmentNeed'
+import { serviceCheck, flagged, blocked, ServiceChip, ServicePanel } from '../../../shared/affa/servicePlan'
+import { requestService, useSvcReqs } from '../../../shared/affa/serviceFlow'
 
 type Props = Partial<typeof args>
 
@@ -56,9 +58,17 @@ export default function R16DirectHire(props: Props) {
   const held = cust.credit === 'hold' && st.creditBreach !== 'off'
   const types = TYPES.filter(t => st[t.k])
   // Excavators keep the worked example above; every other class is built from the real fleet and its bookings for 21–23 Jan.
-  const EQ = cls === 'Excavator' ? EQUIP : fleetChoices(cls, fleet)
+  const fromMs = Date.UTC(2027, 0, 21), toMs = fromMs + (n - 1) * 864e5
+  const [svcAck, setSvcAck] = useState(false)
+  const svcReqs = useSvcReqs()
+  // Machines far from their service come first and carry the suggestion; the ones near service stay pickable but flagged.
+  const base = cls === 'Excavator' ? EQUIP : fleetChoices(cls, fleet)
+  const best = base.find(e => e.available && !flagged(serviceCheck(e.id, fromMs, toMs)))?.id
+  const EQ = base.map(e => ({ ...e, suggested: e.id === best })).sort((a, b) => Number(!a.available) * 2 + Number(flagged(serviceCheck(a.id, fromMs, toMs))) - (Number(!b.available) * 2 + Number(flagged(serviceCheck(b.id, fromMs, toMs)))))
   const eq = EQ.find(e => e.id === asset) ?? EQ.find(e => e.available) ?? EQ[0]
   const conflict = !eq.available
+  const chk = serviceCheck(eq.id, fromMs, toMs)
+  const bookedSvc = svcReqs.find(x => x.kind === 'preventive' && x.asset === eq.id && ['waiting', 'approved', 'job'].includes(x.status))?.id
   const deposit = depositMode === 'mandatory' || (depositMode === 'optional' && depositOn)
   const hire = basis === 'daily' ? n * 120 : n * 10 * 16
   const lines = [
@@ -73,12 +83,14 @@ export default function R16DirectHire(props: Props) {
     const e: string[] = []
     if (!email) e.push('email')
     if (conflict) e.push('asset')
+    if (blocked(chk) || (flagged(chk) && !svcAck)) e.push('service')
     if (held && st.creditBreach === 'block') e.push('credit')
     if (!(Number(days) >= 1) || tooLong) e.push('days')
     if (deposit && !(Number(dep) > 0)) e.push('deposit')
     setErrors(e)
     if (e.length) { ctx.toast('Fix the highlighted fields — your inputs are kept.', 'warn'); return }
     draftStore.set(null)
+    if (flagged(chk)) requestService(eq.id, 'Hired out from 21 Jan while near service. The Workshop plans around the hire.')
     ctx.setFlag('directHireConfirmed', true)
     setDone(true)
   }
@@ -163,18 +175,21 @@ export default function R16DirectHire(props: Props) {
                   {EQ.map(e => {
                     const sel = eq.id === e.id
                     return (
-                      <button key={e.id} onClick={() => setAsset(e.id)} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start transition-colors sm:flex-nowrap ${sel ? (e.available ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'}`}>
+                      <button key={e.id} onClick={() => { setAsset(e.id); setSvcAck(false) }} className={`flex w-full flex-wrap items-center gap-3 rounded-[14px] border p-3 text-start transition-colors sm:flex-nowrap ${sel ? (e.available ? 'border-primary bg-primary-tint/50 ring-2 ring-primary/15' : 'border-alert-line bg-alert-tint/60') : 'border-line hover:bg-page'}`}>
                         <Thumb src={e.img} size={44} />
                         <div className="min-w-0 flex-1">
                           <p className="text-[14px] font-semibold">{e.id} · {e.name}</p>
                           <p className="text-[12px] text-muted">{e.meta}</p>
                         </div>
                         {e.suggested && <Pill tone="indigo" icon={<BadgeCheck className="h-3 w-3" />}>Suggested</Pill>}
+                        <ServiceChip check={serviceCheck(e.id, fromMs, toMs)} />
                         {e.available ? <Pill tone="green" icon={<CircleCheck className="h-3 w-3" />}>Available</Pill> : <Pill tone="red" icon={<Ban className="h-3 w-3" />}>{e.note}</Pill>}
                       </button>
                     )
                   })}
                 </div>
+                <ServicePanel id={eq.id} check={chk} ack={svcAck} onAck={v => { setSvcAck(v); setErrors(x => x.filter(y => y !== 'service')) }} booked={bookedSvc} onBook={() => { const q = requestService(eq.id, 'Booked while assigning the machine to a hire'); ctx.toast(`${q?.id ?? 'Request'} sent to the Rental Manager and Rental Executive. The Workshop opens the job card once they approve.`) }} />
+                {errors.includes('service') && flagged(chk) && <p className="mt-2 text-[12px] font-medium text-alert">{blocked(chk) ? 'Pick another machine, or book the service first.' : 'Tick “Hire it anyway” to confirm, or pick another machine.'}</p>}
               </Card>
 
               <Card>
@@ -304,7 +319,7 @@ function fleetChoices(cls: string, fleet: ReturnType<typeof useVehicles>) {
   const from = Date.UTC(2027, 0, 21), to = Date.UTC(2027, 0, 23)
   const free = new Set(freeMachines(cls, from, to))
   const mine = fleet.filter(v => v.cls === cls && v.status !== 'pending')
-  const row = (v: (typeof mine)[number], i: number) => ({ id: v.id, name: `${v.name} · ${v.own}`, cls: v.name, meta: `${v.branch} · ${v.year} · ${v.service.label}`, img: v.img, available: free.has(v.id), suggested: i === 0 && free.has(v.id), note: v.status === 'workshop' ? 'In the workshop' : v.status === 'breakdown' ? 'Broken down' : 'Booked 21–23 Jan', transfer: 0 })
+  const row = (v: (typeof mine)[number], i: number) => ({ id: v.id, name: `${v.name} · ${v.own}`, cls: v.name, meta: `${v.branch} · ${v.year} · ${/^\d/.test(v.service.label) && !/service/.test(v.service.label) ? 'next service ' : ''}${v.service.label}`, img: v.img, available: free.has(v.id), suggested: i === 0 && free.has(v.id), note: v.status === 'workshop' ? 'In the workshop' : v.status === 'breakdown' ? 'Broken down' : 'Booked 21–23 Jan', transfer: 0 })
   const sorted = [...mine.filter(v => free.has(v.id)).slice(0, 4), ...mine.filter(v => !free.has(v.id)).slice(0, 2)]
   const out = sorted.map(row)
   out.push({ id: 'EXT-H', name: 'External hire — from a supplier', cls: `${cls} (hired-in)`, meta: 'Supplier cost agreed per job · contribution margin, not ROI', img: mine[0]?.img ?? '', available: true, suggested: false, note: '', transfer: 0 })
