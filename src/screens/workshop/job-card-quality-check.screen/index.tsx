@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { PART_LABEL, PART_TONE, stageOf } from '../../../shared/affa/partFlow'
 import { useConfirm } from '../../../shared/affa/confirm'
 import { ShieldAlert, Play, Pause, Square, CircleCheck, Circle, PackageSearch, Camera, UserRoundCog, Phone, PenLine, Check, X, RotateCcw, ShieldCheck, Link2, BadgeCheck, Lock } from 'lucide-react'
 import { Shell, PageHeader } from '../../../shared/affa/Shell'
@@ -171,6 +172,16 @@ export default function W14JobCard(props: Props) {
                   <span className="min-w-0 flex-1 break-words"><b>Battery 12V 180Ah</b> failed during this job · bought 14 Sep 2026 · in warranty to 14 Sep 2027</span>
                   {claim === 'sent' ? <Pill tone="amber">WC-0019 · with supplier</Pill> : <Button size="sm" onClick={() => setClaim('open')}>Claim warranty</Button>}
                 </div>
+              </Card>
+              <Card>
+                <CardHeader title="Parts on this job" sub="From request to the mechanic's hands" />
+                {mj.parts.length === 0 && <p className="text-[13px] text-muted">No parts requested.</p>}
+                {mj.parts.map(p => (
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 text-[13px] last:border-b-0">
+                    <span className="min-w-0 flex-1 break-words"><b>{p.part} × {p.qty}</b> · {p.id}{p.po ? ` · ${p.po}` : ''}{p.collector ? ` · ${p.collector}` : ''}</span>
+                    <Pill tone={PART_TONE[stageOf(p)]}>{stageOf(p) === 'issued' ? 'Received by mechanic' : PART_LABEL[stageOf(p)]}</Pill>
+                  </div>
+                ))}
               </Card>
               <Card>
                 <CardHeader title="Cost summary" sub="OMR · Recognized on close" />

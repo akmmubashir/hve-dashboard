@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { requestMessage } from '../../../shared/affa/partFlow'
+import { requestMessage, PART_LABEL, stageOf, receivePart } from '../../../shared/affa/partFlow'
 import { useSearchParams } from 'react-router-dom'
 import { Search, ClipboardCheck, Warehouse, Play, Pause, CheckCheck, CircleCheck, Circle, Camera, PackagePlus, Info, Timer, MapPin, ChevronRight, Recycle, TriangleAlert, Check, X } from 'lucide-react'
 import { MobileShell, BigButton, MCard, useMobile } from '../../../shared/affa/mobile'
@@ -105,6 +105,18 @@ function JobView({ j, onBack }: { j: MJob; onBack: () => void }) {
           </button>
         ))}
         {canWork && !working && <p className="mt-2 flex gap-2 text-[14px] text-muted"><Info className="mt-0.5 h-4 w-4 shrink-0" />Start work to tick tasks.</p>}
+      </MCard>
+      <MCard className="mt-3">
+        <p className="text-[14px] font-semibold text-muted">Parts</p>
+        {j.parts.length === 0 && <p className="mt-1 text-[15px] text-muted">No parts requested yet.</p>}
+        {j.parts.map(p => (
+          <div key={p.id} className="border-b border-line py-2.5 last:border-b-0">
+            <p className="text-[16px] font-medium">{p.part} × {p.qty}</p>
+            <p className="text-[13px] text-muted">{p.partNo} · {p.id}</p>
+            <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${stageOf(p) === 'issued' ? 'bg-finance-tint text-finance-ink' : stageOf(p) === 'collected' || stageOf(p) === 'dispatched' || stageOf(p) === 'toStore' ? 'bg-primary-tint text-primary' : 'bg-workshop-tint text-workshop-ink'}`}>{stageOf(p) === 'issued' ? 'With you · received' : PART_LABEL[stageOf(p)]}{p.collector && stageOf(p) !== 'issued' ? ` · ${p.collector}` : ''}</span>
+            {stageOf(p) === 'collected' && <BigButton className="mt-2" onClick={() => m.toast(receivePart(j.id, p.id))}>I received it</BigButton>}
+          </div>
+        ))}
       </MCard>
       {canWork && <div className="mt-3 grid grid-cols-3 gap-2">
         {([['part', 'Request part', PackagePlus, () => setSheet('part')], ['removed', 'Old part', Recycle, () => setSheet('removed')], ['photo', j.afterPhotos ? 'Photos added' : 'After photos', Camera, () => { up(x => ({ ...x, afterPhotos: true })); m.toast('Photos added.') }]] as const).map(b => { const I = b[2]; return <button key={b[0]} onClick={b[3]} className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-[16px] border-2 bg-card text-[14px] font-semibold ${b[0] === 'photo' && j.afterPhotos ? 'border-finance' : 'border-line'}`}><I className="h-6 w-6 text-primary" />{b[1]}</button> })}
